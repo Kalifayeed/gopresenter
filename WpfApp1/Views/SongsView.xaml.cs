@@ -93,12 +93,31 @@ namespace GoPresenter.Views
             var slides = song.GetSlides();
             TbDetailSlideCount.Text = slides.Count == 1 ? "1 slide" : $"{slides.Count} slides";
 
-            SlidesList.ItemsSource = slides
+            var slidesList = slides
                 .Select((text, i) => new { Number = $"#{i + 1}", Text = text })
                 .ToList();
 
+            SlidesListPrimary.ItemsSource = slidesList;
+            SlidesListSecondary.ItemsSource = slidesList;
+
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
+        }
+
+        private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SlidesListPrimary.SelectedItem is not { } slide) return;
+            var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+            if (text != null)
+                PreviewNextRequested?.Invoke(text);
+        }
+
+        private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SlidesListSecondary.SelectedItem is not { } slide) return;
+            var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+            if (text != null)
+                SendToOutputRequested?.Invoke(text);
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────

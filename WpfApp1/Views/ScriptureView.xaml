@@ -104,7 +104,58 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+    </Style>
+
+        <Style x:Key="VerseListItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="#131929"
+                                BorderBrush="#1E293B" BorderThickness="1"
+                                CornerRadius="8" Padding="20,14">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#1A202C"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
+
+        <DataTemplate x:Key="VerseListTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Verse number pill -->
+                <Border Grid.Column="0" Background="#0F3460"
+                        CornerRadius="4" Padding="9,3"
+                        Margin="0,0,14,0" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding Verse}"
+                               FontFamily="Segoe UI Semibold"
+                               FontSize="12" Foreground="#4A90D9"/>
+                </Border>
+
+                <!-- Verse text -->
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Text}"
+                           FontFamily="Segoe UI" FontSize="15"
+                           Foreground="#E2E8F0"
+                           TextWrapping="Wrap"
+                           LineHeight="24"/>
+            </Grid>
+        </DataTemplate>
 
     </UserControl.Resources>
 
@@ -437,73 +488,54 @@
                            Margin="0,6,0,0"/>
             </StackPanel>
 
-            <!-- Slide cards -->
-            <ScrollViewer x:Name="SlidesScroller" Grid.Row="1"
-                          Visibility="Collapsed"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          Padding="24,16">
-                <ListBox x:Name="SlidesList"
-                         Background="Transparent" BorderThickness="0"
-                         HorizontalContentAlignment="Stretch"
-                         KeyDown="SlidesList_KeyDown"
-                         SelectionMode="Single"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="0"/>
-                            <Setter Property="Margin" Value="0,0,0,12"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" Background="#131929"
-                                                BorderBrush="#1E293B" BorderThickness="1"
-                                                CornerRadius="8" Padding="20,14">
-                                            <ContentPresenter/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
-                                                <Setter TargetName="Bd" Property="Background" Value="#1A202C"/>
-                                            </Trigger>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
+            <!-- Dual Slide lists (Primary / Secondary) -->
+            <Grid x:Name="PanelLists" Grid.Row="1" Visibility="Collapsed" Margin="24,16,24,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
 
-                                <!-- Verse number pill -->
-                                <Border Grid.Column="0" Background="#0F3460"
-                                        CornerRadius="4" Padding="9,3"
-                                        Margin="0,0,14,0" VerticalAlignment="Top">
-                                    <TextBlock Text="{Binding Verse}"
-                                               FontFamily="Segoe UI Semibold"
-                                               FontSize="12" Foreground="#4A90D9"/>
-                                </Border>
+                <!-- Primary Column -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                        <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                    </Border>
+                    <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
+                             Background="Transparent" BorderThickness="0"
+                             HorizontalContentAlignment="Stretch"
+                             SelectionChanged="SlidesListPrimary_SelectionChanged"
+                             SelectionMode="Single"
+                             ItemContainerStyle="{StaticResource VerseListItemStyle}"
+                             ItemTemplate="{StaticResource VerseListTemplate}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                </Grid>
 
-                                <!-- Verse text -->
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding Text}"
-                                           FontFamily="Segoe UI" FontSize="15"
-                                           Foreground="#E2E8F0"
-                                           TextWrapping="Wrap"
-                                           LineHeight="24"/>
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </ScrollViewer>
+                <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+
+                <!-- Secondary Column -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                        <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                    </Border>
+                    <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
+                             Background="Transparent" BorderThickness="0"
+                             HorizontalContentAlignment="Stretch"
+                             SelectionChanged="SlidesListSecondary_SelectionChanged"
+                             SelectionMode="Single"
+                             ItemContainerStyle="{StaticResource VerseListItemStyle}"
+                             ItemTemplate="{StaticResource VerseListTemplate}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                </Grid>
+            </Grid>
 
         </Grid>
     </Grid>

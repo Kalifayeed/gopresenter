@@ -23,7 +23,6 @@ namespace GoPresenter.Views
         // ── State ─────────────────────────────────────────────────────────────
 
         private List<ScriptureVerse>  _currentVerses  = new();
-        private ScriptureVerse?       _previewedVerse = null;
         private bool                  _loading        = false; // prevents re-entrant events
 
         // ── Construction ──────────────────────────────────────────────────────
@@ -235,10 +234,13 @@ namespace GoPresenter.Views
             var targetVerse = passage.Verses.FirstOrDefault(v => v.Verse == startVerse);
             if (targetVerse != null)
             {
-                SlidesList.SelectedItem = targetVerse;
-                SlidesList.ScrollIntoView(targetVerse);
+                SlidesListPrimary.SelectedItem = targetVerse;
+                SlidesListPrimary.ScrollIntoView(targetVerse);
+                SlidesListSecondary.SelectedItem = targetVerse;
+                SlidesListSecondary.ScrollIntoView(targetVerse);
+
                 Dispatcher.InvokeAsync(() => {
-                    if (SlidesList.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
+                    if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
                         item.Focus();
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
             }
@@ -401,10 +403,13 @@ namespace GoPresenter.Views
             var targetVerse = passage.Verses.FirstOrDefault(verse => verse.Verse == v.Verse);
             if (targetVerse != null)
             {
-                SlidesList.SelectedItem = targetVerse;
-                SlidesList.ScrollIntoView(targetVerse);
+                SlidesListPrimary.SelectedItem = targetVerse;
+                SlidesListPrimary.ScrollIntoView(targetVerse);
+                SlidesListSecondary.SelectedItem = targetVerse;
+                SlidesListSecondary.ScrollIntoView(targetVerse);
+
                 Dispatcher.InvokeAsync(() => {
-                    if (SlidesList.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
+                    if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
                         item.Focus();
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
             }
@@ -420,32 +425,30 @@ namespace GoPresenter.Views
             TbVerseCount.Text         = verses.Count == 1 ? "1 verse" : $"{verses.Count} verses";
             VerseCountBadge.Visibility = Visibility.Visible;
 
-            SlidesList.ItemsSource = verses;
+            SlidesListPrimary.ItemsSource = verses;
+            SlidesListSecondary.ItemsSource = verses;
 
             PanelEmpty.Visibility    = Visibility.Collapsed;
-            SlidesScroller.Visibility = Visibility.Visible;
+            PanelLists.Visibility    = Visibility.Visible;
 
             TbStatus.Text = $"Loaded {verses.Count} verse(s)";
         }
 
         // ── Send to screen ────────────────────────────────────────────────────
 
-        private void SlidesList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (e.Key == System.Windows.Input.Key.Enter && SlidesList.SelectedItem is ScriptureVerse verse)
+            if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
-                if (_previewedVerse != verse)
-                {
-                    // First enter -> primary (preview)
-                    _previewedVerse = verse;
-                    PreviewNextOutputRequested?.Invoke(verse.FullText);
-                }
-                else
-                {
-                    // Second enter -> secondary (live)
-                    SendToOutputRequested?.Invoke(verse.FullText);
-                }
-                e.Handled = true;
+                PreviewNextOutputRequested?.Invoke(verse.FullText);
+            }
+        }
+
+        private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
+            {
+                SendToOutputRequested?.Invoke(verse.FullText);
             }
         }
     }

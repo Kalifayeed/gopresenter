@@ -170,6 +170,53 @@
             </Setter>
         </Style>
 
+        <Style x:Key="LyricListItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="#131929"
+                                BorderBrush="#1E293B" BorderThickness="1"
+                                CornerRadius="8" Padding="16,12">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#1A202C"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="LyricListTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="#0F3460"
+                        CornerRadius="4" Padding="8,3"
+                        Margin="0,0,12,0" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding Number}"
+                               FontFamily="Segoe UI Semibold"
+                               FontSize="11" Foreground="#4A90D9"/>
+                </Border>
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Text}"
+                           FontFamily="Segoe UI" FontSize="14"
+                           Foreground="#CBD5E0"
+                           TextWrapping="Wrap"
+                           LineHeight="22"/>
+            </Grid>
+        </DataTemplate>
+
     </UserControl.Resources>
 
     <Grid>
@@ -508,49 +555,54 @@
                     </Grid>
                 </Border>
 
-                <!-- Slides list -->
-                <ScrollViewer Grid.Row="1"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              Padding="20,16">
-                    <ItemsControl x:Name="SlidesList">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Margin="0,0,0,10"
-                                        Background="#131929"
-                                        BorderBrush="#1E293B"
-                                        BorderThickness="1"
-                                        CornerRadius="8"
-                                        Padding="16,12">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0"
-                                                Background="#0F3460"
-                                                CornerRadius="4"
-                                                Padding="8,3"
-                                                Margin="0,0,12,0"
-                                                VerticalAlignment="Top">
-                                            <TextBlock Text="{Binding Number}"
-                                                       FontFamily="Segoe UI Semibold"
-                                                       FontSize="11"
-                                                       Foreground="#4A90D9"/>
-                                        </Border>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Text}"
-                                                   FontFamily="Segoe UI"
-                                                   FontSize="14"
-                                                   Foreground="#CBD5E0"
-                                                   TextWrapping="Wrap"
-                                                   LineHeight="22"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                <!-- Dual Slide lists (Primary / Secondary) -->
+                <Grid x:Name="PanelLists" Grid.Row="1" Margin="20,16,20,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Primary Column -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                            <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 SelectionChanged="SlidesListPrimary_SelectionChanged"
+                                 SelectionMode="Single"
+                                 ItemContainerStyle="{StaticResource LyricListItemStyle}"
+                                 ItemTemplate="{StaticResource LyricListTemplate}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    </Grid>
+
+                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+
+                    <!-- Secondary Column -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                            <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 SelectionChanged="SlidesListSecondary_SelectionChanged"
+                                 SelectionMode="Single"
+                                 ItemContainerStyle="{StaticResource LyricListItemStyle}"
+                                 ItemTemplate="{StaticResource LyricListTemplate}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    </Grid>
+                </Grid>
 
                 <!-- Action bar -->
                 <Border Grid.Row="2"
