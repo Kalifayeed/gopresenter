@@ -1,0 +1,224 @@
+using System.Windows;
+using System.Windows.Media;
+using GoPresenter.Views;
+using GoPresenter.Models;
+
+namespace GoPresenter
+{
+    /// <summary>
+    /// Operator / control window – the presenter sees this on their laptop.
+    /// It communicates with <see cref="OutputWindow"/> to push content to the
+    /// secondary (audience-facing) display.
+    /// </summary>
+    public partial class MainWindow : Window
+    {
+        private readonly OutputWindow _output;
+        private bool _isBlackout = false;
+
+        // Cached view instances (created on first navigate)
+        private SongsView? _songsView;
+        private AnnouncementsView? _announcementsView;
+        private MediaView? _mediaView;
+        private ThemesView? _themesView;
+        private SettingsView? _settingsView;
+
+        public MainWindow(OutputWindow output)
+        {
+            InitializeComponent();
+            _output = output;
+
+            Closed += (_, _) => _output?.Close();
+
+            // Default to Songs section on startup
+            Loaded += (_, _) => NavigateToSongs();
+        }
+
+        // ── Navigation ────────────────────────────────────────────────────────
+
+        private void BtnSongs_Click(object sender, RoutedEventArgs e)
+            => NavigateToSongs();
+
+        private void BtnScripture_Click(object sender, RoutedEventArgs e)
+            => NavigatePlaceholder("Scripture");
+
+        private void BtnAnnouncements_Click(object sender, RoutedEventArgs e)
+            => NavigateToAnnouncements();
+
+        private void BtnMedia_Click(object sender, RoutedEventArgs e)
+            => NavigateToMedia();
+
+        private void BtnThemes_Click(object sender, RoutedEventArgs e)
+            => NavigateToThemes();
+
+        private void BtnSettings_Click(object sender, RoutedEventArgs e)
+            => NavigateToSettings();
+
+        private void NavigateToSongs()
+        {
+            TbCurrentSection.Text = "Songs";
+            TbCurrentItem.Text    = "Add, edit or select a song";
+
+            if (_songsView == null)
+            {
+                _songsView = new SongsView();
+                _songsView.SendToOutputRequested += OnSendToOutput;
+            }
+
+            MainContentArea.Content = _songsView;
+        }
+
+        private void NavigateToAnnouncements()
+        {
+            TbCurrentSection.Text = "Announcements";
+            TbCurrentItem.Text    = "Manage announcements";
+
+            if (_announcementsView == null)
+            {
+                _announcementsView = new AnnouncementsView();
+                _announcementsView.SendToOutputRequested += OnSendToOutput;
+            }
+
+            MainContentArea.Content = _announcementsView;
+        }
+
+        private void NavigateToMedia()
+        {
+            TbCurrentSection.Text = "Media";
+            TbCurrentItem.Text    = "Manage images, audio, and video";
+
+            if (_mediaView == null)
+            {
+                _mediaView = new MediaView();
+                _mediaView.SendToOutputRequested += OnMediaOutput;
+            }
+
+            MainContentArea.Content = _mediaView;
+        }
+
+        private void NavigateToThemes()
+        {
+            TbCurrentSection.Text = "Themes";
+            TbCurrentItem.Text    = "Manage presentation themes";
+
+            if (_themesView == null)
+            {
+                _themesView = new ThemesView();
+                _themesView.ThemeSelectedForOutput += OnThemeOutput;
+            }
+
+            MainContentArea.Content = _themesView;
+        }
+
+        private void NavigateToSettings()
+        {
+            TbCurrentSection.Text = "Settings";
+            TbCurrentItem.Text    = "Application preferences";
+
+            if (_settingsView == null)
+            {
+                _settingsView = new SettingsView();
+            }
+
+            MainContentArea.Content = _settingsView;
+        }
+
+        private void NavigatePlaceholder(string section)
+        {
+            TbCurrentSection.Text = section;
+            TbCurrentItem.Text    = $"Coming soon…";
+            MainContentArea.Content = null;
+        }
+
+        // ── Output event from child views ──────────────────────────────────────
+
+        private void OnSendToOutput(string text)
+        {
+            _output.ShowText(text);
+            TbPreviewContent.Text = text.Length > 120
+                ? text[..120] + "…"
+                : text;
+        }
+
+        private void OnMediaOutput(string filePath)
+        {
+            var ext = System.IO.Path.GetExtension(filePath).ToLower();
+            if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
+            {
+                // Background image
+                _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath)));
+                TbPreviewContent.Text = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
+            }
+            else
+            {
+                // Video/audio
+                _output.PlayVideo(filePath);
+                TbPreviewContent.Text = $"Playing media: {System.IO.Path.GetFileName(filePath)}";
+            }
+        }
+
+        private void OnThemeOutput(Theme theme)
+        {
+            // Set the output window styling based on the theme
+            try
+            {
+                var bgBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.BackgroundColor));
+                var fgBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.FontColor));
+                
+                _output.BackgroundBrush.Color = bgBrush.Color;
+                _output.MainTextBlock.Foreground = fgBrush;
+                _output.MainTextBlock.FontFamily = new FontFamily(theme.FontFamily);
+                _output.MainTextBlock.FontSize = theme.FontSize;
+
+                if (!string.IsNullOrWhiteSpace(theme.BackgroundImagePath))
+                {
+                    _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
+                }
+                else
+                {
+                    _output.SetBackground(null);
+                }
+                
+                TbPreviewContent.Text = $"Theme applied: {theme.Name}";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error applying theme: {ex.Message}");
+            }
+        }
+
+        // ── Preview-bar controls ──────────────────────────────────────────────
+
+        private void BtnSendToScreen_Click(object sender, RoutedEventArgs e)
+        {
+            _output.ShowText(TbPreviewContent.Text);
+        }
+
+        private void BtnClearScreen_Click(object sender, RoutedEventArgs e)
+        {
+            _output.Clear();
+            TbPreviewContent.Text = "No slide selected";
+        }
+
+        private void BtnBlackout_Click(object sender, RoutedEventArgs e)
+        {
+            _isBlackout = !_isBlackout;
+            if (_isBlackout)
+            {
+                _output.Blackout();
+                BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0x27, 0xAE, 0x60));
+                BtnBlackout.Content    = "Resume";
+                OutputStatusDot.Fill   = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                OutputStatusText.Text  = "Blackout";
+            }
+            else
+            {
+                _output.ResumeFromBlackout();
+                BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                BtnBlackout.Content    = "Blackout";
+                OutputStatusDot.Fill   = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78));
+                OutputStatusText.Text  = "Connected";
+            }
+        }
+    }
+}
+

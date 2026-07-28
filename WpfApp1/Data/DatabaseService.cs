@@ -1,0 +1,193 @@
+using LiteDB;
+using Microsoft.Data.Sqlite;
+using System.IO;
+
+namespace GoPresenter.Data
+{
+    /// <summary>
+    /// Central database service for GoPresenter.
+    ///
+    /// • SQLite  (via Microsoft.Data.Sqlite) – relational data:
+    ///     Songs, Scripture references, Announcements, Playlists.
+    ///
+    /// • LiteDB  – document / blob data:
+    ///     Themes, Media metadata, Settings, cached thumbnails.
+    /// </summary>
+    public static class DatabaseService
+    {
+        // ── Paths ─────────────────────────────────────────────────────────────
+        private static readonly string AppDataDir =
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "GoPresenter");
+
+        private static readonly string SqlitePath  = Path.Combine(AppDataDir, "gopresenter.db");
+        private static readonly string LiteDbPath  = Path.Combine(AppDataDir, "gopresenter_docs.litedb");
+
+        // ── Connections ───────────────────────────────────────────────────────
+        private static SqliteConnection? _sqlite;
+        private static LiteDatabase?     _liteDb;
+
+        /// <summary>Shared SQLite connection (keep-alive, WAL mode).</summary>
+        public static SqliteConnection Sqlite
+        {
+            get
+            {
+                if (_sqlite is null) throw new InvalidOperationException("DatabaseService not initialized.");
+                return _sqlite;
+            }
+        }
+
+        /// <summary>Shared LiteDB database.</summary>
+        public static LiteDatabase LiteDb
+        {
+            get
+            {
+                if (_liteDb is null) throw new InvalidOperationException("DatabaseService not initialized.");
+                return _liteDb;
+            }
+        }
+
+        // ── Lifecycle ─────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Opens both databases and creates schema if it doesn't exist yet.
+        /// Call once at application startup.
+        /// </summary>
+        public static void Initialize()
+        {
+            Directory.CreateDirectory(AppDataDir);
+
+            // ── SQLite ────────────────────────────────────────────────────────
+            _sqlite = new SqliteConnection($"Data Source={SqlitePath}");
+            _sqlite.Open();
+
+            // Enable WAL for better concurrent reads
+            using (var cmd = _sqlite.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;";
+                cmd.ExecuteNonQuery();
+            }
+
+            CreateSqliteSchema();
+
+            // ── LiteDB ────────────────────────────────────────────────────────
+            _liteDb = new LiteDatabase(LiteDbPath);
+            CreateLiteDbSchema();
+
+            System.Diagnostics.Debug.WriteLine("[DB] Databases initialized.");
+        }
+
+        /// <summary>Cleanly closes both databases. Call on application exit.</summary>
+        public static void Shutdown()
+        {
+            _sqlite?.Close();
+            _sqlite?.Dispose();
+            _sqlite = null;
+
+            _liteDb?.Dispose();
+            _liteDb = null;
+        }
+
+        // ── Schema creation ───────────────────────────────────────────────────
+
+        private static void CreateSqliteSchema()
+        {
+            using var cmd = _sqlite!.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE IF NOT EXISTS Songs (
+                    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Title       TEXT    NOT NULL,
+                    Artist      TEXT,
+                    Lyrics      TEXT,
+                    Tags        TEXT,
+                    CreatedAt   TEXT    NOT NULL DEFAULT (datetime('now')),
+                    UpdatedAt   TEXT    NOT NULL DEFAULT (datetime('now'))
+                );
+
+                CREATE TABLE IF NOT EXISTS ScriptureVerses (
+                    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Book        TEXT    NOT NULL,
+                    Chapter     INTEGER NOT NULL,
+                    Verse       INTEGER NOT NULL,
+                    Text        TEXT    NOT NULL,
+                    Translation TEXT    NOT NULL DEFAULT 'KJV'
+                );
+
+                CREATE TABLE IF NOT EXISTS Announcements (
+                    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Title       TEXT    NOT NULL,
+                    Body        TEXT,
+                    StartDate   TEXT,
+                    EndDate     TEXT,
+                    IsActive    INTEGER NOT NULL DEFAULT 1
+                );
+
+                CREATE TABLE IF NOT EXISTS Playlists (
+                    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name        TEXT    NOT NULL,
+                    Description TEXT,
+                    CreatedAt   TEXT    NOT NULL DEFAULT (datetime('now'))
+                );
+
+                CREATE TABLE IF NOT EXISTS PlaylistItems (
+                    Id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                    PlaylistId   INTEGER NOT NULL REFERENCES Playlists(Id) ON DELETE CASCADE,
+                    ItemType     TEXT    NOT NULL, -- 'song' | 'scripture' | 'media' | 'announcement'
+                    ItemId       INTEGER NOT NULL,
+                    SortOrder    INTEGER NOT NULL DEFAULT 0
+                );
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        private static void CreateLiteDbSchema()
+        {
+            // Ensure collections exist with indexes
+            var themes = _liteDb!.GetCollection<ThemeDocument>("themes");
+            themes.EnsureIndex(t => t.Name, unique: true);
+
+            var settings = _liteDb.GetCollection<SettingDocument>("settings");
+            settings.EnsureIndex(s => s.Key, unique: true);
+
+            var media = _liteDb.GetCollection<MediaDocument>("media");
+            media.EnsureIndex(m => m.FilePath);
+        }
+    }
+
+    // ── LiteDB document models ─────────────────────────────────────────────────
+
+    /// <summary>Slide / presentation theme stored in LiteDB.</summary>
+    public class ThemeDocument
+    {
+        public ObjectId Id          { get; set; } = ObjectId.NewObjectId();
+        public string   Name        { get; set; } = string.Empty;
+        public string   BackgroundColor { get; set; } = "#000000";
+        public string?  BackgroundImagePath { get; set; }
+        public string   FontFamily  { get; set; } = "Segoe UI";
+        public double   FontSize    { get; set; } = 54;
+        public string   FontColor   { get; set; } = "#FFFFFF";
+        public bool     IsDefault   { get; set; } = false;
+    }
+
+    /// <summary>Application setting key/value pair.</summary>
+    public class SettingDocument
+    {
+        public ObjectId Id    { get; set; } = ObjectId.NewObjectId();
+        public string   Key   { get; set; } = string.Empty;
+        public string   Value { get; set; } = string.Empty;
+    }
+
+    /// <summary>Media file metadata (images, videos, audio).</summary>
+    public class MediaDocument
+    {
+        public ObjectId Id            { get; set; } = ObjectId.NewObjectId();
+        public string   FilePath      { get; set; } = string.Empty;
+        /// <summary>Optional user-friendly label. Falls back to the filename when empty.</summary>
+        public string?  DisplayName   { get; set; }
+        public string   MediaType     { get; set; } = "video"; // video | image | audio
+        public string?  ThumbnailB64  { get; set; }
+        public long     FileSizeBytes { get; set; }
+        public DateTime AddedAt       { get; set; } = DateTime.UtcNow;
+    }
+}

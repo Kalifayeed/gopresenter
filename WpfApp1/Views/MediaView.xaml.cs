@@ -1,0 +1,238 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using GoPresenter.Models;
+using GoPresenter.Repositories;
+
+namespace GoPresenter.Views
+{
+    /// <summary>
+    /// Two-pane Media view: list (left) + detail/preview (right).
+    /// Exposes <see cref="SendToOutputRequested"/> so MainWindow can push
+    /// a media file path to the output screen.
+    /// </summary>
+    public partial class MediaView : UserControl
+    {
+        // ── Events ────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Raised when the user clicks "Send to Screen".
+        /// The argument is the full file path of the selected media item.
+        /// </summary>
+        public event Action<string>? SendToOutputRequested;
+
+        // ── State ─────────────────────────────────────────────────────────────
+
+        private MediaItem? _selected;
+
+        // ── Construction ──────────────────────────────────────────────────────
+
+        public MediaView()
+        {
+            InitializeComponent();
+            Loaded += (_, _) => RefreshList();
+        }
+
+        // ── List management ───────────────────────────────────────────────────
+
+        private void RefreshList(string? query = null)
+        {
+            var items = string.IsNullOrWhiteSpace(query)
+                ? MediaRepository.GetAll()
+                : MediaRepository.Search(query);
+
+            MediaList.ItemsSource = items;
+            TbMediaCount.Text     = items.Count == 1 ? "1 item" : $"{items.Count} items";
+
+            // Re-select previously selected item if it still exists
+            if (_selected != null)
+            {
+                var match = items.FirstOrDefault(m => m.Id == _selected.Id);
+                MediaList.SelectedItem = match;
+            }
+        }
+
+        private void ShowDetail(MediaItem? item)
+        {
+            _selected = item;
+
+            BtnDelete.IsEnabled = item != null;
+
+            if (item == null)
+            {
+                PanelEmpty.Visibility  = Visibility.Visible;
+                PanelDetail.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            // Header
+            TbDetailTypeIcon.Text = item.TypeIcon;
+            TbDetailLabel.Text    = item.Label;
+            TbDetailFileName.Text = item.FileName;
+            TbDetailType.Text     = item.MediaType.ToUpper();
+
+            // Type badge background
+            BorderDetailType.Background = item.MediaType switch
+            {
+                "image" => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0x27, 0x67, 0x49)),
+                "audio" => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0x1A, 0x36, 0x5D)),
+                _       => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0x0F, 0x34, 0x60))
+            };
+            TbDetailType.Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Colors.White);
+
+            // Info rows
+            TbInfoPath.Text  = item.FilePath;
+            TbInfoSize.Text  = item.FileSizeDisplay;
+            TbInfoType.Text  = item.MediaType;
+            TbInfoAdded.Text = item.AddedAt.ToLocalTime().ToString("yyyy-MM-dd  HH:mm");
+
+            // Image preview
+            if (item.MediaType == "image")
+            {
+                ImgPreview.Visibility = Visibility.Visible;
+                try
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource       = new Uri(item.FilePath, UriKind.Absolute);
+                    bmp.CacheOption     = BitmapCacheOption.OnLoad;
+                    bmp.DecodePixelWidth = 800;   // cap memory usage
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    ImgPreview.Source = bmp;
+                }
+                catch
+                {
+                    ImgPreview.Source    = null;
+                    ImgPreview.Visibility = Visibility.Collapsed;
+                }
+            }
+            else
+            {
+                ImgPreview.Source    = null;
+                ImgPreview.Visibility = Visibility.Collapsed;
+            }
+
+            PanelEmpty.Visibility  = Visibility.Collapsed;
+            PanelDetail.Visibility = Visibility.Visible;
+        }
+
+        // ── CRUD handlers ─────────────────────────────────────────────────────
+
+        private void BtnAdd_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new MediaEditDialog(Window.GetWindow(this));
+            if (dlg.ShowDialog() != true || dlg.Result is not { } newItem) return;
+
+            try
+            {
+                MediaRepository.Insert(newItem);   // sets newItem.Id
+
+                _selected = newItem;
+                RefreshList(TbSearch.Text);
+
+                MediaList.ScrollIntoView(MediaList.SelectedItem);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save media item.\n\n{ex.Message}",
+                    "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnDetailEdit_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null) return;
+            OpenEditDialog(_selected);
+        }
+
+        private void BtnDelete_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null) return;
+            ConfirmDelete(_selected);
+        }
+
+        private void BtnDetailDelete_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null) return;
+            ConfirmDelete(_selected);
+        }
+
+        private void ConfirmDelete(MediaItem item)
+        {
+            var confirm = MessageBox.Show(
+                $"Delete \"{item.Label}\"?\n\nThis removes the entry from the library only; the file itself is not deleted.",
+                "Confirm Delete",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes) return;
+
+            try
+            {
+                MediaRepository.Delete(item.Id);
+                _selected = null;
+                ShowDetail(null);
+                RefreshList(TbSearch.Text);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to delete media item.\n\n{ex.Message}",
+                    "Delete Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void OpenEditDialog(MediaItem item)
+        {
+            var dlg = new MediaEditDialog(Window.GetWindow(this), item);
+            if (dlg.ShowDialog() != true || dlg.Result is not { } updated) return;
+
+            try
+            {
+                MediaRepository.Update(updated);
+
+                _selected = updated;
+                RefreshList(TbSearch.Text);
+
+                // Refresh detail pane from DB to reflect saved state
+                ShowDetail(MediaRepository.GetById(updated.Id));
+                MediaList.ScrollIntoView(MediaList.SelectedItem);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to update media item.\n\n{ex.Message}",
+                    "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnSendToOutput_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected != null)
+                SendToOutputRequested?.Invoke(_selected.FilePath);
+        }
+
+        // ── List events ───────────────────────────────────────────────────────
+
+        private void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ShowDetail(MediaList.SelectedItem as MediaItem);
+        }
+
+        private void MediaList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (_selected != null)
+                OpenEditDialog(_selected);
+        }
+
+        private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            RefreshList(TbSearch.Text);
+        }
+    }
+}

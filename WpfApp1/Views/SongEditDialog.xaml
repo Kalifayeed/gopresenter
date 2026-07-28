@@ -1,0 +1,195 @@
+<Window x:Class="GoPresenter.Views.SongEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Song Editor"
+        Width="680" Height="620"
+        MinWidth="520" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        Background="#1A1A2E"
+        WindowStyle="SingleBorderWindow">
+
+    <Window.Resources>
+        <!-- Label style -->
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground"  Value="#A0AEC0"/>
+            <Setter Property="FontFamily"  Value="Segoe UI"/>
+            <Setter Property="FontSize"    Value="12"/>
+            <Setter Property="FontWeight"  Value="SemiBold"/>
+            <Setter Property="Margin"      Value="0,0,0,5"/>
+        </Style>
+
+        <!-- Input box style -->
+        <Style x:Key="InputBox" TargetType="TextBox">
+            <Setter Property="Background"        Value="#16213E"/>
+            <Setter Property="Foreground"        Value="#E2E8F0"/>
+            <Setter Property="CaretBrush"        Value="#E2E8F0"/>
+            <Setter Property="BorderBrush"       Value="#2D3748"/>
+            <Setter Property="BorderThickness"   Value="1"/>
+            <Setter Property="Padding"           Value="10,8"/>
+            <Setter Property="FontFamily"        Value="Segoe UI"/>
+            <Setter Property="FontSize"          Value="14"/>
+            <Setter Property="SelectionBrush"    Value="#3182CE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="#3182CE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Action button base -->
+        <Style x:Key="ActionBtn" TargetType="Button">
+            <Setter Property="FontFamily"      Value="Segoe UI"/>
+            <Setter Property="FontSize"        Value="13"/>
+            <Setter Property="Padding"         Value="20,9"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- Title row -->
+            <RowDefinition Height="16"/>
+            <RowDefinition Height="Auto"/>  <!-- Artist + Tags row -->
+            <RowDefinition Height="16"/>
+            <RowDefinition Height="*"/>     <!-- Lyrics -->
+            <RowDefinition Height="16"/>
+            <RowDefinition Height="Auto"/>  <!-- Hint -->
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="Auto"/>  <!-- Buttons -->
+        </Grid.RowDefinitions>
+
+        <!-- ── Title ── -->
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="TITLE *" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="TbTitle"
+                     Style="{StaticResource InputBox}"
+                     MaxLength="200"
+                     Text=""
+                     ToolTip="Song title (required)"/>
+        </StackPanel>
+
+        <!-- ── Artist & Tags (side by side) ── -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="ARTIST / AUTHOR" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="TbArtist"
+                         Style="{StaticResource InputBox}"
+                         MaxLength="200"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="TAGS  (comma-separated)" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="TbTags"
+                         Style="{StaticResource InputBox}"
+                         MaxLength="500"
+                         ToolTip="e.g. worship, christmas, hymn"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ── Lyrics ── -->
+        <StackPanel Grid.Row="4">
+            <TextBlock Text="LYRICS" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="TbLyrics"
+                     Style="{StaticResource InputBox}"
+                     AcceptsReturn="True"
+                     AcceptsTab="False"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     Height="200"
+                     VerticalAlignment="Stretch"
+                     VerticalContentAlignment="Top"/>
+        </StackPanel>
+
+        <!-- ── Hint ── -->
+        <Border Grid.Row="6" Background="#0F3460" CornerRadius="6" Padding="12,8">
+            <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
+                <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
+                <Run>Separate song slides / sections with a blank line (press Enter twice). Each paragraph becomes one slide on the output screen.</Run>
+            </TextBlock>
+        </Border>
+
+        <!-- ── Dialog buttons ── -->
+        <Grid Grid.Row="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Slide count badge -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TbSlideCount"
+                           Text="0 slides"
+                           FontFamily="Segoe UI"
+                           FontSize="12"
+                           Foreground="#4A5568"/>
+            </StackPanel>
+
+            <Button Grid.Column="2"
+                    x:Name="BtnCancel"
+                    Content="Cancel"
+                    Style="{StaticResource ActionBtn}"
+                    Background="#2D3748"
+                    Foreground="#A0AEC0"
+                    Click="BtnCancel_Click"/>
+
+            <Button Grid.Column="4"
+                    x:Name="BtnSave"
+                    Content="Save Song"
+                    Style="{StaticResource ActionBtn}"
+                    Background="#3182CE"
+                    Foreground="White"
+                    Click="BtnSave_Click"/>
+        </Grid>
+    </Grid>
+</Window>

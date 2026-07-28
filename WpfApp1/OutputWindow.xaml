@@ -1,0 +1,64 @@
+<Window x:Class="GoPresenter.OutputWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+        mc:Ignorable="d"
+        Title="GoPresenter – Output"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="NoResize"
+        WindowState="Normal"
+        WindowStartupLocation="Manual"
+        Topmost="False"
+        Background="Black"
+        ShowInTaskbar="False">
+
+    <!-- Root grid: all layers stacked on top of each other -->
+    <Grid x:Name="RootGrid">
+
+        <!-- ① Background image / colour layer -->
+        <Border x:Name="BackgroundLayer">
+            <Border.Background>
+                <SolidColorBrush x:Name="BackgroundBrush" Color="Black"/>
+            </Border.Background>
+            <Image x:Name="BackgroundImage"
+                   Stretch="UniformToFill"
+                   Visibility="Collapsed"/>
+        </Border>
+
+        <!-- ② Video layer (LibVLCSharp) -->
+        <vlc:VideoView x:Name="VideoView"
+                       Visibility="Collapsed"/>
+
+        <!-- ③ Text / lyrics / scripture layer -->
+        <Grid x:Name="TextLayer" Visibility="Collapsed">
+            <!-- Optional shadow box for readability -->
+            <Border x:Name="TextBox"
+                    VerticalAlignment="Bottom"
+                    HorizontalAlignment="Stretch"
+                    Padding="60,30"
+                    Margin="0,0,0,60">
+                <Border.Background>
+                    <SolidColorBrush Color="Black" Opacity="0.55"/>
+                </Border.Background>
+                <TextBlock x:Name="MainTextBlock"
+                           Text=""
+                           FontFamily="Segoe UI"
+                           FontSize="54"
+                           FontWeight="SemiBold"
+                           Foreground="White"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           HorizontalAlignment="Center"/>
+            </Border>
+        </Grid>
+
+        <!-- ④ Blackout overlay – sits on top of everything -->
+        <Border x:Name="BlackoutOverlay"
+                Background="Black"
+                Visibility="Collapsed"/>
+
+    </Grid>
+</Window>
