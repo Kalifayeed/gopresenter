@@ -22,6 +22,7 @@ namespace GoPresenter.Views
         /// The argument is the full file path of the selected media item.
         /// </summary>
         public event Action<string>? SendToOutputRequested;
+        public event Action<string>? PreviewOutputRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -121,6 +122,8 @@ namespace GoPresenter.Views
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
+
+            PreviewOutputRequested?.Invoke(item.FilePath);
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────

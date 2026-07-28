@@ -21,6 +21,8 @@ namespace GoPresenter.Views
         /// </summary>
         public event Action<string>? SendToOutputRequested;
 
+        public event Action<string>? PreviewOutputRequested;
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private Announcement? _selected;
@@ -96,6 +98,8 @@ namespace GoPresenter.Views
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
+
+            PreviewOutputRequested?.Invoke(ann.Body);
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────

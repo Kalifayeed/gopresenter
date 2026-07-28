@@ -9,7 +9,8 @@
         Height="720" Width="1280"
         MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"
-        Background="#1A1A2E">
+        Background="#1A1A2E"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>
         <Style x:Key="NavButtonStyle" TargetType="Button">

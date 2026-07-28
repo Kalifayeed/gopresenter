@@ -16,6 +16,9 @@ namespace GoPresenter
         private readonly OutputWindow _output;
         private bool _isBlackout = false;
 
+        // Keep the full text/content for the primary preview so we don't send truncated strings to live
+        private string? _primaryFullContent;
+
         // Cached view instances (created on first navigate)
         private SongsView?          _songsView;
         private ScriptureView?      _scriptureView;
@@ -116,6 +119,7 @@ namespace GoPresenter
             {
                 _announcementsView = new AnnouncementsView();
                 _announcementsView.SendToOutputRequested += OnSendToOutput;
+                _announcementsView.PreviewOutputRequested += OnPreviewNext;
             }
 
             MainContentArea.Content = _announcementsView;
@@ -130,6 +134,7 @@ namespace GoPresenter
             {
                 _mediaView = new MediaView();
                 _mediaView.SendToOutputRequested += OnMediaOutput;
+                _mediaView.PreviewOutputRequested += OnMediaPreview;
             }
 
             MainContentArea.Content = _mediaView;
@@ -211,6 +216,7 @@ namespace GoPresenter
         /// </summary>
         private void OnPreviewNext(string? nextLyrics)
         {
+            _primaryFullContent = nextLyrics;
             if (nextLyrics == null)
             {
                 TbPrimaryPreviewContent.Text = "End of queue";
@@ -222,6 +228,12 @@ namespace GoPresenter
                     : nextLyrics;
                 TbPrimaryPreviewContent.Text = preview;
             }
+        }
+
+        private void OnMediaPreview(string filePath)
+        {
+            _primaryFullContent = "MEDIA:" + filePath;
+            TbPrimaryPreviewContent.Text = $"Ready to play: {System.IO.Path.GetFileName(filePath)}";
         }
 
         private void OnMediaOutput(string filePath)
@@ -279,14 +291,35 @@ namespace GoPresenter
 
         // ── Preview-bar controls ──────────────────────────────────────────────
 
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                if (e.OriginalSource is System.Windows.Controls.TextBox)
+                    return;
+
+                BtnLivePrimary_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+            }
+        }
+
         private void BtnLivePrimary_Click(object sender, RoutedEventArgs e)
         {
-            _output.ShowText(TbPrimaryPreviewContent.Text);
-            TbSecondaryPreviewContent.Text = TbPrimaryPreviewContent.Text;
+            if (string.IsNullOrEmpty(_primaryFullContent)) return;
+
+            if (_primaryFullContent.StartsWith("MEDIA:"))
+            {
+                OnMediaOutput(_primaryFullContent.Substring(6));
+            }
+            else
+            {
+                OnSendToOutput(_primaryFullContent);
+            }
         }
 
         private void BtnClearPrimary_Click(object sender, RoutedEventArgs e)
         {
+            _primaryFullContent = null;
             TbPrimaryPreviewContent.Text = "No slide selected";
         }
 

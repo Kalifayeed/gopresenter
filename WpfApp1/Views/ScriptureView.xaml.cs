@@ -236,8 +236,6 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedItem = targetVerse;
                 SlidesListPrimary.ScrollIntoView(targetVerse);
-                SlidesListSecondary.SelectedItem = targetVerse;
-                SlidesListSecondary.ScrollIntoView(targetVerse);
 
                 Dispatcher.InvokeAsync(() => {
                     if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
@@ -405,8 +403,6 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedItem = targetVerse;
                 SlidesListPrimary.ScrollIntoView(targetVerse);
-                SlidesListSecondary.SelectedItem = targetVerse;
-                SlidesListSecondary.ScrollIntoView(targetVerse);
 
                 Dispatcher.InvokeAsync(() => {
                     if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
