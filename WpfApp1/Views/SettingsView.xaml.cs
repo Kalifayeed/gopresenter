@@ -39,6 +39,15 @@ namespace GoPresenter.Views
 
             CbControlMonitor.SelectedItem = screenModels.FirstOrDefault(m => m.DeviceName == configuredControl) ?? screenModels[0];
             CbOutputMonitor.SelectedItem = screenModels.FirstOrDefault(m => m.DeviceName == configuredOutput) ?? screenModels[0];
+
+            if (screens.Count < 2)
+            {
+                CbOutputMonitor.IsEnabled = false;
+            }
+            else
+            {
+                CbOutputMonitor.IsEnabled = true;
+            }
         }
 
         private void BtnSaveDisplays_Click(object sender, RoutedEventArgs e)

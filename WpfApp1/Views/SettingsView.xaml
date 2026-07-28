@@ -32,8 +32,8 @@
                     <ColumnDefinition Width="300"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Control Display -->
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Control Display:" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
+                <!-- Primary Monitor -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Primary Monitor:" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
                 <ComboBox x:Name="CbControlMonitor" Grid.Row="0" Grid.Column="1" Background="#16213E" Foreground="#E2E8F0" BorderBrush="#2D3748" Padding="10,6" FontSize="14">
                     <ComboBox.ItemContainerStyle>
                         <Style TargetType="ComboBoxItem">
@@ -47,8 +47,8 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
 
-                <!-- Output Display -->
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Output Display:" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
+                <!-- Secondary Monitor -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Secondary Monitor:" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
                 <ComboBox x:Name="CbOutputMonitor" Grid.Row="2" Grid.Column="1" Background="#16213E" Foreground="#E2E8F0" BorderBrush="#2D3748" Padding="10,6" FontSize="14">
                     <ComboBox.ItemContainerStyle>
                         <Style TargetType="ComboBoxItem">

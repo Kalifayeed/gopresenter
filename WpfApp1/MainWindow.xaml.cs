@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using GoPresenter.Views;
 using GoPresenter.Models;
+using Microsoft.Win32;
 
 namespace GoPresenter
 {
@@ -27,10 +28,25 @@ namespace GoPresenter
             InitializeComponent();
             _output = output;
 
-            Closed += (_, _) => _output?.Close();
+            Closed += (_, _) => 
+            {
+                SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+                _output?.Close();
+            };
 
             // Default to Songs section on startup
-            Loaded += (_, _) => NavigateToSongs();
+            Loaded += (_, _) => 
+            {
+                NavigateToSongs();
+                UpdateOutputStatus();
+            };
+
+            SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+        }
+
+        private void SystemEvents_DisplaySettingsChanged(object? sender, System.EventArgs e)
+        {
+            UpdateOutputStatus();
         }
 
         // ── Navigation ────────────────────────────────────────────────────────
@@ -224,17 +240,42 @@ namespace GoPresenter
                 _output.Blackout();
                 BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0x27, 0xAE, 0x60));
                 BtnBlackout.Content    = "Resume";
-                OutputStatusDot.Fill   = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
-                OutputStatusText.Text  = "Blackout";
             }
             else
             {
                 _output.ResumeFromBlackout();
                 BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
                 BtnBlackout.Content    = "Blackout";
-                OutputStatusDot.Fill   = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78));
-                OutputStatusText.Text  = "Connected";
             }
+            UpdateOutputStatus();
+        }
+
+        private void UpdateOutputStatus()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                var screens = WpfScreenHelper.Screen.AllScreens.ToList();
+                bool isConnected = screens.Count > 1;
+
+                if (isConnected)
+                {
+                    if (_isBlackout)
+                    {
+                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                        OutputStatusText.Text = "Blackout";
+                    }
+                    else
+                    {
+                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78)); // Green
+                        OutputStatusText.Text = "Connected";
+                    }
+                }
+                else
+                {
+                    OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
+                    OutputStatusText.Text = "Disconnected";
+                }
+            });
         }
     }
 }
