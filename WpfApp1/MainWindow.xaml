@@ -18,14 +18,14 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontFamily"     Value="Segoe UI"/>
             <Setter Property="FontSize"       Value="13"/>
-            <Setter Property="Padding"        Value="16,10"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding"        Value="12,10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Cursor"         Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="6" Margin="4,2">
+                                CornerRadius="6" Margin="2,2">
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="Center"/>
@@ -45,79 +45,71 @@
     </Window.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <!-- Sidebar -->
-            <ColumnDefinition Width="200"/>
+        <Grid.RowDefinitions>
+            <!-- Header -->
+            <RowDefinition Height="64"/>
             <!-- Main content area -->
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <!-- ═══════════════════════  SIDEBAR  ═══════════════════════ -->
-        <Border Grid.Column="0" Background="#16213E">
-            <DockPanel>
+        <!-- ═══════════════════════  HEADER  ═══════════════════════ -->
+        <Border Grid.Row="0" Background="#16213E" BorderBrush="#2D3748" BorderThickness="0,0,0,1">
+            <Grid Margin="16,0">
+                <Grid.ColumnDefinitions>
+                    <!-- Brand -->
+                    <ColumnDefinition Width="Auto"/>
+                    <!-- Navigation -->
+                    <ColumnDefinition Width="*"/>
+                    <!-- Output Status -->
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
                 <!-- App brand -->
-                <StackPanel DockPanel.Dock="Top" Margin="16,20,16,24">
-                    <TextBlock Text="⛪ GoPresenter"
-                               FontFamily="Segoe UI Semibold"
-                               FontSize="17"
-                               Foreground="#E2E8F0"/>
-                    <TextBlock Text="Church Presentation"
-                               FontFamily="Segoe UI"
-                               FontSize="11"
-                               Foreground="#4A5568"
-                               Margin="0,2,0,0"/>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,32,0">
+                    <TextBlock Text="⛪ GoPresenter" FontFamily="Segoe UI Semibold" FontSize="17" Foreground="#E2E8F0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Navigation -->
-                <StackPanel DockPanel.Dock="Top" Margin="8,0">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
                     <Button x:Name="BtnSongs"    Content="🎵  Songs"       Style="{StaticResource NavButtonStyle}" Click="BtnSongs_Click"/>
                     <Button x:Name="BtnScripture" Content="📖  Scripture"  Style="{StaticResource NavButtonStyle}" Click="BtnScripture_Click"/>
                     <Button x:Name="BtnAnnouncements" Content="📢  Announcements" Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click"/>
                     <Button x:Name="BtnMedia"    Content="🎬  Media"       Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click"/>
                     <Button x:Name="BtnThemes"   Content="🎨  Themes"      Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click"/>
-                    <Button x:Name="BtnSettings" Content="⚙️  Settings"    Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="0,30,0,0"/>
+                    <Button x:Name="BtnSettings" Content="⚙️  Settings"    Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="16,0,0,0"/>
                 </StackPanel>
 
                 <!-- Output status indicator -->
-                <Border DockPanel.Dock="Bottom" Margin="12,12" Padding="12,8"
-                        Background="#0F3460" CornerRadius="8">
-                    <StackPanel>
-                        <TextBlock Text="OUTPUT SCREEN" FontSize="10" Foreground="#4A5568"
-                                   FontFamily="Segoe UI" FontWeight="Bold" Margin="0,0,0,4"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse x:Name="OutputStatusDot"
-                                     Width="8" Height="8" Fill="#48BB78"
-                                     VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock x:Name="OutputStatusText"
-                                       Text="Connected" Foreground="#A0AEC0"
-                                       FontFamily="Segoe UI" FontSize="12"/>
-                        </StackPanel>
-                        <Button x:Name="BtnBlackout"
-                                Content="Blackout"
-                                Margin="0,8,0,0"
-                                Padding="8,4"
-                                FontSize="12"
-                                Background="#E53E3E"
-                                Foreground="White"
-                                BorderThickness="0"
-                                Cursor="Hand"
-                                Click="BtnBlackout_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}"
-                                            CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center"/>
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="OUTPUT:" FontSize="11" Foreground="#4A5568" FontFamily="Segoe UI" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Ellipse x:Name="OutputStatusDot" Width="8" Height="8" Fill="#48BB78" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="OutputStatusText" Text="Connected" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center"/>
                     </StackPanel>
-                </Border>
-            </DockPanel>
+                    <Button x:Name="BtnBlackout"
+                            Content="Blackout"
+                            Padding="16,8"
+                            FontSize="13"
+                            Background="#E53E3E"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Click="BtnBlackout_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}"
+                                        CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- ═══════════════════════  MAIN CONTENT  ═══════════════════════ -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <!-- Toolbar -->
                 <RowDefinition Height="48"/>
