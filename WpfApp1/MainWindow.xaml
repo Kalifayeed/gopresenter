@@ -195,7 +195,7 @@
                                 </StackPanel>
                             </DockPanel>
                             
-                            <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                            <Border x:Name="PrimaryPreviewBorder" Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
                                 <TextBlock x:Name="TbPrimaryPreviewContent"
                                            Text="No slide selected"
                                            FontFamily="Segoe UI"
@@ -253,7 +253,7 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                            <Border x:Name="SecondaryPreviewBorder" Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
                                 <TextBlock x:Name="TbSecondaryPreviewContent"
                                            Text="Secondary output clear"
                                            FontFamily="Segoe UI"

@@ -40,6 +40,11 @@ namespace GoPresenter
             // Default to Songs section on startup
             Loaded += (_, _) => 
             {
+                var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
+                if (defaultTheme != null)
+                {
+                    OnThemeOutput(defaultTheme);
+                }
                 NavigateToSongs();
                 UpdateOutputStatus();
             };
@@ -264,11 +269,17 @@ namespace GoPresenter
             {
                 if (!string.IsNullOrWhiteSpace(theme.BackgroundImagePath))
                 {
+                    var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath))) { Stretch = Stretch.UniformToFill };
                     _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
+                    PrimaryPreviewBorder.Background = brush;
+                    SecondaryPreviewBorder.Background = brush;
                 }
                 else
                 {
                     _output.SetBackground(null);
+                    var defaultBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+                    PrimaryPreviewBorder.Background = defaultBrush;
+                    SecondaryPreviewBorder.Background = defaultBrush;
                 }
                 
                 string display = $"Theme applied: {theme.Name}";
