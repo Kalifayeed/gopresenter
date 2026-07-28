@@ -134,9 +134,9 @@ namespace GoPresenter
         private void OnSendToOutput(string text)
         {
             _output.ShowText(text);
-            TbPreviewContent.Text = text.Length > 120
-                ? text[..120] + "…"
-                : text;
+            string display = text.Length > 120 ? text[..120] + "…" : text;
+            TbPrimaryPreviewContent.Text = display;
+            TbSecondaryPreviewContent.Text = display;
         }
 
         private void OnMediaOutput(string filePath)
@@ -146,13 +146,17 @@ namespace GoPresenter
             {
                 // Background image
                 _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath)));
-                TbPreviewContent.Text = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
+                string display = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
             }
             else
             {
                 // Video/audio
                 _output.PlayVideo(filePath);
-                TbPreviewContent.Text = $"Playing media: {System.IO.Path.GetFileName(filePath)}";
+                string display = $"Playing media: {System.IO.Path.GetFileName(filePath)}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
             }
         }
 
@@ -178,7 +182,9 @@ namespace GoPresenter
                     _output.SetBackground(null);
                 }
                 
-                TbPreviewContent.Text = $"Theme applied: {theme.Name}";
+                string display = $"Theme applied: {theme.Name}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
             }
             catch (Exception ex)
             {
@@ -188,15 +194,26 @@ namespace GoPresenter
 
         // ── Preview-bar controls ──────────────────────────────────────────────
 
-        private void BtnSendToScreen_Click(object sender, RoutedEventArgs e)
+        private void BtnLivePrimary_Click(object sender, RoutedEventArgs e)
         {
-            _output.ShowText(TbPreviewContent.Text);
+            _output.ShowText(TbPrimaryPreviewContent.Text);
+            TbSecondaryPreviewContent.Text = TbPrimaryPreviewContent.Text;
         }
 
-        private void BtnClearScreen_Click(object sender, RoutedEventArgs e)
+        private void BtnClearPrimary_Click(object sender, RoutedEventArgs e)
+        {
+            TbPrimaryPreviewContent.Text = "No slide selected";
+        }
+
+        private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
+        {
+            _output.ShowText(TbSecondaryPreviewContent.Text);
+        }
+
+        private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
         {
             _output.Clear();
-            TbPreviewContent.Text = "No slide selected";
+            TbSecondaryPreviewContent.Text = "Secondary output clear";
         }
 
         private void BtnBlackout_Click(object sender, RoutedEventArgs e)
