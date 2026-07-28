@@ -21,7 +21,6 @@ namespace GoPresenter
         private AnnouncementsView? _announcementsView;
         private MediaView? _mediaView;
         private ThemesView? _themesView;
-        private SettingsView? _settingsView;
 
         public MainWindow(OutputWindow output)
         {
@@ -67,7 +66,15 @@ namespace GoPresenter
             => NavigateToThemes();
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
-            => NavigateToSettings();
+        {
+            if (MonitorsPopup.IsOpen)
+            {
+                MonitorsPopup.IsOpen = false;
+                return;
+            }
+            LoadMonitorsIntoPopup();
+            MonitorsPopup.IsOpen = true;
+        }
 
         private void NavigateToSongs()
         {
@@ -77,7 +84,8 @@ namespace GoPresenter
             if (_songsView == null)
             {
                 _songsView = new SongsView();
-                _songsView.SendToOutputRequested += OnSendToOutput;
+                _songsView.SendToOutputRequested  += OnSendToOutput;
+                _songsView.PreviewNextRequested   += OnPreviewNext;
             }
 
             MainContentArea.Content = _songsView;
@@ -125,17 +133,40 @@ namespace GoPresenter
             MainContentArea.Content = _themesView;
         }
 
-        private void NavigateToSettings()
+        private void LoadMonitorsIntoPopup()
         {
-            TbCurrentSection.Text = "Monitors";
-            TbCurrentItem.Text    = "Configure display outputs";
-
-            if (_settingsView == null)
+            var screens = WpfScreenHelper.Screen.AllScreens.ToList();
+            var screenModels = screens.Select((s, i) => new ScreenModel
             {
-                _settingsView = new SettingsView();
-            }
+                DeviceName  = s.DeviceName,
+                DisplayName = s.Primary
+                    ? $"Screen {i + 1} (Primary)  {s.Bounds.Width}×{s.Bounds.Height}"
+                    : $"Screen {i + 1}  {s.Bounds.Width}×{s.Bounds.Height}"
+            }).ToList();
 
-            MainContentArea.Content = _settingsView;
+            screenModels.Insert(0, new ScreenModel { DeviceName = "", DisplayName = "Default" });
+
+            CbPopupPrimary.ItemsSource   = screenModels;
+            CbPopupSecondary.ItemsSource = screenModels;
+
+            var ctrl   = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
+            var output = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName")  ?? "";
+
+            CbPopupPrimary.SelectedItem   = screenModels.FirstOrDefault(m => m.DeviceName == ctrl)   ?? screenModels[0];
+            CbPopupSecondary.SelectedItem = screenModels.FirstOrDefault(m => m.DeviceName == output) ?? screenModels[0];
+            CbPopupSecondary.IsEnabled    = screens.Count >= 2;
+        }
+
+        private void BtnSaveMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            if (CbPopupPrimary.SelectedItem is ScreenModel primary)
+                GoPresenter.Repositories.SettingsRepository.SetValue("ControlMonitorName", primary.DeviceName);
+
+            if (CbPopupSecondary.SelectedItem is ScreenModel secondary)
+                GoPresenter.Repositories.SettingsRepository.SetValue("OutputMonitorName", secondary.DeviceName);
+
+            MonitorsPopup.IsOpen = false;
+            UpdateOutputStatus();
         }
 
         private void NavigatePlaceholder(string section)
@@ -150,9 +181,31 @@ namespace GoPresenter
         private void OnSendToOutput(string text)
         {
             _output.ShowText(text);
-            string display = text.Length > 120 ? text[..120] + "…" : text;
-            TbPrimaryPreviewContent.Text = display;
+            string display = text.Length > 120 ? text[..120] + "\u2026" : text;
+            // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Text = display;
+            // Primary preview is updated separately by OnPreviewNext (queue mode),
+            // but keep it in sync for direct (non-queue) sends.
+            TbPrimaryPreviewContent.Text = display;
+        }
+
+        /// <summary>
+        /// Called by SongsView when the queue advances; shows the next song
+        /// on the primary (operator) monitor preview bar.
+        /// </summary>
+        private void OnPreviewNext(string? nextLyrics)
+        {
+            if (nextLyrics == null)
+            {
+                TbPrimaryPreviewContent.Text = "End of queue";
+            }
+            else
+            {
+                string preview = nextLyrics.Length > 120
+                    ? nextLyrics[..120] + "\u2026"
+                    : nextLyrics;
+                TbPrimaryPreviewContent.Text = preview;
+            }
         }
 
         private void OnMediaOutput(string filePath)

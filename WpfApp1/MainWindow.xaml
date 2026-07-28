@@ -269,6 +269,92 @@
                 </Grid>
             </Border>
         </Grid>
+
+        <!-- ═══════════════════════  MONITORS POPUP  ═══════════════════════ -->
+        <Popup x:Name="MonitorsPopup"
+               PlacementTarget="{Binding ElementName=BtnSettings}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="#16213E" BorderBrush="#2D3748" BorderThickness="1"
+                    CornerRadius="8" Padding="20" MinWidth="310">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="4" Opacity="0.55"/>
+                </Border.Effect>
+                <StackPanel>
+
+                    <TextBlock Text="MONITORS" FontFamily="Segoe UI Semibold" FontSize="10"
+                               Foreground="#4A5568" Margin="0,0,0,16" FontWeight="Bold"/>
+
+                    <!-- Primary Monitor -->
+                    <TextBlock Text="Primary Monitor" FontFamily="Segoe UI" FontSize="13"
+                               Foreground="#A0AEC0" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="CbPopupPrimary"
+                              Background="#0D1117" Foreground="#E2E8F0"
+                              BorderBrush="#2D3748" BorderThickness="1"
+                              Padding="10,8" FontFamily="Segoe UI" FontSize="13"
+                              Margin="0,0,0,14">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="Foreground" Value="#1A1A2E"/>
+                                <Setter Property="Padding" Value="10,6"/>
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" FontFamily="Segoe UI" FontSize="13"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <!-- Secondary Monitor -->
+                    <TextBlock Text="Secondary Monitor" FontFamily="Segoe UI" FontSize="13"
+                               Foreground="#A0AEC0" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="CbPopupSecondary"
+                              Background="#0D1117" Foreground="#E2E8F0"
+                              BorderBrush="#2D3748" BorderThickness="1"
+                              Padding="10,8" FontFamily="Segoe UI" FontSize="13"
+                              Margin="0,0,0,20">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="Foreground" Value="#1A1A2E"/>
+                                <Setter Property="Padding" Value="10,6"/>
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" FontFamily="Segoe UI" FontSize="13"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <!-- Save -->
+                    <Button x:Name="BtnSaveMonitors" Content="Save"
+                            Background="#3182CE" Foreground="White"
+                            BorderThickness="0" Padding="16,9"
+                            FontFamily="Segoe UI Semibold" FontSize="13"
+                            HorizontalAlignment="Right" Cursor="Hand"
+                            Click="BtnSaveMonitors_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="6"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#2B6CB0"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                </StackPanel>
+            </Border>
+        </Popup>
+
     </Grid>
 </Window>
 
