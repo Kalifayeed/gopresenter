@@ -87,7 +87,6 @@ namespace GoPresenter
                 _songsView = new SongsView();
                 _songsView.SendToOutputRequested  += OnSendToOutput;
                 _songsView.PreviewNextRequested   += OnPreviewNext;
-                _songsView.ClearOutputRequested   += OnClearOutput;
             }
 
             MainContentArea.Content = _songsView;
@@ -103,7 +102,6 @@ namespace GoPresenter
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += OnSendToOutput;
                 _scriptureView.PreviewNextOutputRequested += OnPreviewNext;
-                _scriptureView.ClearOutputRequested += OnClearOutput;
             }
 
             MainContentArea.Content = _scriptureView;
@@ -199,16 +197,31 @@ namespace GoPresenter
         private void OnSendToOutput(string text)
         {
             _output.ShowText(text);
+            string display = text.Length > 120 ? text[..120] + "\u2026" : text;
+            // Secondary preview = what is now live on screen
+            TbSecondaryPreviewContent.Text = display;
+            // Primary preview is updated separately by OnPreviewNext (queue mode),
+            // but keep it in sync for direct (non-queue) sends.
+            TbPrimaryPreviewContent.Text = display;
         }
 
-        private void OnClearOutput()
-        {
-            _output.Clear();
-        }
-
+        /// <summary>
+        /// Called by SongsView when the queue advances; shows the next song
+        /// on the primary (operator) monitor preview bar.
+        /// </summary>
         private void OnPreviewNext(string? nextLyrics)
         {
-            // The preview text logic is now handled internally by the views.
+            if (nextLyrics == null)
+            {
+                TbPrimaryPreviewContent.Text = "End of queue";
+            }
+            else
+            {
+                string preview = nextLyrics.Length > 120
+                    ? nextLyrics[..120] + "\u2026"
+                    : nextLyrics;
+                TbPrimaryPreviewContent.Text = preview;
+            }
         }
 
         private void OnMediaOutput(string filePath)
@@ -218,11 +231,17 @@ namespace GoPresenter
             {
                 // Background image
                 _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath)));
+                string display = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
             }
             else
             {
                 // Video/audio
                 _output.PlayVideo(filePath);
+                string display = $"Playing media: {System.IO.Path.GetFileName(filePath)}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
             }
         }
 
@@ -247,6 +266,10 @@ namespace GoPresenter
                 {
                     _output.SetBackground(null);
                 }
+                
+                string display = $"Theme applied: {theme.Name}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
             }
             catch (Exception ex)
             {
@@ -254,7 +277,29 @@ namespace GoPresenter
             }
         }
 
+        // ── Preview-bar controls ──────────────────────────────────────────────
 
+        private void BtnLivePrimary_Click(object sender, RoutedEventArgs e)
+        {
+            _output.ShowText(TbPrimaryPreviewContent.Text);
+            TbSecondaryPreviewContent.Text = TbPrimaryPreviewContent.Text;
+        }
+
+        private void BtnClearPrimary_Click(object sender, RoutedEventArgs e)
+        {
+            TbPrimaryPreviewContent.Text = "No slide selected";
+        }
+
+        private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
+        {
+            _output.ShowText(TbSecondaryPreviewContent.Text);
+        }
+
+        private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
+        {
+            _output.Clear();
+            TbSecondaryPreviewContent.Text = "Secondary output clear";
+        }
 
         private void BtnBlackout_Click(object sender, RoutedEventArgs e)
         {

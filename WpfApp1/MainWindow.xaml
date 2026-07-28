@@ -115,6 +115,8 @@
                 <RowDefinition Height="48"/>
                 <!-- Content panels -->
                 <RowDefinition Height="*"/>
+                <!-- Preview bar -->
+                <RowDefinition Height="180"/>
             </Grid.RowDefinitions>
 
             <!-- Toolbar -->
@@ -141,6 +143,131 @@
                             Grid.Row="1"
                             Background="#1A1A2E"/>
 
+            <!-- Output preview bar -->
+            <Border Grid.Row="2" Background="#0D1117" BorderBrush="#2D3748" BorderThickness="0,1,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Primary Monitor Preview -->
+                    <Border Grid.Column="0" Margin="12,8,6,8" CornerRadius="6"
+                            Background="#161B22" BorderBrush="#30363D" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            
+                            <DockPanel Grid.Row="0" Margin="12,8" LastChildFill="False">
+                                <TextBlock Text="Primary Monitor" DockPanel.Dock="Left" Foreground="#A0AEC0" FontFamily="Segoe UI Semibold" FontSize="13" VerticalAlignment="Center" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button x:Name="BtnClearPrimary" Content="Clear" Margin="0,0,8,0" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" Cursor="Hand" Click="BtnClearPrimary_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#4A5568"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button x:Name="BtnLivePrimary" Content="Live" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#3182CE" Foreground="White" BorderThickness="0" Cursor="Hand" Click="BtnLivePrimary_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#2B6CB0"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                            
+                            <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                                <TextBlock x:Name="TbPrimaryPreviewContent"
+                                           Text="No slide selected"
+                                           FontFamily="Segoe UI"
+                                           FontSize="13"
+                                           Foreground="#8B949E"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           Margin="8"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Secondary Monitor Preview -->
+                    <Border Grid.Column="1" Margin="6,8,12,8" CornerRadius="6"
+                            Background="#161B22" BorderBrush="#30363D" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            
+                            <DockPanel Grid.Row="0" Margin="12,8" LastChildFill="False">
+                                <TextBlock Text="Secondary Monitor" DockPanel.Dock="Left" Foreground="#A0AEC0" FontFamily="Segoe UI Semibold" FontSize="13" VerticalAlignment="Center" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button x:Name="BtnClearSecondary" Content="Clear" Margin="0,0,8,0" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" Cursor="Hand" Click="BtnClearSecondary_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#4A5568"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button x:Name="BtnLiveSecondary" Content="Live" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#3182CE" Foreground="White" BorderThickness="0" Cursor="Hand" Click="BtnLiveSecondary_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#2B6CB0"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                                <TextBlock x:Name="TbSecondaryPreviewContent"
+                                           Text="Secondary output clear"
+                                           FontFamily="Segoe UI"
+                                           FontSize="13"
+                                           Foreground="#8B949E"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           Margin="8"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- ═══════════════════════  MONITORS POPUP  ═══════════════════════ -->
