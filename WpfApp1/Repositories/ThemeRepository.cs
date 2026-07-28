@@ -88,22 +88,14 @@ namespace GoPresenter.Repositories
         {
             Id                  = d.Id.ToString(),
             Name                = d.Name,
-            BackgroundColor     = d.BackgroundColor,
             BackgroundImagePath = d.BackgroundImagePath,
-            FontFamily          = d.FontFamily,
-            FontSize            = d.FontSize,
-            FontColor           = d.FontColor,
             IsDefault           = d.IsDefault,
         };
 
         private static ThemeDocument ToDoc(Theme t) => new ThemeDocument
         {
             Name                = t.Name,
-            BackgroundColor     = t.BackgroundColor,
             BackgroundImagePath = t.BackgroundImagePath,
-            FontFamily          = t.FontFamily,
-            FontSize            = t.FontSize,
-            FontColor           = t.FontColor,
             IsDefault           = t.IsDefault,
         };
     }

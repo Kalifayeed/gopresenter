@@ -262,14 +262,6 @@ namespace GoPresenter
             // Set the output window styling based on the theme
             try
             {
-                var bgBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.BackgroundColor));
-                var fgBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.FontColor));
-                
-                _output.BackgroundBrush.Color = bgBrush.Color;
-                _output.MainTextBlock.Foreground = fgBrush;
-                _output.MainTextBlock.FontFamily = new FontFamily(theme.FontFamily);
-                _output.MainTextBlock.FontSize = theme.FontSize;
-
                 if (!string.IsNullOrWhiteSpace(theme.BackgroundImagePath))
                 {
                     _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));

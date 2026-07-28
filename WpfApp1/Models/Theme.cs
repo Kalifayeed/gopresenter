@@ -9,11 +9,7 @@ namespace GoPresenter.Models
     {
         public string  Id                  { get; set; } = string.Empty;   // ObjectId.ToString()
         public string  Name                { get; set; } = string.Empty;
-        public string  BackgroundColor     { get; set; } = "#000000";
         public string? BackgroundImagePath { get; set; }
-        public string  FontFamily          { get; set; } = "Segoe UI";
-        public double  FontSize            { get; set; } = 54;
-        public string  FontColor           { get; set; } = "#FFFFFF";
         public bool    IsDefault           { get; set; } = false;
 
         public override string ToString() => Name;

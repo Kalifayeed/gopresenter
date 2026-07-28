@@ -129,19 +129,11 @@
             <Border Grid.Row="0" Background="#16213E" Padding="10,8">
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="BtnAdd"
-                            Content="＋ New"
+                            Content="Upload Image"
                             Style="{StaticResource IconBtn}"
                             Background="#276749"
                             Foreground="White"
                             Click="BtnAdd_Click"/>
-                    <Button x:Name="BtnEdit"
-                            Content="✎ Edit"
-                            Style="{StaticResource IconBtn}"
-                            Background="#2C5282"
-                            Foreground="White"
-                            IsEnabled="False"
-                            Margin="6,0,0,0"
-                            Click="BtnEdit_Click"/>
                     <Button x:Name="BtnDelete"
                             Content="🗑 Delete"
                             Style="{StaticResource IconBtn}"
@@ -262,7 +254,7 @@
                            FontSize="16"
                            Foreground="#2D3748"
                            HorizontalAlignment="Center"/>
-                <TextBlock Text="or click  ＋ New  to create one"
+                <TextBlock Text="or click Upload Image to add one"
                            FontFamily="Segoe UI"
                            FontSize="13"
                            Foreground="#1E293B"
@@ -339,70 +331,10 @@
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <!-- Background -->
-                                <Grid Grid.Row="0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Background Color"
-                                               Foreground="#4A5568" FontFamily="Segoe UI" FontSize="13"/>
-                                    <TextBlock x:Name="DetailBgColor" Grid.Column="1"
-                                               Text="—"
-                                               Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"/>
-                                </Grid>
-
-                                <!-- Font -->
-                                <Grid Grid.Row="2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Font Family"
-                                               Foreground="#4A5568" FontFamily="Segoe UI" FontSize="13"/>
-                                    <TextBlock x:Name="DetailFont" Grid.Column="1"
-                                               Text="—"
-                                               Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"/>
-                                </Grid>
-
-                                <!-- Size -->
-                                <Grid Grid.Row="4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Font Size"
-                                               Foreground="#4A5568" FontFamily="Segoe UI" FontSize="13"/>
-                                    <TextBlock x:Name="DetailSize" Grid.Column="1"
-                                               Text="—"
-                                               Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"/>
-                                </Grid>
-
-                                <!-- Font Color -->
-                                <Grid Grid.Row="6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Font Color"
-                                               Foreground="#4A5568" FontFamily="Segoe UI" FontSize="13"/>
-                                    <TextBlock x:Name="DetailFontColor" Grid.Column="1"
-                                               Text="—"
-                                               Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"/>
-                                </Grid>
-
                                 <!-- BG Image -->
-                                <Grid Grid.Row="8">
+                                <Grid Grid.Row="0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="130"/>
                                         <ColumnDefinition Width="*"/>
@@ -427,18 +359,11 @@
                         BorderThickness="0,1,0,0"
                         Padding="20,12">
                     <StackPanel Orientation="Horizontal">
-                        <Button x:Name="BtnDetailEdit"
-                                Content="✎  Edit"
-                                Style="{StaticResource IconBtn}"
-                                Background="#2C5282"
-                                Foreground="White"
-                                Click="BtnEdit_Click"/>
                         <Button x:Name="BtnDetailDelete"
                                 Content="🗑  Delete"
                                 Style="{StaticResource IconBtn}"
                                 Background="#742A2A"
                                 Foreground="White"
-                                Margin="10,0,0,0"
                                 Click="BtnDelete_Click"/>
                         <Button x:Name="BtnSetDefault"
                                 Content="⭐  Set Default"

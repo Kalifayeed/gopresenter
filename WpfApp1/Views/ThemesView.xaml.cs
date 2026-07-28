@@ -40,7 +40,6 @@ namespace GoPresenter.Views
             _selected = theme;
             bool hasSelection = theme != null;
 
-            BtnEdit.IsEnabled = hasSelection;
             BtnDelete.IsEnabled = hasSelection;
 
             if (!hasSelection)
@@ -53,44 +52,49 @@ namespace GoPresenter.Views
             PanelEmpty.Visibility = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
 
-            DetailPreviewBorder.Background = new SolidColorBrush(TryParseColor(theme!.BackgroundColor, Colors.Black));
-            DetailPreviewText.Foreground = new SolidColorBrush(TryParseColor(theme.FontColor, Colors.White));
-            DetailPreviewText.FontFamily = new FontFamily(theme.FontFamily);
-            DetailPreviewText.FontSize = Math.Max(8, Math.Min(theme.FontSize * 0.38, 48));
+            if (!string.IsNullOrWhiteSpace(theme!.BackgroundImagePath) && System.IO.File.Exists(theme.BackgroundImagePath))
+            {
+                try
+                {
+                    DetailPreviewBorder.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
+                }
+                catch
+                {
+                    DetailPreviewBorder.Background = Brushes.Black;
+                }
+            }
+            else
+            {
+                DetailPreviewBorder.Background = Brushes.Black;
+            }
 
             // Detail fields
             TbDetailName.Text = theme.Name;
             DetailDefaultBadge.Visibility = theme.IsDefault ? Visibility.Visible : Visibility.Collapsed;
             
-            DetailBgColor.Text = theme.BackgroundColor;
-            DetailFont.Text = theme.FontFamily;
-            DetailSize.Text = $"{theme.FontSize}px";
-            DetailFontColor.Text = theme.FontColor;
             DetailBgImage.Text = string.IsNullOrWhiteSpace(theme.BackgroundImagePath) ? "None" : theme.BackgroundImagePath;
 
-            BtnDetailEdit.IsEnabled = true;
             BtnDetailDelete.IsEnabled = true;
             BtnSetDefault.IsEnabled = !theme.IsDefault;
         }
 
-        private Color TryParseColor(string hex, Color fallback)
-        {
-            try
-            {
-                if (ColorConverter.ConvertFromString(hex) is Color color)
-                    return color;
-            }
-            catch { }
-            return fallback;
-        }
-
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new ThemeEditDialog(Window.GetWindow(this));
-            if (dlg.ShowDialog() == true && dlg.Result is { } newTheme)
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title  = "Select Background Image",
+                Filter = "Images|*.jpg;*.jpeg;*.png;*.bmp;*.gif",
+            };
+            if (dlg.ShowDialog() == true)
             {
                 try
                 {
+                    var newTheme = new Theme
+                    {
+                        Name = System.IO.Path.GetFileNameWithoutExtension(dlg.FileName),
+                        BackgroundImagePath = dlg.FileName,
+                        IsDefault = false
+                    };
                     ThemeRepository.Insert(newTheme);
                     _selected = newTheme;
                     RefreshList(TbSearch.Text);
@@ -99,27 +103,6 @@ namespace GoPresenter.Views
                 catch (Exception ex)
                 {
                     MessageBox.Show($"Failed to save theme.\n\n{ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-        }
-
-        private void BtnEdit_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selected == null) return;
-            var dlg = new ThemeEditDialog(Window.GetWindow(this), _selected);
-            if (dlg.ShowDialog() == true && dlg.Result is { } updated)
-            {
-                try
-                {
-                    ThemeRepository.Update(updated);
-                    _selected = updated;
-                    RefreshList(TbSearch.Text);
-                    ShowDetail(ThemeRepository.GetById(updated.Id));
-                    ThemeList.ScrollIntoView(ThemeList.SelectedItem);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to update theme.\n\n{ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
@@ -171,7 +154,7 @@ namespace GoPresenter.Views
 
         private void ThemeList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            BtnEdit_Click(sender, e);
+            BtnApplyTheme_Click(sender, e);
         }
 
         private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
