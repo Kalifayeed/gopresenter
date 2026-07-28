@@ -85,37 +85,52 @@ namespace GoPresenter.Views
             string input = TbBrowseInput.Text;
             if (string.IsNullOrWhiteSpace(input))
             {
-                TbBrowseSuggestion.Text = "";
+                LbBookSuggestions.ItemsSource = null;
+                LbBookSuggestions.Visibility = Visibility.Collapsed;
                 _suggestedBook = null;
                 return;
             }
 
             // Don't auto-suggest if they've already typed numbers for chapter/verse
-            // (Unless it's a number starting a book like "1 John")
             if (System.Text.RegularExpressions.Regex.IsMatch(input, @"\d") && 
                 !input.StartsWith("1") && !input.StartsWith("2") && !input.StartsWith("3"))
             {
-                TbBrowseSuggestion.Text = "";
+                LbBookSuggestions.ItemsSource = null;
+                LbBookSuggestions.Visibility = Visibility.Collapsed;
                 _suggestedBook = null;
                 return;
             }
 
-            var exactPrefixMatch = ScriptureRepository.AllBooks
-                .FirstOrDefault(b => b.StartsWith(input, StringComparison.OrdinalIgnoreCase));
+            string strippedInput = input.Replace(" ", "").ToLowerInvariant();
+            var matches = ScriptureRepository.AllBooks
+                .Where(b => b.Replace(" ", "").ToLowerInvariant().StartsWith(strippedInput))
+                .ToList();
                 
-            if (exactPrefixMatch != null)
+            // If input ends with space, user is likely typing chapters
+            if (matches.Count > 0 && input.Trim().Length == input.Length)
             {
-                // Visual match: we can show the rest of the word in grey
-                TbBrowseSuggestion.Text = input + exactPrefixMatch.Substring(input.Length);
-                _suggestedBook = exactPrefixMatch;
+                LbBookSuggestions.ItemsSource = matches;
+                LbBookSuggestions.Visibility = Visibility.Visible;
+                _suggestedBook = matches.First();
             }
             else
             {
-                // Fuzzy match (e.g. "1j" -> "1 John"), hide visual suggestion to avoid overlap glitches
-                TbBrowseSuggestion.Text = "";
-                string strippedInput = input.Replace(" ", "").ToLowerInvariant();
-                _suggestedBook = ScriptureRepository.AllBooks
-                    .FirstOrDefault(b => b.Replace(" ", "").ToLowerInvariant().StartsWith(strippedInput));
+                LbBookSuggestions.ItemsSource = null;
+                LbBookSuggestions.Visibility = Visibility.Collapsed;
+                _suggestedBook = null;
+            }
+        }
+
+        private void LbBookSuggestions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (LbBookSuggestions.SelectedItem is string book)
+            {
+                TbBrowseInput.Text = book + " ";
+                TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
+                TbBrowseInput.Focus();
+                
+                // Unselect so they can click it again if they backspace
+                LbBookSuggestions.SelectedItem = null;
             }
         }
 
@@ -132,12 +147,19 @@ namespace GoPresenter.Views
             }
             else if (e.Key == Key.Enter)
             {
-                BtnLoadPassage_Click(this, null);
+                LoadPassageFromInput();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Down && LbBookSuggestions.Visibility == Visibility.Visible && LbBookSuggestions.Items.Count > 0)
+            {
+                LbBookSuggestions.SelectedIndex = 0;
+                if (LbBookSuggestions.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem item)
+                    item.Focus();
                 e.Handled = true;
             }
         }
 
-        private void BtnLoadPassage_Click(object sender, RoutedEventArgs? e)
+        private void LoadPassageFromInput()
         {
             string input = TbBrowseInput.Text.Trim();
             if (string.IsNullOrEmpty(input)) return;

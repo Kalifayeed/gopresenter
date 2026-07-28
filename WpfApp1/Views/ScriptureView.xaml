@@ -140,11 +140,12 @@
                     
                     <!-- Translation Switcher -->
                     <ComboBox x:Name="CbTranslation" HorizontalAlignment="Right" VerticalAlignment="Center"
-                              Style="{StaticResource DarkCombo}" Width="70"
+                              Style="{StaticResource DarkCombo}" Width="70" Foreground="#E2E8F0"
                               SelectionChanged="CbTranslation_SelectionChanged">
                         <ComboBox.ItemContainerStyle>
                             <Style TargetType="ComboBoxItem">
-                                <Setter Property="Foreground" Value="#1A1A2E"/>
+                                <Setter Property="Foreground" Value="#E2E8F0"/>
+                                <Setter Property="Background" Value="#16213E"/>
                                 <Setter Property="Padding"    Value="10,6"/>
                             </Style>
                         </ComboBox.ItemContainerStyle>
@@ -210,15 +211,6 @@
                                Foreground="#4A5568" Margin="0,0,0,8" FontWeight="Bold"/>
                     
                     <Grid>
-                        <!-- Autocomplete suggestion behind the input -->
-                        <TextBlock x:Name="TbBrowseSuggestion" 
-                                   Text="" 
-                                   Foreground="#4A5568" 
-                                   FontFamily="Segoe UI" FontSize="15" 
-                                   Padding="11,7" 
-                                   Margin="1"
-                                   IsHitTestVisible="False"/>
-                        
                         <TextBox x:Name="TbBrowseInput" 
                                  Style="{StaticResource DarkSpinner}"
                                  Background="Transparent"
@@ -247,16 +239,42 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
+
+                    <ListBox x:Name="LbBookSuggestions"
+                             Background="Transparent" BorderThickness="0"
+                             Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="13"
+                             Margin="4,8,0,0" MaxHeight="120"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="LbBookSuggestions_SelectionChanged">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="8,4"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="#3182CE"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
                     
-                    <TextBlock Text="Press Tab to auto-complete book name. Press Enter to load." 
+                    <TextBlock Text="Press Enter to load passage." 
                                FontFamily="Segoe UI" FontSize="11" 
-                               Foreground="#4A5568" Margin="0,8,0,12" TextWrapping="Wrap"/>
-                               
-                    <Button x:Name="BtnLoadPassage" Content="Load Passage"
-                            Style="{StaticResource IconBtn}"
-                            Background="#3182CE" Foreground="White"
-                            HorizontalAlignment="Stretch"
-                            Click="BtnLoadPassage_Click"/>
+                               Foreground="#4A5568" Margin="0,8,0,4" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
 
