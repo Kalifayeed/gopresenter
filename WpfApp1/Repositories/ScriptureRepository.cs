@@ -60,7 +60,7 @@ namespace GoPresenter.Repositories
 
             var bibles = new Dictionary<string, string> 
             {
-                { "KJV", "https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/kjv.json" },
+                { "KJV", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json" },
                 { "BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json" }
             };
 
@@ -180,21 +180,29 @@ namespace GoPresenter.Repositories
             return ReadVerses(cmd);
         }
 
-        /// <summary>
-        /// Full-text search across all verse text for a specific translation.
-        /// Returns up to <paramref name="limit"/> results.
-        /// </summary>
-        public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 60)
+        /// <summary>Returns verses matching a keyword search. Matches all words.</summary>
+        public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 100)
         {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
-            cmd.CommandText = """
+            
+            var words = query.Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return new List<ScriptureVerse>();
+
+            var whereClauses = new List<string>();
+            for (int i = 0; i < words.Length; i++)
+            {
+                whereClauses.Add($"Text LIKE @w{i} COLLATE NOCASE");
+                cmd.Parameters.AddWithValue($"@w{i}", $"%{words[i]}%");
+            }
+
+            cmd.CommandText = $"""
                 SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
-                WHERE  Text LIKE @q COLLATE NOCASE AND Translation = @translation
+                WHERE  {string.Join(" AND ", whereClauses)} AND Translation = @translation
                 ORDER  BY Book, Chapter, Verse
                 LIMIT  @limit
                 """;
-            cmd.Parameters.AddWithValue("@q",     $"%{query}%");
+                
             cmd.Parameters.AddWithValue("@translation", translation);
             cmd.Parameters.AddWithValue("@limit", limit);
             return ReadVerses(cmd);

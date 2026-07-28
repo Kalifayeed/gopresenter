@@ -287,53 +287,36 @@
                                FontSize="10" Foreground="#4A5568" FontWeight="Bold"
                                Margin="0,0,0,8"/>
 
-                    <!-- Search box + button row -->
+                    <!-- Search box -->
                     <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- TextBox with watermark placeholder -->
-                        <Grid Grid.Column="0">
-                            <TextBox x:Name="TbSearch"
-                                     Style="{StaticResource DarkSpinner}"
-                                     KeyDown="TbSearch_KeyDown"
-                                     TextChanged="TbSearch_TextChanged"/>
-                            <!-- Placeholder overlay -->
-                            <TextBlock x:Name="TbSearchPlaceholder"
-                                       Text="e.g. faith, hope, love…"
-                                       FontFamily="Segoe UI" FontSize="13"
-                                       Foreground="#4A5568"
-                                       IsHitTestVisible="False"
-                                       VerticalAlignment="Center"
-                                       Margin="12,0,0,0">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Text, ElementName=TbSearch}" Value="">
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-
-                        <!-- Search button -->
-                        <Button Grid.Column="1"
-                                x:Name="BtnSearch"
-                                Content="Search"
-                                Style="{StaticResource IconBtn}"
-                                Background="#3182CE" Foreground="White"
-                                Padding="12,7" Margin="6,0,0,0"
-                                Click="BtnSearch_Click"/>
+                        <TextBox x:Name="TbSearch"
+                                 Style="{StaticResource DarkSpinner}"
+                                 KeyDown="TbSearch_KeyDown"
+                                 TextChanged="TbSearch_TextChanged"/>
+                        <!-- Placeholder overlay -->
+                        <TextBlock x:Name="TbSearchPlaceholder"
+                                   Text="e.g. faith, hope, love…"
+                                   FontFamily="Segoe UI" FontSize="13"
+                                   Foreground="#4A5568"
+                                   IsHitTestVisible="False"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=TbSearch}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
 
                     <!-- Hint text -->
                     <TextBlock x:Name="TbSearchHint"
-                               Text="Type any word or phrase and press Search or Enter"
+                               Text="Type any word or phrase and press Enter to search"
                                FontFamily="Segoe UI" FontSize="11"
                                Foreground="#4A5568" TextWrapping="Wrap"/>
                 </StackPanel>

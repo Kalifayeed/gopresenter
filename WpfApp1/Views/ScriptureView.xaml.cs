@@ -47,6 +47,13 @@ namespace GoPresenter.Views
         {
             TbStatus.Text = "Checking Bible database…";
 
+            // Populate Translations FIRST so the dropdown is never empty
+            _loading = true;
+            foreach (var t in ScriptureRepository.Translations)
+                CbTranslation.Items.Add(t);
+            CbTranslation.SelectedIndex = 0;
+            _loading = false;
+
             if (!ScriptureRepository.IsVersionSeeded("KJV"))
             {
                 TbStatus.Text = "Downloading KJV (first run)…";
@@ -65,13 +72,6 @@ namespace GoPresenter.Views
                     return;
                 }
             }
-
-            // Populate Translations
-            _loading = true;
-            foreach (var t in ScriptureRepository.Translations)
-                CbTranslation.Items.Add(t);
-            CbTranslation.SelectedIndex = 0;
-            _loading = false;
 
             TbStatus.Text = "Ready";
         }
@@ -334,8 +334,6 @@ namespace GoPresenter.Views
         }
 
         // ── Keyword search ────────────────────────────────────────────────────
-
-        private void BtnSearch_Click(object sender, RoutedEventArgs e) => RunSearch();
 
         private void TbSearch_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
