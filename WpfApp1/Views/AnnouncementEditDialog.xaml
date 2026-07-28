@@ -89,23 +89,42 @@
 
     <Grid Margin="28,24,28,20">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>  <!-- Row 0: Title -->
+            <RowDefinition Height="Auto"/>  <!-- Row 0: Type selector -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 2: Image -->
+            <RowDefinition Height="Auto"/>  <!-- Row 2: Title -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="*"/>     <!-- Row 4: Body -->
+            <RowDefinition Height="Auto"/>  <!-- Row 4: Image -->
+            <RowDefinition Height="Auto"/>  <!-- Row 5: Body (shares same space logically, we'll toggle visibility) -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 6: Date range -->
+            <RowDefinition Height="Auto"/>  <!-- Row 7: Date range -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 8: IsActive -->
+            <RowDefinition Height="Auto"/>  <!-- Row 9: IsActive -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 10: Hint -->
+            <RowDefinition Height="Auto"/>  <!-- Row 11: Hint -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 12: Buttons -->
+            <RowDefinition Height="Auto"/>  <!-- Row 13: Buttons -->
         </Grid.RowDefinitions>
 
+        <!-- ── Type Selector ── -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal">
+            <RadioButton x:Name="RbText"
+                         Content="Text Announcement"
+                         Foreground="#E2E8F0"
+                         FontFamily="Segoe UI"
+                         FontSize="14"
+                         IsChecked="True"
+                         Margin="0,0,20,0"
+                         Checked="RbType_Checked"/>
+            <RadioButton x:Name="RbImage"
+                         Content="Image Announcement"
+                         Foreground="#E2E8F0"
+                         FontFamily="Segoe UI"
+                         FontSize="14"
+                         Checked="RbType_Checked"/>
+        </StackPanel>
+
         <!-- ── Title ── -->
-        <StackPanel Grid.Row="0">
+        <StackPanel Grid.Row="2">
             <TextBlock Text="TITLE *" Style="{StaticResource FieldLabel}"/>
             <TextBox x:Name="TbTitle"
                      Style="{StaticResource InputBox}"
@@ -114,7 +133,7 @@
         </StackPanel>
 
         <!-- ── Image ── -->
-        <StackPanel Grid.Row="2">
+        <StackPanel Grid.Row="4" x:Name="PanelImage" Visibility="Collapsed">
             <TextBlock Text="IMAGE / THUMBNAIL" Style="{StaticResource FieldLabel}"/>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -147,7 +166,7 @@
         </StackPanel>
 
         <!-- ── Body ── -->
-        <StackPanel Grid.Row="4">
+        <StackPanel Grid.Row="5" x:Name="PanelBody" Visibility="Visible">
             <TextBlock Text="BODY" Style="{StaticResource FieldLabel}"/>
             <TextBox x:Name="TbBody"
                      Style="{StaticResource InputBox}"
@@ -159,7 +178,7 @@
         </StackPanel>
 
         <!-- ── Date range ── -->
-        <Grid Grid.Row="6">
+        <Grid Grid.Row="7">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
@@ -184,7 +203,7 @@
         </Grid>
 
         <!-- ── IsActive ── -->
-        <Border Grid.Row="8"
+        <Border Grid.Row="9"
                 Background="#0F3460"
                 CornerRadius="8"
                 Padding="14,10">
@@ -203,7 +222,7 @@
         </Border>
 
         <!-- ── Hint ── -->
-        <Border Grid.Row="10" Background="#0F3460" CornerRadius="6" Padding="12,8">
+        <Border Grid.Row="11" Background="#0F3460" CornerRadius="6" Padding="12,8">
             <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
                 <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
                 <Run>Separate start and end dates with format YYYY-MM-DD. Leave blank for no date restriction.</Run>
@@ -211,7 +230,7 @@
         </Border>
 
         <!-- ── Buttons ── -->
-        <Grid Grid.Row="12">
+        <Grid Grid.Row="13">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="10"/>

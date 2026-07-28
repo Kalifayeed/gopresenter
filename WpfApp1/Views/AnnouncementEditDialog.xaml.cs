@@ -25,6 +25,7 @@ namespace GoPresenter.Views
         private string _snapEndDate   = string.Empty;
         private string _snapImagePath = string.Empty;
         private bool   _snapIsActive  = true;
+        private bool   _snapIsTextType = true;
 
         // True once the user has actually modified anything.
         private bool _isDirty;
@@ -75,6 +76,11 @@ namespace GoPresenter.Views
             TbEndDate.Text   = _working.EndDate   ?? string.Empty;
             TbImagePath.Text = _working.ImagePath ?? string.Empty;
             CbIsActive.IsChecked = _working.IsActive;
+
+            bool isImage = !string.IsNullOrWhiteSpace(_working.ImagePath);
+            RbImage.IsChecked = isImage;
+            RbText.IsChecked = !isImage;
+            UpdateVisibility();
 
             // Snapshot clean state AFTER populating (so programmatic fill doesn't mark dirty)
             TakeSnapshot();
@@ -143,6 +149,7 @@ namespace GoPresenter.Views
             _snapEndDate   = TbEndDate.Text;
             _snapImagePath = TbImagePath.Text;
             _snapIsActive  = CbIsActive.IsChecked == true;
+            _snapIsTextType = RbText.IsChecked == true;
         }
 
         private void MarkDirty()
@@ -153,7 +160,8 @@ namespace GoPresenter.Views
                     || TbStartDate.Text != _snapStartDate
                     || TbEndDate.Text   != _snapEndDate
                     || TbImagePath.Text != _snapImagePath
-                    || (CbIsActive.IsChecked == true) != _snapIsActive;
+                    || (CbIsActive.IsChecked == true) != _snapIsActive
+                    || (RbText.IsChecked == true) != _snapIsTextType;
         }
 
         private void UpdateCharCount()
@@ -181,10 +189,20 @@ namespace GoPresenter.Views
             if (!Validate()) return false;
 
             _working.Title     = TbTitle.Text.Trim();
-            _working.Body      = TbBody.Text;
+            
+            if (RbText.IsChecked == true)
+            {
+                _working.Body      = TbBody.Text;
+                _working.ImagePath = null; // Clear image if saving as text
+            }
+            else
+            {
+                _working.Body      = string.Empty; // Clear body if saving as image
+                _working.ImagePath = string.IsNullOrWhiteSpace(TbImagePath.Text) ? null : TbImagePath.Text.Trim();
+            }
+
             _working.StartDate = string.IsNullOrWhiteSpace(TbStartDate.Text) ? null : TbStartDate.Text.Trim();
             _working.EndDate   = string.IsNullOrWhiteSpace(TbEndDate.Text)   ? null : TbEndDate.Text.Trim();
-            _working.ImagePath = string.IsNullOrWhiteSpace(TbImagePath.Text) ? null : TbImagePath.Text.Trim();
             _working.IsActive  = CbIsActive.IsChecked == true;
 
             Result         = _working;
@@ -195,6 +213,29 @@ namespace GoPresenter.Views
         }
 
         // ── Button handlers ───────────────────────────────────────────────────
+
+        private void RbType_Checked(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            UpdateVisibility();
+            MarkDirty();
+        }
+
+        private void UpdateVisibility()
+        {
+            if (PanelBody == null || PanelImage == null) return;
+            
+            if (RbText.IsChecked == true)
+            {
+                PanelBody.Visibility = Visibility.Visible;
+                PanelImage.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                PanelBody.Visibility = Visibility.Collapsed;
+                PanelImage.Visibility = Visibility.Visible;
+            }
+        }
 
         private void BtnBrowseImage_Click(object sender, RoutedEventArgs e)
         {

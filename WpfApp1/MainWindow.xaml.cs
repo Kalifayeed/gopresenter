@@ -304,6 +304,21 @@ namespace GoPresenter
         {
             _primaryFullContent = "MEDIA:" + filePath;
             TbPrimaryPreviewContent.Text = $"Ready to play: {System.IO.Path.GetFileName(filePath)}";
+            
+            var ext = System.IO.Path.GetExtension(filePath).ToLower();
+            if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
+            {
+                try
+                {
+                    var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute))) { Stretch = Stretch.UniformToFill };
+                    PrimaryPreviewBorder.Background = brush;
+                }
+                catch { }
+            }
+            else
+            {
+                PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+            }
         }
 
         private void OnMediaOutput(string filePath)
@@ -312,7 +327,21 @@ namespace GoPresenter
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
                 // Background image
-                _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath)));
+                try
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute));
+                    _output.SetBackground(bmp);
+                    _output.ShowText(""); // Clear any left over text
+
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    PrimaryPreviewBorder.Background = brush;
+                    SecondaryPreviewBorder.Background = brush;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error showing image: {ex.Message}");
+                }
+                
                 string display = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
                 TbPrimaryPreviewContent.Text = display;
                 TbSecondaryPreviewContent.Text = display;
@@ -340,6 +369,8 @@ namespace GoPresenter
             {
                 // Video/audio
                 _output.PlayVideo(filePath);
+                PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+                SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                 string display = $"Playing media: {System.IO.Path.GetFileName(filePath)}";
                 TbPrimaryPreviewContent.Text = display;
                 TbSecondaryPreviewContent.Text = display;

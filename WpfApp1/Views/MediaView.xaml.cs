@@ -220,6 +220,12 @@ namespace GoPresenter.Views
         private void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             ShowDetail(MediaList.SelectedItem as MediaItem);
+            
+            if (_selected != null)
+            {
+                PreviewOutputRequested?.Invoke(_selected.FilePath);
+                _previewedPath = _selected.FilePath;
+            }
         }
 
         private void MediaList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
