@@ -47,9 +47,9 @@ namespace GoPresenter.Views
         {
             TbStatus.Text = "Checking Bible database…";
 
-            if (!ScriptureRepository.IsSeeded())
+            if (!ScriptureRepository.IsVersionSeeded("KJV"))
             {
-                TbStatus.Text = "Downloading Bibles (first run)…";
+                TbStatus.Text = "Downloading KJV (first run)…";
 
                 var progress = new Progress<(int done, int total)>(p =>
                     Dispatcher.Invoke(() =>
@@ -57,7 +57,7 @@ namespace GoPresenter.Views
 
                 try
                 {
-                    await Task.Run(() => ScriptureRepository.SeedBiblesAsync(progress).GetAwaiter().GetResult());
+                    await Task.Run(() => ScriptureRepository.SeedVersionAsync("KJV", progress).GetAwaiter().GetResult());
                 }
                 catch (Exception ex)
                 {
@@ -268,14 +268,34 @@ namespace GoPresenter.Views
             TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
         }
 
-        private void CbTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void CbTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_loading || _currentVerses.Count == 0) return;
             
+            string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+
+            if (!ScriptureRepository.IsVersionSeeded(translation))
+            {
+                TbStatus.Text = $"Downloading {translation} Bible…";
+                var progress = new Progress<(int done, int total)>(p =>
+                    Dispatcher.Invoke(() =>
+                        TbStatus.Text = $"Downloading {translation}… {p.done}/{p.total} verses"));
+
+                try
+                {
+                    await Task.Run(() => ScriptureRepository.SeedVersionAsync(translation, progress).GetAwaiter().GetResult());
+                }
+                catch (Exception ex)
+                {
+                    TbStatus.Text = $"Download failed: {ex.Message}";
+                    return;
+                }
+                TbStatus.Text = "Ready";
+            }
+
             // Reload the currently showing passage in the new translation
             var first = _currentVerses.First();
             var last = _currentVerses.Last();
-            string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
             var passage = ScriptureRepository.GetPassage(first.Book, first.Chapter, first.Verse, last.Verse, translation);
             
             string refStr = $"{first.Book} {first.Chapter}:{first.Verse}" + (last.Verse > first.Verse ? $"–{last.Verse}" : "");
@@ -336,23 +356,36 @@ namespace GoPresenter.Views
             }
         }
 
-        private void RunSearch()
+        private async void RunSearch()
         {
-            var q = TbSearch.Text.Trim();
-            if (q.Length == 0)
+            string q = TbSearch.Text.Trim();
+            if (q.Length < 3)
             {
-                TbStatus.Text = "Type something to search";
-                return;
-            }
-
-            if (!ScriptureRepository.IsSeeded())
-            {
-                TbStatus.Text = "Bible not loaded yet — please wait";
+                ResultsList.ItemsSource = null;
+                TbStatus.Text = "Ready";
                 return;
             }
 
             TbStatus.Text = "Searching…";
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+
+            if (!ScriptureRepository.IsVersionSeeded(translation))
+            {
+                TbStatus.Text = $"Downloading {translation} Bible…";
+                var progress = new Progress<(int done, int total)>(p =>
+                    Dispatcher.Invoke(() =>
+                        TbStatus.Text = $"Downloading {translation}… {p.done}/{p.total} verses"));
+                try
+                {
+                    await Task.Run(() => ScriptureRepository.SeedVersionAsync(translation, progress).GetAwaiter().GetResult());
+                }
+                catch (Exception ex)
+                {
+                    TbStatus.Text = $"Download failed: {ex.Message}";
+                    return;
+                }
+            }
+
             var results = ScriptureRepository.Search(q, translation, 100);
             ResultsList.ItemsSource = results;
 
@@ -365,7 +398,7 @@ namespace GoPresenter.Views
             else
             {
                 PanelNoResults.Visibility = Visibility.Collapsed;
-                TbStatus.Text = $"{results.Count} verse(s) matched \"{q}\"";
+                TbStatus.Text = $"Found {results.Count} verses (showing up to 100).";
             }
         }
 

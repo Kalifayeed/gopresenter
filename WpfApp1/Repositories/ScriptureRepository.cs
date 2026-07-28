@@ -41,97 +41,82 @@ namespace GoPresenter.Repositories
         public static readonly IReadOnlyList<string> Translations = new[] { "KJV", "BBE" };
 
         /// <summary>
-        /// Returns true if all translations have been seeded.
+        /// Returns true if the specific translation has been seeded.
         /// </summary>
-        public static bool IsSeeded()
+        public static bool IsVersionSeeded(string translation)
         {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(DISTINCT Translation) FROM ScriptureVerses";
-            return Convert.ToInt64(cmd.ExecuteScalar()) >= Translations.Count;
+            cmd.CommandText = "SELECT COUNT(1) FROM ScriptureVerses WHERE Translation = @t";
+            cmd.Parameters.AddWithValue("@t", translation);
+            return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
         }
 
         /// <summary>
-        /// Downloads the KJV and BBE JSON from a CDN and bulk-inserts all verses.
+        /// Downloads the specified JSON from a CDN and bulk-inserts all verses.
         /// </summary>
-        public static async Task SeedBiblesAsync(IProgress<(int done, int total)>? progress = null)
+        public static async Task SeedVersionAsync(string version, IProgress<(int done, int total)>? progress = null)
         {
-            if (IsSeeded()) return;
+            if (IsVersionSeeded(version)) return;
 
-            var bibles = new[] 
+            var bibles = new Dictionary<string, string> 
             {
-                ("KJV", "https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/kjv.json"),
-                ("BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json")
+                { "KJV", "https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/kjv.json" },
+                { "BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json" }
             };
 
-            // Check which translations are missing
-            var missingBibles = new List<(string translation, string url)>();
-            using (var cmdCheck = DatabaseService.Sqlite.CreateCommand())
-            {
-                cmdCheck.CommandText = "SELECT COUNT(1) FROM ScriptureVerses WHERE Translation = @t";
-                var pT = cmdCheck.Parameters.Add("@t", SqliteType.Text);
-                foreach (var b in bibles)
-                {
-                    pT.Value = b.Item1;
-                    if (Convert.ToInt64(cmdCheck.ExecuteScalar()) == 0)
-                        missingBibles.Add(b);
-                }
-            }
-
-            if (missingBibles.Count == 0) return;
+            if (!bibles.TryGetValue(version, out string? url))
+                throw new Exception($"Unknown translation {version}");
 
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
 
-            int total = 31102 * missingBibles.Count; // Approx verses
+            int total = 31102; // Approx verses
             int done = 0;
 
-            foreach (var (translation, url) in missingBibles)
+            var json = await http.GetStringAsync(url);
+            using var doc = JsonDocument.Parse(json);
+            var books = doc.RootElement.EnumerateArray().ToList();
+
+            using var tx = DatabaseService.Sqlite.BeginTransaction();
+            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
+                VALUES (@book, @chapter, @verse, @text, @translation)
+                """;
+
+            var pBook        = cmd.Parameters.Add("@book",        SqliteType.Text);
+            var pChapter     = cmd.Parameters.Add("@chapter",     SqliteType.Integer);
+            var pVerse       = cmd.Parameters.Add("@verse",       SqliteType.Integer);
+            var pText        = cmd.Parameters.Add("@text",        SqliteType.Text);
+            var pTranslation = cmd.Parameters.Add("@translation", SqliteType.Text);
+            pTranslation.Value = version;
+
+            foreach (var bookEl in books)
             {
-                var json = await http.GetStringAsync(url);
-                using var doc = JsonDocument.Parse(json);
-                var books = doc.RootElement.EnumerateArray().ToList();
+                string bookName = bookEl.GetProperty("name").GetString() ?? "";
+                int chapterNum  = 0;
 
-                using var tx = DatabaseService.Sqlite.BeginTransaction();
-                using var cmd = DatabaseService.Sqlite.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = """
-                    INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
-                    VALUES (@book, @chapter, @verse, @text, @translation)
-                    """;
-
-                var pBook        = cmd.Parameters.Add("@book",        SqliteType.Text);
-                var pChapter     = cmd.Parameters.Add("@chapter",     SqliteType.Integer);
-                var pVerse       = cmd.Parameters.Add("@verse",       SqliteType.Integer);
-                var pText        = cmd.Parameters.Add("@text",        SqliteType.Text);
-                var pTranslation = cmd.Parameters.Add("@translation", SqliteType.Text);
-                pTranslation.Value = translation;
-
-                foreach (var bookEl in books)
+                foreach (var chapterEl in bookEl.GetProperty("chapters").EnumerateArray())
                 {
-                    string bookName = bookEl.GetProperty("name").GetString() ?? "";
-                    int chapterNum  = 0;
+                    chapterNum++;
+                    int verseNum = 0;
 
-                    foreach (var chapterEl in bookEl.GetProperty("chapters").EnumerateArray())
+                    foreach (var verseEl in chapterEl.EnumerateArray())
                     {
-                        chapterNum++;
-                        int verseNum = 0;
+                        verseNum++;
+                        pBook.Value    = bookName;
+                        pChapter.Value = chapterNum;
+                        pVerse.Value   = verseNum;
+                        pText.Value    = verseEl.GetString() ?? "";
+                        cmd.ExecuteNonQuery();
 
-                        foreach (var verseEl in chapterEl.EnumerateArray())
-                        {
-                            verseNum++;
-                            pBook.Value    = bookName;
-                            pChapter.Value = chapterNum;
-                            pVerse.Value   = verseNum;
-                            pText.Value    = verseEl.GetString() ?? "";
-                            cmd.ExecuteNonQuery();
-
-                            done++;
-                            if (done % 1000 == 0)
-                                progress?.Report((done, total));
-                        }
+                        done++;
+                        if (done % 1000 == 0)
+                            progress?.Report((done, total));
                     }
                 }
-                tx.Commit();
             }
+            tx.Commit();
             progress?.Report((total, total));
 
             // Create index for fast full-text search
