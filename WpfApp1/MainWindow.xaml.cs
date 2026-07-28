@@ -95,12 +95,13 @@ namespace GoPresenter
         private void NavigateToScripture()
         {
             TbCurrentSection.Text = "Scripture";
-            TbCurrentItem.Text    = "Browse or search the KJV Bible";
+            TbCurrentItem.Text    = "Browse or search the Bible";
 
             if (_scriptureView == null)
             {
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += OnSendToOutput;
+                _scriptureView.PreviewNextOutputRequested += OnPreviewNext;
             }
 
             MainContentArea.Content = _scriptureView;

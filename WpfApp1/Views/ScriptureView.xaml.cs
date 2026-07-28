@@ -17,14 +17,14 @@ namespace GoPresenter.Views
         /// <summary>Raised to push text to the secondary (audience) monitor.</summary>
         public event Action<string>? SendToOutputRequested;
 
+        /// <summary>Raised to push text to the primary (preview) monitor.</summary>
+        public event Action<string?>? PreviewNextOutputRequested;
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private List<ScriptureVerse>  _currentVerses  = new();
-        private int                   _slideshowIndex = -1;   // -1 = not in slideshow
+        private ScriptureVerse?       _previewedVerse = null;
         private bool                  _loading        = false; // prevents re-entrant events
-
-        // ICommand shim so slide cards can bind a click
-        public ICommand SelectSlideCommand { get; }
 
         // ── Construction ──────────────────────────────────────────────────────
 
@@ -32,11 +32,6 @@ namespace GoPresenter.Views
         {
             InitializeComponent();
             DataContext = this;
-
-            SelectSlideCommand = new RelayCommand<ScriptureVerse>(v =>
-            {
-                if (v != null) SendVerse(v);
-            });
 
             Loaded += async (_, _) => await InitAsync();
         }
@@ -205,14 +200,12 @@ namespace GoPresenter.Views
             // 2. Parse chapter and verses
             int chapter = 1;
             int startVerse = 1;
-            int endVerse = -1;
             
             if (!string.IsNullOrEmpty(remainder))
             {
                 var numsMatch = System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+");
                 if (numsMatch.Count >= 1) chapter = int.Parse(numsMatch[0].Value);
                 if (numsMatch.Count >= 2) startVerse = int.Parse(numsMatch[1].Value);
-                if (numsMatch.Count >= 3) endVerse = int.Parse(numsMatch[2].Value);
             }
             
             // 3. Validate bounds against DB
@@ -222,35 +215,13 @@ namespace GoPresenter.Views
                 chapter = chapters.Count > 0 ? chapters.Last() : 1;
             }
             
+            int maxVerse = 1;
             var versesInChapter = ScriptureRepository.GetChapter(book, chapter, CbTranslation.SelectedItem?.ToString() ?? "KJV");
             if (versesInChapter.Count > 0)
             {
-                int maxVerse = versesInChapter.Last().Verse;
+                maxVerse = versesInChapter.Last().Verse;
                 if (startVerse > maxVerse) startVerse = maxVerse;
                 if (startVerse < 1) startVerse = 1;
-                
-                if (endVerse == -1) 
-                {
-                    // If they typed "Gen 1", load whole chapter. If "Gen", load whole chapter 1.
-                    if (System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count <= 1)
-                    {
-                        startVerse = 1;
-                        endVerse = maxVerse;
-                    }
-                    else
-                    {
-                        endVerse = startVerse;
-                    }
-                }
-                else
-                {
-                    if (endVerse > maxVerse) endVerse = maxVerse;
-                    if (endVerse < startVerse) endVerse = startVerse;
-                }
-            }
-            else
-            {
-                endVerse = startVerse;
             }
             
             TbSearch.TextChanged -= TbSearch_TextChanged;
@@ -258,13 +229,23 @@ namespace GoPresenter.Views
             TbSearch.TextChanged += TbSearch_TextChanged;
 
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
-            var passage = ScriptureRepository.GetPassage(book, chapter, startVerse, endVerse, translation);
-            ShowPassage(passage.Verses, $"{book} {chapter}:{startVerse}" + (endVerse > startVerse ? $"–{endVerse}" : ""));
+            var passage = ScriptureRepository.GetPassage(book, chapter, 1, maxVerse, translation);
+            ShowPassage(passage.Verses, $"{book} {chapter}");
+            
+            var targetVerse = passage.Verses.FirstOrDefault(v => v.Verse == startVerse);
+            if (targetVerse != null)
+            {
+                SlidesList.SelectedItem = targetVerse;
+                SlidesList.ScrollIntoView(targetVerse);
+                Dispatcher.InvokeAsync(() => {
+                    if (SlidesList.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
+                        item.Focus();
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
             
             // Format the input nicely so they see what was parsed
             TbBrowseInput.Text = $"{book} {chapter}" + 
-                (System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count > 1 ? $":{startVerse}" : "") +
-                (endVerse > startVerse && System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count > 2 ? $"-{endVerse}" : "");
+                (System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count > 1 ? $":{startVerse}" : "");
             TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
         }
 
@@ -406,11 +387,27 @@ namespace GoPresenter.Views
 
             // Show the full chapter around this verse
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
-            var passage = ScriptureRepository.GetPassage(v.Book, v.Chapter, v.Verse, v.Verse, translation);
-            ShowPassage(passage.Verses, v.Reference);
+            
+            // Get max verse for the chapter to load the whole chapter
+            int maxVerse = 1;
+            var versesInChapter = ScriptureRepository.GetChapter(v.Book, v.Chapter, translation);
+            if (versesInChapter.Count > 0)
+                maxVerse = versesInChapter.Last().Verse;
+
+            var passage = ScriptureRepository.GetPassage(v.Book, v.Chapter, 1, maxVerse, translation);
+            ShowPassage(passage.Verses, $"{v.Book} {v.Chapter}");
 
             // Scroll the main list to show that verse
-            Dispatcher.InvokeAsync(() => SlidesScroller.ScrollToTop(), System.Windows.Threading.DispatcherPriority.Loaded);
+            var targetVerse = passage.Verses.FirstOrDefault(verse => verse.Verse == v.Verse);
+            if (targetVerse != null)
+            {
+                SlidesList.SelectedItem = targetVerse;
+                SlidesList.ScrollIntoView(targetVerse);
+                Dispatcher.InvokeAsync(() => {
+                    if (SlidesList.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
+                        item.Focus();
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
         }
 
         // ── Passage display ───────────────────────────────────────────────────
@@ -418,7 +415,6 @@ namespace GoPresenter.Views
         private void ShowPassage(List<ScriptureVerse> verses, string reference)
         {
             _currentVerses  = verses;
-            _slideshowIndex = -1;
 
             TbPassageRef.Text         = reference;
             TbVerseCount.Text         = verses.Count == 1 ? "1 verse" : $"{verses.Count} verses";
@@ -429,91 +425,28 @@ namespace GoPresenter.Views
             PanelEmpty.Visibility    = Visibility.Collapsed;
             SlidesScroller.Visibility = Visibility.Visible;
 
-            BtnSendPassage.IsEnabled   = verses.Count > 0;
-            BtnSendSlideshow.IsEnabled = verses.Count > 0;
-            TbSlideshowPos.Visibility  = Visibility.Collapsed;
-
             TbStatus.Text = $"Loaded {verses.Count} verse(s)";
         }
 
         // ── Send to screen ────────────────────────────────────────────────────
 
-        /// <summary>Sends a single verse to the output.</summary>
-        private void SendVerse(ScriptureVerse v)
+        private void SlidesList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            SendToOutputRequested?.Invoke(v.FullText);
-        }
-
-        private void BtnSendVerse_Click(object sender, RoutedEventArgs e)
-        {
-            if ((sender as Button)?.Tag is ScriptureVerse v)
-                SendVerse(v);
-        }
-
-        /// <summary>Sends all verses concatenated as one block.</summary>
-        private void BtnSendPassage_Click(object sender, RoutedEventArgs e)
-        {
-            if (_currentVerses.Count == 0) return;
-
-            var lines  = _currentVerses.Select(v => $"[{v.Verse}] {v.Text}");
-            var text   = string.Join(" ", lines);
-            var first  = _currentVerses.First();
-            var last   = _currentVerses.Last();
-            var refStr = first.Verse == last.Verse
-                ? first.Reference
-                : $"{first.Book} {first.Chapter}:{first.Verse}–{last.Verse}";
-
-            SendToOutputRequested?.Invoke($"{text}\n\n— {refStr} ({first.Translation})");
-        }
-
-        /// <summary>
-        /// Steps verse-by-verse: each click sends the next verse.
-        /// Resets when it reaches the end.
-        /// </summary>
-        private void BtnSendSlideshow_Click(object sender, RoutedEventArgs e)
-        {
-            if (_currentVerses.Count == 0) return;
-
-            _slideshowIndex++;
-            if (_slideshowIndex >= _currentVerses.Count)
+            if (e.Key == System.Windows.Input.Key.Enter && SlidesList.SelectedItem is ScriptureVerse verse)
             {
-                _slideshowIndex = -1;
-                TbSlideshowPos.Visibility = Visibility.Collapsed;
-                BtnSendSlideshow.Content = "🎞  Verse-by-Verse Slideshow";
-                return;
+                if (_previewedVerse != verse)
+                {
+                    // First enter -> primary (preview)
+                    _previewedVerse = verse;
+                    PreviewNextOutputRequested?.Invoke(verse.FullText);
+                }
+                else
+                {
+                    // Second enter -> secondary (live)
+                    SendToOutputRequested?.Invoke(verse.FullText);
+                }
+                e.Handled = true;
             }
-
-            var v = _currentVerses[_slideshowIndex];
-            SendToOutputRequested?.Invoke(v.FullText);
-
-            TbSlideshowPos.Text       = $"Verse {_slideshowIndex + 1} of {_currentVerses.Count}";
-            TbSlideshowPos.Visibility = Visibility.Visible;
-            BtnSendSlideshow.Content  = _slideshowIndex < _currentVerses.Count - 1
-                ? "▶  Next Verse"
-                : "↩  Restart";
-
-            // Scroll slide into view
-            if (SlidesList.ItemContainerGenerator.ContainerFromIndex(_slideshowIndex) is FrameworkElement fe)
-                fe.BringIntoView();
-        }
-    }
-
-    // ── Minimal relay command ──────────────────────────────────────────────────
-
-    internal sealed class RelayCommand<T> : ICommand
-    {
-        private readonly Action<T?> _execute;
-
-        public RelayCommand(Action<T?> execute) => _execute = execute;
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter) => _execute(parameter is T t ? t : default);
-
-        public event EventHandler? CanExecuteChanged
-        {
-            add    { }
-            remove { }
         }
     }
 }

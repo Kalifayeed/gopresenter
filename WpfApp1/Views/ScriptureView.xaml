@@ -144,8 +144,8 @@
                               SelectionChanged="CbTranslation_SelectionChanged">
                         <ComboBox.ItemContainerStyle>
                             <Style TargetType="ComboBoxItem">
-                                <Setter Property="Foreground" Value="#E2E8F0"/>
-                                <Setter Property="Background" Value="#16213E"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                                <Setter Property="Background" Value="White"/>
                                 <Setter Property="Padding"    Value="10,6"/>
                             </Style>
                         </ComboBox.ItemContainerStyle>
@@ -443,107 +443,68 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Padding="24,16">
-                <ItemsControl x:Name="SlidesList">
-                    <ItemsControl.ItemTemplate>
+                <ListBox x:Name="SlidesList"
+                         Background="Transparent" BorderThickness="0"
+                         HorizontalContentAlignment="Stretch"
+                         KeyDown="SlidesList_KeyDown"
+                         SelectionMode="Single"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,0,0,12"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="#131929"
+                                                BorderBrush="#1E293B" BorderThickness="1"
+                                                CornerRadius="8" Padding="20,14">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                                                <Setter TargetName="Bd" Property="Background" Value="#1A202C"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <!-- Each verse = one slide card -->
-                            <Border Margin="0,0,0,12" Background="#131929"
-                                    BorderBrush="#1E293B" BorderThickness="1"
-                                    CornerRadius="8" Padding="20,14"
-                                    Cursor="Hand">
-                                <Border.InputBindings>
-                                    <MouseBinding MouseAction="LeftClick"
-                                                  Command="{Binding DataContext.SelectSlideCommand,
-                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                  CommandParameter="{Binding}"/>
-                                </Border.InputBindings>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
 
-                                    <!-- Verse number pill -->
-                                    <Border Grid.Column="0" Background="#0F3460"
-                                            CornerRadius="4" Padding="9,3"
-                                            Margin="0,0,14,0" VerticalAlignment="Top">
-                                        <TextBlock Text="{Binding Verse}"
-                                                   FontFamily="Segoe UI Semibold"
-                                                   FontSize="12" Foreground="#4A90D9"/>
-                                    </Border>
+                                <!-- Verse number pill -->
+                                <Border Grid.Column="0" Background="#0F3460"
+                                        CornerRadius="4" Padding="9,3"
+                                        Margin="0,0,14,0" VerticalAlignment="Top">
+                                    <TextBlock Text="{Binding Verse}"
+                                               FontFamily="Segoe UI Semibold"
+                                               FontSize="12" Foreground="#4A90D9"/>
+                                </Border>
 
-                                    <!-- Verse text -->
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding Text}"
-                                               FontFamily="Segoe UI" FontSize="15"
-                                               Foreground="#E2E8F0"
-                                               TextWrapping="Wrap"
-                                               LineHeight="24"/>
-
-                                    <!-- Send this verse button -->
-                                    <Button Grid.Column="2"
-                                            Content="▶"
-                                            Margin="12,0,0,0"
-                                            Padding="8,4"
-                                            FontSize="12"
-                                            Background="#276749"
-                                            Foreground="White"
-                                            BorderThickness="0"
-                                            Cursor="Hand"
-                                            VerticalAlignment="Center"
-                                            Tag="{Binding}"
-                                            Click="BtnSendVerse_Click">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}"
-                                                        CornerRadius="4"
-                                                        Padding="{TemplateBinding Padding}">
-                                                    <ContentPresenter HorizontalAlignment="Center"
-                                                                      VerticalAlignment="Center"/>
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background" Value="#276749"/>
-                                                        <Setter Property="Opacity"    Value="0.8"/>
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                </Grid>
-                            </Border>
+                                <!-- Verse text -->
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Text}"
+                                           FontFamily="Segoe UI" FontSize="15"
+                                           Foreground="#E2E8F0"
+                                           TextWrapping="Wrap"
+                                           LineHeight="24"/>
+                            </Grid>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </ScrollViewer>
 
-            <!-- Action bar -->
-            <Border Grid.Row="2" Background="#131929"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
-                    Padding="20,12">
-                <StackPanel Orientation="Horizontal">
-                    <Button x:Name="BtnSendPassage"
-                            Content="▶  Send Full Passage"
-                            Style="{StaticResource IconBtn}"
-                            Background="#276749" Foreground="White"
-                            IsEnabled="False"
-                            Click="BtnSendPassage_Click"/>
-                    <Button x:Name="BtnSendSlideshow"
-                            Content="🎞  Verse-by-Verse Slideshow"
-                            Style="{StaticResource IconBtn}"
-                            Background="#2C5282" Foreground="White"
-                            IsEnabled="False"
-                            Margin="10,0,0,0"
-                            Click="BtnSendSlideshow_Click"/>
-                    <TextBlock x:Name="TbSlideshowPos"
-                               FontFamily="Segoe UI" FontSize="13"
-                               Foreground="#4A5568"
-                               VerticalAlignment="Center"
-                               Margin="16,0,0,0"
-                               Visibility="Collapsed"/>
-                </StackPanel>
-            </Border>
         </Grid>
     </Grid>
 </UserControl>
