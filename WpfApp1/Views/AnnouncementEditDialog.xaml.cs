@@ -27,6 +27,8 @@ namespace GoPresenter.Views
         private bool   _snapIsActive  = true;
         private bool   _snapIsTextType = true;
 
+        private string _currentImagePath = string.Empty;
+
         // True once the user has actually modified anything.
         private bool _isDirty;
         // True when Save was explicitly triggered – skip the dirty-check on Closing.
@@ -74,8 +76,10 @@ namespace GoPresenter.Views
             TbBody.Text      = _working.Body;
             TbStartDate.Text = _working.StartDate ?? string.Empty;
             TbEndDate.Text   = _working.EndDate   ?? string.Empty;
-            TbImagePath.Text = _working.ImagePath ?? string.Empty;
             CbIsActive.IsChecked = _working.IsActive;
+
+            _currentImagePath = _working.ImagePath ?? string.Empty;
+            UpdateImagePreview();
 
             bool isImage = !string.IsNullOrWhiteSpace(_working.ImagePath);
             RbImage.IsChecked = isImage;
@@ -93,7 +97,6 @@ namespace GoPresenter.Views
             TbBody.TextChanged      += (_, _) => { UpdateCharCount(); MarkDirty(); };
             TbStartDate.TextChanged += (_, _) => MarkDirty();
             TbEndDate.TextChanged   += (_, _) => MarkDirty();
-            TbImagePath.TextChanged += (_, _) => MarkDirty();
             CbIsActive.Checked      += (_, _) => MarkDirty();
             CbIsActive.Unchecked    += (_, _) => MarkDirty();
 
@@ -147,7 +150,7 @@ namespace GoPresenter.Views
             _snapBody      = TbBody.Text;
             _snapStartDate = TbStartDate.Text;
             _snapEndDate   = TbEndDate.Text;
-            _snapImagePath = TbImagePath.Text;
+            _snapImagePath = _currentImagePath;
             _snapIsActive  = CbIsActive.IsChecked == true;
             _snapIsTextType = RbText.IsChecked == true;
         }
@@ -159,7 +162,7 @@ namespace GoPresenter.Views
                     || TbBody.Text      != _snapBody
                     || TbStartDate.Text != _snapStartDate
                     || TbEndDate.Text   != _snapEndDate
-                    || TbImagePath.Text != _snapImagePath
+                    || _currentImagePath != _snapImagePath
                     || (CbIsActive.IsChecked == true) != _snapIsActive
                     || (RbText.IsChecked == true) != _snapIsTextType;
         }
@@ -171,13 +174,23 @@ namespace GoPresenter.Views
 
         private bool Validate()
         {
-            if (string.IsNullOrWhiteSpace(TbTitle.Text))
+            if (RbText.IsChecked == true)
             {
-                MessageBox.Show("Please enter an announcement title.", "Validation",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                TbTitle.Focus();
-                return false;
+                if (string.IsNullOrWhiteSpace(TbTitle.Text))
+                {
+                    MessageBox.Show("Title is required for Text Announcements.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
+                }
             }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(_currentImagePath))
+                {
+                    MessageBox.Show("Please upload an image.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
+                }
+            }
+            
             return true;
         }
 
@@ -188,22 +201,24 @@ namespace GoPresenter.Views
         {
             if (!Validate()) return false;
 
-            _working.Title     = TbTitle.Text.Trim();
-            
             if (RbText.IsChecked == true)
             {
+                _working.Title     = TbTitle.Text.Trim();
                 _working.Body      = TbBody.Text;
                 _working.ImagePath = null; // Clear image if saving as text
+                _working.StartDate = string.IsNullOrWhiteSpace(TbStartDate.Text) ? null : TbStartDate.Text.Trim();
+                _working.EndDate   = string.IsNullOrWhiteSpace(TbEndDate.Text)   ? null : TbEndDate.Text.Trim();
+                _working.IsActive  = CbIsActive.IsChecked == true;
             }
             else
             {
+                _working.Title     = System.IO.Path.GetFileNameWithoutExtension(_currentImagePath);
                 _working.Body      = string.Empty; // Clear body if saving as image
-                _working.ImagePath = string.IsNullOrWhiteSpace(TbImagePath.Text) ? null : TbImagePath.Text.Trim();
+                _working.ImagePath = _currentImagePath;
+                _working.StartDate = null;
+                _working.EndDate   = null;
+                _working.IsActive  = true;
             }
-
-            _working.StartDate = string.IsNullOrWhiteSpace(TbStartDate.Text) ? null : TbStartDate.Text.Trim();
-            _working.EndDate   = string.IsNullOrWhiteSpace(TbEndDate.Text)   ? null : TbEndDate.Text.Trim();
-            _working.IsActive  = CbIsActive.IsChecked == true;
 
             Result         = _working;
             _saveTriggered = true;
@@ -223,39 +238,66 @@ namespace GoPresenter.Views
 
         private void UpdateVisibility()
         {
-            if (PanelBody == null || PanelImage == null) return;
+            if (PanelTextDetails == null || PanelImage == null) return;
             
             if (RbText.IsChecked == true)
             {
-                PanelBody.Visibility = Visibility.Visible;
+                PanelTextDetails.Visibility = Visibility.Visible;
                 PanelImage.Visibility = Visibility.Collapsed;
             }
             else
             {
-                PanelBody.Visibility = Visibility.Collapsed;
+                PanelTextDetails.Visibility = Visibility.Collapsed;
                 PanelImage.Visibility = Visibility.Visible;
             }
         }
 
-        private void BtnBrowseImage_Click(object sender, RoutedEventArgs e)
+        private void BtnBrowseImage_Click(object sender, MouseButtonEventArgs e)
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Title = "Select Announcement Image",
-                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp|All Files|*.*"
+                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All Files|*.*"
             };
 
-            if (dlg.ShowDialog(this) == true)
+            if (dlg.ShowDialog() == true)
             {
-                TbImagePath.Text = dlg.FileName;
+                _currentImagePath = dlg.FileName;
+                UpdateImagePreview();
                 MarkDirty();
             }
         }
 
         private void BtnClearImage_Click(object sender, RoutedEventArgs e)
         {
-            TbImagePath.Text = string.Empty;
+            _currentImagePath = string.Empty;
+            UpdateImagePreview();
             MarkDirty();
+        }
+
+        private void UpdateImagePreview()
+        {
+            if (!string.IsNullOrWhiteSpace(_currentImagePath))
+            {
+                try
+                {
+                    ImgPreview.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(_currentImagePath));
+                    TbImagePrompt.Visibility = Visibility.Collapsed;
+                    BtnClearImage.Visibility = Visibility.Visible;
+                }
+                catch
+                {
+                    ImgPreview.Source = null;
+                    TbImagePrompt.Visibility = Visibility.Visible;
+                    BtnClearImage.Visibility = Visibility.Collapsed;
+                }
+            }
+            else
+            {
+                ImgPreview.Source = null;
+                TbImagePrompt.Visibility = Visibility.Visible;
+                BtnClearImage.Visibility = Visibility.Collapsed;
+            }
         }
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)

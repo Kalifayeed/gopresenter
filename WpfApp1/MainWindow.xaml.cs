@@ -266,6 +266,32 @@ namespace GoPresenter
             _primaryAnnouncement = ann;
             TbPrimaryPreviewContent.Text = $"Announcement: {ann.Title}";
             TbPrimaryPreviewContent.Foreground = Brushes.White;
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    PrimaryPreviewBorder.Background = brush;
+                }
+                else
+                {
+                    var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
+                    if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
+                    {
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                        var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                        PrimaryPreviewBorder.Background = brush;
+                    }
+                    else
+                    {
+                        var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+                        PrimaryPreviewBorder.Background = blackBrush;
+                    }
+                }
+            }
+            catch { }
         }
 
         private void OnAnnouncementOutput(Announcement ann)
@@ -274,18 +300,29 @@ namespace GoPresenter
             {
                 if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
                 {
-                    _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath)));
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
+                    _output.SetBackground(bmp);
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    PrimaryPreviewBorder.Background = brush;
+                    SecondaryPreviewBorder.Background = brush;
                 }
                 else
                 {
                     var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
                     if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
                     {
-                        _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath)));
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                        _output.SetBackground(bmp);
+                        var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                        PrimaryPreviewBorder.Background = brush;
+                        SecondaryPreviewBorder.Background = brush;
                     }
                     else
                     {
                         _output.SetBackground(null);
+                        var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+                        PrimaryPreviewBorder.Background = blackBrush;
+                        SecondaryPreviewBorder.Background = blackBrush;
                     }
                 }
             }
@@ -416,7 +453,7 @@ namespace GoPresenter
                 if (e.OriginalSource is System.Windows.Controls.TextBox)
                     return;
 
-                if (MainContentArea.Content is MediaView)
+                if (MainContentArea.Content is MediaView || MainContentArea.Content is AnnouncementsView)
                     return;
 
                 BtnLivePrimary_Click(this, new RoutedEventArgs());

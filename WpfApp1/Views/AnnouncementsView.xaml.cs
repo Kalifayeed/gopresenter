@@ -25,6 +25,7 @@ namespace GoPresenter.Views
         // ── State ─────────────────────────────────────────────────────────────
 
         private Announcement? _selected;
+        private long _previewedId = -1;
 
         // ── Construction ──────────────────────────────────────────────────────
 
@@ -87,7 +88,7 @@ namespace GoPresenter.Views
             }
 
             // Toggle-active button label
-            BtnToggleActive.Content = ann.IsActive ? "⏸  Deactivate" : "▶  Activate";
+            //BtnToggleActive.Content = ann.IsActive ? "⏸  Deactivate" : "▶  Activate";
 
             // Body
             TbDetailBody.Text = ann.Body;
@@ -177,41 +178,6 @@ namespace GoPresenter.Views
             }
         }
 
-        private void BtnToggleActive_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selected == null) return;
-
-            try
-            {
-                _selected.IsActive = !_selected.IsActive;
-                AnnouncementRepository.Update(_selected);
-
-                // Refresh list; ShowDetail will be triggered via SelectionChanged or direct call.
-                RefreshList(TbSearch.Text);
-
-                // Re-render the detail pane from the freshly fetched record.
-                var refreshed = AnnouncementRepository.GetById(_selected.Id);
-                if (refreshed != null)
-                {
-                    _selected = refreshed;
-                    ShowDetail(refreshed);
-                }
-            }
-            catch (Exception ex)
-            {
-                // Roll back the in-memory change on failure.
-                _selected.IsActive = !_selected.IsActive;
-                MessageBox.Show($"Failed to update announcement.\n\n{ex.Message}",
-                    "Update Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void BtnSendToScreen_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selected == null) return;
-            SendToOutputRequested?.Invoke(_selected);
-        }
-
         private void OpenEditDialog(Announcement ann)
         {
             var dlg = new AnnouncementEditDialog(Window.GetWindow(this), ann);
@@ -241,6 +207,27 @@ namespace GoPresenter.Views
         private void AnnList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             ShowDetail(AnnList.SelectedItem as Announcement);
+            if (_selected != null)
+            {
+                _previewedId = _selected.Id;
+            }
+        }
+
+        private void AnnList_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && _selected != null)
+            {
+                if (_previewedId != _selected.Id)
+                {
+                    PreviewOutputRequested?.Invoke(_selected);
+                    _previewedId = _selected.Id;
+                }
+                else
+                {
+                    SendToOutputRequested?.Invoke(_selected);
+                }
+                e.Handled = true;
+            }
         }
 
         private void AnnList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
