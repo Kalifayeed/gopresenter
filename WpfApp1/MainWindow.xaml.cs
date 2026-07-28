@@ -18,6 +18,7 @@ namespace GoPresenter
 
         // Keep the full text/content for the primary preview so we don't send truncated strings to live
         private string? _primaryFullContent;
+        private string  _primaryColorHex = "#FFFFFF";
 
         // Cached view instances (created on first navigate)
         private SongsView?          _songsView;
@@ -93,8 +94,8 @@ namespace GoPresenter
             if (_songsView == null)
             {
                 _songsView = new SongsView();
-                _songsView.SendToOutputRequested  += OnSendToOutput;
-                _songsView.PreviewNextRequested   += OnPreviewNext;
+                _songsView.SendToOutputRequested  += text => OnSendToOutput(text);
+                _songsView.PreviewNextRequested   += text => OnPreviewNext(text);
             }
 
             MainContentArea.Content = _songsView;
@@ -108,8 +109,8 @@ namespace GoPresenter
             if (_scriptureView == null)
             {
                 _scriptureView = new ScriptureView();
-                _scriptureView.SendToOutputRequested += OnSendToOutput;
-                _scriptureView.PreviewNextOutputRequested += OnPreviewNext;
+                _scriptureView.SendToOutputRequested += (text, color) => OnSendToOutput(text, color);
+                _scriptureView.PreviewNextOutputRequested += (text, color) => OnPreviewNext(text, color);
             }
 
             MainContentArea.Content = _scriptureView;
@@ -123,8 +124,8 @@ namespace GoPresenter
             if (_announcementsView == null)
             {
                 _announcementsView = new AnnouncementsView();
-                _announcementsView.SendToOutputRequested += OnSendToOutput;
-                _announcementsView.PreviewOutputRequested += OnPreviewNext;
+                _announcementsView.SendToOutputRequested += text => OnSendToOutput(text);
+                _announcementsView.PreviewOutputRequested += text => OnPreviewNext(text);
             }
 
             MainContentArea.Content = _announcementsView;
@@ -204,24 +205,37 @@ namespace GoPresenter
 
         // ── Output event from child views ──────────────────────────────────────
 
-        private void OnSendToOutput(string text)
+        private void OnSendToOutput(string text, string colorHex = "#FFFFFF")
         {
-            _output.ShowText(text);
+            _output.ShowText(text, colorHex);
             string display = text.Length > 120 ? text[..120] + "\u2026" : text;
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Text = display;
             // Primary preview is updated separately by OnPreviewNext (queue mode),
             // but keep it in sync for direct (non-queue) sends.
             TbPrimaryPreviewContent.Text = display;
+
+            try 
+            {
+                var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
+                TbSecondaryPreviewContent.Foreground = brush;
+                TbPrimaryPreviewContent.Foreground = brush;
+            } 
+            catch 
+            {
+                TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+                TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+            }
         }
 
         /// <summary>
         /// Called by SongsView when the queue advances; shows the next song
         /// on the primary (operator) monitor preview bar.
         /// </summary>
-        private void OnPreviewNext(string? nextLyrics)
+        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF")
         {
             _primaryFullContent = nextLyrics;
+            _primaryColorHex = colorHex;
             if (nextLyrics == null)
             {
                 TbPrimaryPreviewContent.Text = "End of queue";
@@ -232,6 +246,16 @@ namespace GoPresenter
                     ? nextLyrics[..120] + "\u2026"
                     : nextLyrics;
                 TbPrimaryPreviewContent.Text = preview;
+            }
+
+            try 
+            {
+                var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
+                TbPrimaryPreviewContent.Foreground = brush;
+            } 
+            catch 
+            {
+                TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
             }
         }
 
@@ -316,7 +340,7 @@ namespace GoPresenter
             }
             else
             {
-                OnSendToOutput(_primaryFullContent);
+                OnSendToOutput(_primaryFullContent, _primaryColorHex);
             }
         }
 

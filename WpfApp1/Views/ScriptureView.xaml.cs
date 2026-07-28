@@ -15,10 +15,10 @@ namespace GoPresenter.Views
         // ── Events ────────────────────────────────────────────────────────────
 
         /// <summary>Raised to push text to the secondary (audience) monitor.</summary>
-        public event Action<string>? SendToOutputRequested;
+        public event Action<string, string>? SendToOutputRequested;
 
         /// <summary>Raised to push text to the primary (preview) monitor.</summary>
-        public event Action<string?>? PreviewNextOutputRequested;
+        public event Action<string?, string>? PreviewNextOutputRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -438,11 +438,31 @@ namespace GoPresenter.Views
 
         // ── Send to screen ────────────────────────────────────────────────────
 
+        private string GetSelectedColor()
+        {
+            if (CbFontColor?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
+                return hex;
+            return "#FFFFFF";
+        }
+
+        private void CbFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SlidesListPrimary?.SelectedItem is ScriptureVerse primaryVerse)
+            {
+                PreviewNextOutputRequested?.Invoke(primaryVerse.FullText, GetSelectedColor());
+            }
+
+            if (SlidesListSecondary?.SelectedItem is ScriptureVerse secondaryVerse)
+            {
+                SendToOutputRequested?.Invoke(secondaryVerse.FullText, GetSelectedColor());
+            }
+        }
+
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
-                PreviewNextOutputRequested?.Invoke(verse.FullText);
+                PreviewNextOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
             }
         }
 
@@ -450,7 +470,7 @@ namespace GoPresenter.Views
         {
             if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
             {
-                SendToOutputRequested?.Invoke(verse.FullText);
+                SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
             }
         }
     }

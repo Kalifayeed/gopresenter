@@ -39,13 +39,29 @@ namespace GoPresenter
 
         // ── Public API ────────────────────────────────────────────────────────
 
-        /// <summary>Displays a text slide (lyrics, scripture, announcement).</summary>
-        public void ShowText(string text)
+        public void ShowText(string text, string? colorHex = null)
         {
             EnsureNotBlackout();
             StopVideo();
 
             MainTextBlock.Text = text;
+
+            if (!string.IsNullOrEmpty(colorHex))
+            {
+                try
+                {
+                    MainTextBlock.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
+                }
+                catch
+                {
+                    MainTextBlock.Foreground = Brushes.White;
+                }
+            }
+            else
+            {
+                MainTextBlock.Foreground = Brushes.White;
+            }
+
             TextLayer.Visibility      = Visibility.Visible;
             BackgroundLayer.Visibility = Visibility.Visible;
             VideoView.Visibility       = Visibility.Collapsed;
