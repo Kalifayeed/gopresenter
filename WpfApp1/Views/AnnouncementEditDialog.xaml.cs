@@ -23,6 +23,7 @@ namespace GoPresenter.Views
         private string _snapBody      = string.Empty;
         private string _snapStartDate = string.Empty;
         private string _snapEndDate   = string.Empty;
+        private string _snapImagePath = string.Empty;
         private bool   _snapIsActive  = true;
 
         // True once the user has actually modified anything.
@@ -55,6 +56,7 @@ namespace GoPresenter.Views
                 Body      = ann.Body,
                 StartDate = ann.StartDate,
                 EndDate   = ann.EndDate,
+                ImagePath = ann.ImagePath,
                 IsActive  = ann.IsActive,
             };
             BtnSave.Content = "Save Changes";
@@ -71,6 +73,7 @@ namespace GoPresenter.Views
             TbBody.Text      = _working.Body;
             TbStartDate.Text = _working.StartDate ?? string.Empty;
             TbEndDate.Text   = _working.EndDate   ?? string.Empty;
+            TbImagePath.Text = _working.ImagePath ?? string.Empty;
             CbIsActive.IsChecked = _working.IsActive;
 
             // Snapshot clean state AFTER populating (so programmatic fill doesn't mark dirty)
@@ -84,6 +87,7 @@ namespace GoPresenter.Views
             TbBody.TextChanged      += (_, _) => { UpdateCharCount(); MarkDirty(); };
             TbStartDate.TextChanged += (_, _) => MarkDirty();
             TbEndDate.TextChanged   += (_, _) => MarkDirty();
+            TbImagePath.TextChanged += (_, _) => MarkDirty();
             CbIsActive.Checked      += (_, _) => MarkDirty();
             CbIsActive.Unchecked    += (_, _) => MarkDirty();
 
@@ -137,6 +141,7 @@ namespace GoPresenter.Views
             _snapBody      = TbBody.Text;
             _snapStartDate = TbStartDate.Text;
             _snapEndDate   = TbEndDate.Text;
+            _snapImagePath = TbImagePath.Text;
             _snapIsActive  = CbIsActive.IsChecked == true;
         }
 
@@ -147,6 +152,7 @@ namespace GoPresenter.Views
                     || TbBody.Text      != _snapBody
                     || TbStartDate.Text != _snapStartDate
                     || TbEndDate.Text   != _snapEndDate
+                    || TbImagePath.Text != _snapImagePath
                     || (CbIsActive.IsChecked == true) != _snapIsActive;
         }
 
@@ -178,6 +184,7 @@ namespace GoPresenter.Views
             _working.Body      = TbBody.Text;
             _working.StartDate = string.IsNullOrWhiteSpace(TbStartDate.Text) ? null : TbStartDate.Text.Trim();
             _working.EndDate   = string.IsNullOrWhiteSpace(TbEndDate.Text)   ? null : TbEndDate.Text.Trim();
+            _working.ImagePath = string.IsNullOrWhiteSpace(TbImagePath.Text) ? null : TbImagePath.Text.Trim();
             _working.IsActive  = CbIsActive.IsChecked == true;
 
             Result         = _working;
@@ -188,6 +195,27 @@ namespace GoPresenter.Views
         }
 
         // ── Button handlers ───────────────────────────────────────────────────
+
+        private void BtnBrowseImage_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Select Announcement Image",
+                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp|All Files|*.*"
+            };
+
+            if (dlg.ShowDialog(this) == true)
+            {
+                TbImagePath.Text = dlg.FileName;
+                MarkDirty();
+            }
+        }
+
+        private void BtnClearImage_Click(object sender, RoutedEventArgs e)
+        {
+            TbImagePath.Text = string.Empty;
+            MarkDirty();
+        }
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)
             => TrySave();

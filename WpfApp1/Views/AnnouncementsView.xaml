@@ -318,6 +318,14 @@
                               HorizontalScrollBarVisibility="Disabled"
                               Padding="0,0,0,0">
                     <StackPanel Margin="24,16,24,16">
+                        <!-- Image Preview -->
+                        <Image x:Name="ImgDetailPreview"
+                               MaxHeight="200"
+                               Margin="0,0,0,16"
+                               HorizontalAlignment="Left"
+                               Stretch="Uniform"
+                               Visibility="Collapsed" />
+
                         <TextBlock x:Name="TbDetailBody"
                                    FontFamily="Segoe UI"
                                    FontSize="16"

@@ -161,7 +161,8 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource SongListItem}"
                      SelectionChanged="MediaList_SelectionChanged"
-                     MouseDoubleClick="MediaList_MouseDoubleClick">
+                     MouseDoubleClick="MediaList_MouseDoubleClick"
+                     PreviewKeyDown="MediaList_PreviewKeyDown">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Grid>
@@ -406,13 +407,6 @@
                                 Foreground="White"
                                 Margin="10,0,0,0"
                                 Click="BtnDetailDelete_Click"/>
-                        <Button x:Name="BtnSendToOutput"
-                                Content="▶  Send to Screen"
-                                Style="{StaticResource IconBtn}"
-                                Background="#276749"
-                                Foreground="White"
-                                Margin="10,0,0,0"
-                                Click="BtnSendToOutput_Click"/>
                     </StackPanel>
                 </Border>
             </Grid>

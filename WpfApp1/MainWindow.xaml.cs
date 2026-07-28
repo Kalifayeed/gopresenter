@@ -19,6 +19,7 @@ namespace GoPresenter
         // Keep the full text/content for the primary preview so we don't send truncated strings to live
         private string? _primaryFullContent;
         private string  _primaryColorHex = "#FFFFFF";
+        private Announcement? _primaryAnnouncement;
 
         // Cached view instances (created on first navigate)
         private SongsView?          _songsView;
@@ -124,8 +125,8 @@ namespace GoPresenter
             if (_announcementsView == null)
             {
                 _announcementsView = new AnnouncementsView();
-                _announcementsView.SendToOutputRequested += text => OnSendToOutput(text);
-                _announcementsView.PreviewOutputRequested += text => OnPreviewNext(text);
+                _announcementsView.SendToOutputRequested += OnAnnouncementOutput;
+                _announcementsView.PreviewOutputRequested += OnAnnouncementPreview;
             }
 
             MainContentArea.Content = _announcementsView;
@@ -259,6 +260,46 @@ namespace GoPresenter
             }
         }
 
+        private void OnAnnouncementPreview(Announcement ann)
+        {
+            _primaryFullContent = "ANN:" + ann.Id;
+            _primaryAnnouncement = ann;
+            TbPrimaryPreviewContent.Text = $"Announcement: {ann.Title}";
+            TbPrimaryPreviewContent.Foreground = Brushes.White;
+        }
+
+        private void OnAnnouncementOutput(Announcement ann)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
+                {
+                    _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath)));
+                }
+                else
+                {
+                    var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
+                    if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
+                    {
+                        _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath)));
+                    }
+                    else
+                    {
+                        _output.SetBackground(null);
+                    }
+                }
+            }
+            catch { }
+
+            _output.ShowText(ann.Body ?? string.Empty);
+            
+            string display = $"Announcement: {ann.Title}";
+            TbPrimaryPreviewContent.Text = display;
+            TbSecondaryPreviewContent.Text = display;
+            TbPrimaryPreviewContent.Foreground = Brushes.White;
+            TbSecondaryPreviewContent.Foreground = Brushes.White;
+        }
+
         private void OnMediaPreview(string filePath)
         {
             _primaryFullContent = "MEDIA:" + filePath;
@@ -273,6 +314,25 @@ namespace GoPresenter
                 // Background image
                 _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath)));
                 string display = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
+                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
+            }
+            else if (ext is ".ppt" or ".pptx")
+            {
+                // Launch PowerPoint presentation
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = filePath,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Failed to launch presentation: {ex.Message}");
+                }
+                string display = $"Playing presentation: {System.IO.Path.GetFileName(filePath)}";
                 TbPrimaryPreviewContent.Text = display;
                 TbSecondaryPreviewContent.Text = display;
             }
@@ -325,6 +385,9 @@ namespace GoPresenter
                 if (e.OriginalSource is System.Windows.Controls.TextBox)
                     return;
 
+                if (MainContentArea.Content is MediaView)
+                    return;
+
                 BtnLivePrimary_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
@@ -337,6 +400,13 @@ namespace GoPresenter
             if (_primaryFullContent.StartsWith("MEDIA:"))
             {
                 OnMediaOutput(_primaryFullContent.Substring(6));
+            }
+            else if (_primaryFullContent.StartsWith("ANN:"))
+            {
+                if (_primaryAnnouncement != null)
+                {
+                    OnAnnouncementOutput(_primaryAnnouncement);
+                }
             }
             else
             {

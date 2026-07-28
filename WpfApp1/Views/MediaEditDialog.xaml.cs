@@ -146,6 +146,8 @@ namespace GoPresenter.Views
                     System.Windows.Media.Color.FromRgb(0x27, 0x67, 0x49)),  // #276749
                 "audio" => new System.Windows.Media.SolidColorBrush(
                     System.Windows.Media.Color.FromRgb(0x1A, 0x36, 0x5D)),  // #1A365D
+                "presentation" => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0x7B, 0x2C, 0xBF)),  // Purple
                 _       => new System.Windows.Media.SolidColorBrush(
                     System.Windows.Media.Color.FromRgb(0x0F, 0x34, 0x60))   // #0F3460
             };
@@ -192,7 +194,7 @@ namespace GoPresenter.Views
                 Title  = "Select a Media File",
                 Filter = "Media Files|*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.webm;" +
                          "*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;" +
-                         "*.mp3;*.wav;*.ogg;*.flac;*.aac;*.m4a|All Files|*.*"
+                         "*.mp3;*.wav;*.ogg;*.flac;*.aac;*.m4a;*.ppt;*.pptx|All Files|*.*"
             };
 
             if (dlg.ShowDialog(this) != true) return;

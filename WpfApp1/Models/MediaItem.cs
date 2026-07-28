@@ -45,6 +45,7 @@ namespace GoPresenter.Models
         {
             "image" => "\U0001F5BC",
             "audio" => "\U0001F3B5",
+            "presentation" => "\U0001F4CA",
             _       => "\U0001F3AC"
         };
 
@@ -56,15 +57,19 @@ namespace GoPresenter.Models
         private static readonly HashSet<string> AudioExts = new(StringComparer.OrdinalIgnoreCase)
             { ".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a" };
 
+        private static readonly HashSet<string> PresentationExts = new(StringComparer.OrdinalIgnoreCase)
+            { ".ppt", ".pptx" };
+
         /// <summary>
         /// Infers media type from the file extension.
-        /// Returns "image", "audio", or "video".
+        /// Returns "image", "audio", "presentation", or "video".
         /// </summary>
         public static string DetectType(string filePath)
         {
             var ext = Path.GetExtension(filePath);
             if (ImageExts.Contains(ext)) return "image";
             if (AudioExts.Contains(ext)) return "audio";
+            if (PresentationExts.Contains(ext)) return "presentation";
             return "video";
         }
     }

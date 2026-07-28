@@ -70,6 +70,15 @@ namespace GoPresenter.Data
             }
 
             CreateSqliteSchema();
+            
+            // Migrate announcements table
+            try
+            {
+                using var alterCmd = _sqlite.CreateCommand();
+                alterCmd.CommandText = "ALTER TABLE Announcements ADD COLUMN ImagePath TEXT;";
+                alterCmd.ExecuteNonQuery();
+            }
+            catch { }
 
             // ── LiteDB ────────────────────────────────────────────────────────
             _liteDb = new LiteDatabase(LiteDbPath);
@@ -120,7 +129,8 @@ namespace GoPresenter.Data
                     Body        TEXT,
                     StartDate   TEXT,
                     EndDate     TEXT,
-                    IsActive    INTEGER NOT NULL DEFAULT 1
+                    IsActive    INTEGER NOT NULL DEFAULT 1,
+                    ImagePath   TEXT
                 );
 
                 CREATE TABLE IF NOT EXISTS Playlists (

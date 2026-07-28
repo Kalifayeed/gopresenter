@@ -17,11 +17,10 @@ namespace GoPresenter.Views
 
         /// <summary>
         /// Raised when the user requests to send the selected announcement to the screen.
-        /// The argument is the body text of the selected announcement.
         /// </summary>
-        public event Action<string>? SendToOutputRequested;
+        public event Action<Announcement>? SendToOutputRequested;
 
-        public event Action<string>? PreviewOutputRequested;
+        public event Action<Announcement>? PreviewOutputRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -96,10 +95,28 @@ namespace GoPresenter.Views
             // Date range
             TbDetailDateRange.Text = ann.DateRangeDisplay;
 
+            // Image preview
+            if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
+            {
+                try
+                {
+                    ImgDetailPreview.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath));
+                    ImgDetailPreview.Visibility = Visibility.Visible;
+                }
+                catch
+                {
+                    ImgDetailPreview.Visibility = Visibility.Collapsed;
+                }
+            }
+            else
+            {
+                ImgDetailPreview.Visibility = Visibility.Collapsed;
+            }
+
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
 
-            PreviewOutputRequested?.Invoke(ann.Body);
+            PreviewOutputRequested?.Invoke(ann);
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────
@@ -192,7 +209,7 @@ namespace GoPresenter.Views
         private void BtnSendToScreen_Click(object sender, RoutedEventArgs e)
         {
             if (_selected == null) return;
-            SendToOutputRequested?.Invoke(_selected.Body);
+            SendToOutputRequested?.Invoke(_selected);
         }
 
         private void OpenEditDialog(Announcement ann)

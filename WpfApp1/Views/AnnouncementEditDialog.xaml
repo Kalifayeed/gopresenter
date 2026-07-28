@@ -91,15 +91,17 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- Row 0: Title -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="*"/>     <!-- Row 2: Body -->
+            <RowDefinition Height="Auto"/>  <!-- Row 2: Image -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 4: Date range -->
+            <RowDefinition Height="*"/>     <!-- Row 4: Body -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 6: IsActive -->
+            <RowDefinition Height="Auto"/>  <!-- Row 6: Date range -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 8: Hint -->
+            <RowDefinition Height="Auto"/>  <!-- Row 8: IsActive -->
             <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 10: Buttons -->
+            <RowDefinition Height="Auto"/>  <!-- Row 10: Hint -->
+            <RowDefinition Height="16"/>
+            <RowDefinition Height="Auto"/>  <!-- Row 12: Buttons -->
         </Grid.RowDefinitions>
 
         <!-- ── Title ── -->
@@ -111,20 +113,53 @@
                      ToolTip="Announcement title (required)"/>
         </StackPanel>
 
-        <!-- ── Body ── -->
+        <!-- ── Image ── -->
         <StackPanel Grid.Row="2">
+            <TextBlock Text="IMAGE / THUMBNAIL" Style="{StaticResource FieldLabel}"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="TbImagePath"
+                         Grid.Column="0"
+                         Style="{StaticResource InputBox}"
+                         IsReadOnly="True"
+                         ToolTip="Path to the announcement image"/>
+                <Button x:Name="BtnBrowseImage"
+                        Grid.Column="2"
+                        Content="Browse..."
+                        Style="{StaticResource ActionBtn}"
+                        Background="#2D3748"
+                        Foreground="#E2E8F0"
+                        Click="BtnBrowseImage_Click"/>
+                <Button x:Name="BtnClearImage"
+                        Grid.Column="4"
+                        Content="Clear"
+                        Style="{StaticResource ActionBtn}"
+                        Background="#742A2A"
+                        Foreground="#E2E8F0"
+                        Click="BtnClearImage_Click"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- ── Body ── -->
+        <StackPanel Grid.Row="4">
             <TextBlock Text="BODY" Style="{StaticResource FieldLabel}"/>
             <TextBox x:Name="TbBody"
                      Style="{StaticResource InputBox}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto"
-                     Height="130"
+                     Height="100"
                      VerticalContentAlignment="Top"/>
         </StackPanel>
 
         <!-- ── Date range ── -->
-        <Grid Grid.Row="4">
+        <Grid Grid.Row="6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
@@ -149,7 +184,7 @@
         </Grid>
 
         <!-- ── IsActive ── -->
-        <Border Grid.Row="6"
+        <Border Grid.Row="8"
                 Background="#0F3460"
                 CornerRadius="8"
                 Padding="14,10">
@@ -168,7 +203,7 @@
         </Border>
 
         <!-- ── Hint ── -->
-        <Border Grid.Row="8" Background="#0F3460" CornerRadius="6" Padding="12,8">
+        <Border Grid.Row="10" Background="#0F3460" CornerRadius="6" Padding="12,8">
             <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
                 <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
                 <Run>Separate start and end dates with format YYYY-MM-DD. Leave blank for no date restriction.</Run>
@@ -176,7 +211,7 @@
         </Border>
 
         <!-- ── Buttons ── -->
-        <Grid Grid.Row="10">
+        <Grid Grid.Row="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="10"/>

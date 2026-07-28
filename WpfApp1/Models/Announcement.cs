@@ -16,6 +16,7 @@ namespace GoPresenter.Models
         public string? EndDate   { get; set; }
 
         public bool    IsActive  { get; set; } = true;
+        public string? ImagePath { get; set; }
 
         // ── Derived helpers ───────────────────────────────────────────────────
 

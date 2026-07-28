@@ -27,6 +27,7 @@ namespace GoPresenter.Views
         // ── State ─────────────────────────────────────────────────────────────
 
         private MediaItem? _selected;
+        private string? _previewedPath;
 
         // ── Construction ──────────────────────────────────────────────────────
 
@@ -81,6 +82,8 @@ namespace GoPresenter.Views
                     System.Windows.Media.Color.FromRgb(0x27, 0x67, 0x49)),
                 "audio" => new System.Windows.Media.SolidColorBrush(
                     System.Windows.Media.Color.FromRgb(0x1A, 0x36, 0x5D)),
+                "presentation" => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0x7B, 0x2C, 0xBF)),
                 _       => new System.Windows.Media.SolidColorBrush(
                     System.Windows.Media.Color.FromRgb(0x0F, 0x34, 0x60))
             };
@@ -122,8 +125,6 @@ namespace GoPresenter.Views
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
-
-            PreviewOutputRequested?.Invoke(item.FilePath);
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────
@@ -214,12 +215,6 @@ namespace GoPresenter.Views
             }
         }
 
-        private void BtnSendToOutput_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selected != null)
-                SendToOutputRequested?.Invoke(_selected.FilePath);
-        }
-
         // ── List events ───────────────────────────────────────────────────────
 
         private void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -236,6 +231,25 @@ namespace GoPresenter.Views
         private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             RefreshList(TbSearch.Text);
+        }
+
+        private void MediaList_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && _selected != null)
+            {
+                if (_previewedPath != _selected.FilePath)
+                {
+                    // First enter: display to primary monitor
+                    PreviewOutputRequested?.Invoke(_selected.FilePath);
+                    _previewedPath = _selected.FilePath;
+                }
+                else
+                {
+                    // Second enter: display to secondary monitor
+                    SendToOutputRequested?.Invoke(_selected.FilePath);
+                }
+                e.Handled = true;
+            }
         }
     }
 }
