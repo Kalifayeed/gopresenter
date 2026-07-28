@@ -11,6 +11,7 @@
     <!-- NU1903: SQLitePCLRaw.lib.e_sqlite3 advisory – transitive dep,
          no independently-installable patched version available yet. -->
     <NoWarn>$(NoWarn);NU1903</NoWarn>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
