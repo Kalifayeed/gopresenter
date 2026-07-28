@@ -49,7 +49,7 @@ namespace GoPresenter.Views
 
             if (!ScriptureRepository.IsSeeded())
             {
-                TbStatus.Text = "Downloading KJV Bible (first run)…";
+                TbStatus.Text = "Downloading Bibles (first run)…";
 
                 var progress = new Progress<(int done, int total)>(p =>
                     Dispatcher.Invoke(() =>
@@ -57,7 +57,7 @@ namespace GoPresenter.Views
 
                 try
                 {
-                    await Task.Run(() => ScriptureRepository.SeedKjvAsync(progress).GetAwaiter().GetResult());
+                    await Task.Run(() => ScriptureRepository.SeedBiblesAsync(progress).GetAwaiter().GetResult());
                 }
                 catch (Exception ex)
                 {
@@ -66,63 +66,198 @@ namespace GoPresenter.Views
                 }
             }
 
-            // Populate book list
+            // Populate Translations
             _loading = true;
-            foreach (var book in ScriptureRepository.AllBooks)
-                CbBook.Items.Add(book);
+            foreach (var t in ScriptureRepository.Translations)
+                CbTranslation.Items.Add(t);
+            CbTranslation.SelectedIndex = 0;
             _loading = false;
 
             TbStatus.Text = "Ready";
         }
 
-        // ── Reference pickers ─────────────────────────────────────────────────
+        // ── Smart Input (Browse) ──────────────────────────────────────────────
 
-        private void CbBook_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private string? _suggestedBook = null;
+
+        private void TbBrowseInput_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (_loading || CbBook.SelectedItem is not string book) return;
+            string input = TbBrowseInput.Text;
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                TbBrowseSuggestion.Text = "";
+                _suggestedBook = null;
+                return;
+            }
 
-            _loading = true;
-            CbChapter.Items.Clear();
-            foreach (var ch in ScriptureRepository.GetChapters(book))
-                CbChapter.Items.Add(ch);
+            // Don't auto-suggest if they've already typed numbers for chapter/verse
+            // (Unless it's a number starting a book like "1 John")
+            if (System.Text.RegularExpressions.Regex.IsMatch(input, @"\d") && 
+                !input.StartsWith("1") && !input.StartsWith("2") && !input.StartsWith("3"))
+            {
+                TbBrowseSuggestion.Text = "";
+                _suggestedBook = null;
+                return;
+            }
 
-            CbChapter.SelectedIndex = 0;
-            _loading = false;
-
-            UpdateVerseRangeFromChapter();
+            var exactPrefixMatch = ScriptureRepository.AllBooks
+                .FirstOrDefault(b => b.StartsWith(input, StringComparison.OrdinalIgnoreCase));
+                
+            if (exactPrefixMatch != null)
+            {
+                // Visual match: we can show the rest of the word in grey
+                TbBrowseSuggestion.Text = input + exactPrefixMatch.Substring(input.Length);
+                _suggestedBook = exactPrefixMatch;
+            }
+            else
+            {
+                // Fuzzy match (e.g. "1j" -> "1 John"), hide visual suggestion to avoid overlap glitches
+                TbBrowseSuggestion.Text = "";
+                string strippedInput = input.Replace(" ", "").ToLowerInvariant();
+                _suggestedBook = ScriptureRepository.AllBooks
+                    .FirstOrDefault(b => b.Replace(" ", "").ToLowerInvariant().StartsWith(strippedInput));
+            }
         }
 
-        private void CbChapter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void TbBrowseInput_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (_loading) return;
-            UpdateVerseRangeFromChapter();
+            if (e.Key == Key.Tab)
+            {
+                if (!string.IsNullOrEmpty(_suggestedBook))
+                {
+                    TbBrowseInput.Text = _suggestedBook + " ";
+                    TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Enter)
+            {
+                BtnLoadPassage_Click(this, null);
+                e.Handled = true;
+            }
         }
 
-        private void UpdateVerseRangeFromChapter()
+        private void BtnLoadPassage_Click(object sender, RoutedEventArgs? e)
         {
-            if (CbBook.SelectedItem is not string book ||
-                CbChapter.SelectedItem is not int chapter) return;
-
-            var verses = ScriptureRepository.GetChapter(book, chapter);
-            int count  = verses.Count;
-            TbVerseFrom.Text = "1";
-            TbVerseTo.Text   = count.ToString();
-        }
-
-        private void BtnLoadPassage_Click(object sender, RoutedEventArgs e)
-        {
-            if (CbBook.SelectedItem    is not string book)    return;
-            if (CbChapter.SelectedItem is not int    chapter) return;
-
-            if (!int.TryParse(TbVerseFrom.Text.Trim(), out int from) || from < 1) from = 1;
-            if (!int.TryParse(TbVerseTo.Text.Trim(),   out int to)   || to < from) to = from;
-
+            string input = TbBrowseInput.Text.Trim();
+            if (string.IsNullOrEmpty(input)) return;
+            
+            // 1. Extract book and remainder
+            string? book = null;
+            string remainder = "";
+            
+            // Try to match exact book names from longest to shortest
+            foreach (var b in ScriptureRepository.AllBooks.OrderByDescending(x => x.Length))
+            {
+                if (input.StartsWith(b, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Ensure the match is a full word (next char is space, colon, or end)
+                    if (input.Length == b.Length || !char.IsLetter(input[b.Length]))
+                    {
+                        book = b;
+                        remainder = input.Substring(b.Length).Trim();
+                        break;
+                    }
+                }
+            }
+            
+            // Fallback for fuzzy inputs like "gen 1 2" without tabbing
+            if (book == null)
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(input, @"^(\d\s*[a-zA-Z]+|[a-zA-Z]+)\s*(.*)$");
+                if (match.Success)
+                {
+                    string prefix = match.Groups[1].Value.Replace(" ", "");
+                    book = ScriptureRepository.AllBooks.FirstOrDefault(b => 
+                        b.Replace(" ", "").StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+                    remainder = match.Groups[2].Value.Trim();
+                }
+            }
+            
+            if (book == null)
+            {
+                TbStatus.Text = "Could not recognise Bible book.";
+                return;
+            }
+            
+            // 2. Parse chapter and verses
+            int chapter = 1;
+            int startVerse = 1;
+            int endVerse = -1;
+            
+            if (!string.IsNullOrEmpty(remainder))
+            {
+                var numsMatch = System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+");
+                if (numsMatch.Count >= 1) chapter = int.Parse(numsMatch[0].Value);
+                if (numsMatch.Count >= 2) startVerse = int.Parse(numsMatch[1].Value);
+                if (numsMatch.Count >= 3) endVerse = int.Parse(numsMatch[2].Value);
+            }
+            
+            // 3. Validate bounds against DB
+            var chapters = ScriptureRepository.GetChapters(book);
+            if (!chapters.Contains(chapter))
+            {
+                chapter = chapters.Count > 0 ? chapters.Last() : 1;
+            }
+            
+            var versesInChapter = ScriptureRepository.GetChapter(book, chapter, CbTranslation.SelectedItem?.ToString() ?? "KJV");
+            if (versesInChapter.Count > 0)
+            {
+                int maxVerse = versesInChapter.Last().Verse;
+                if (startVerse > maxVerse) startVerse = maxVerse;
+                if (startVerse < 1) startVerse = 1;
+                
+                if (endVerse == -1) 
+                {
+                    // If they typed "Gen 1", load whole chapter. If "Gen", load whole chapter 1.
+                    if (System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count <= 1)
+                    {
+                        startVerse = 1;
+                        endVerse = maxVerse;
+                    }
+                    else
+                    {
+                        endVerse = startVerse;
+                    }
+                }
+                else
+                {
+                    if (endVerse > maxVerse) endVerse = maxVerse;
+                    if (endVerse < startVerse) endVerse = startVerse;
+                }
+            }
+            else
+            {
+                endVerse = startVerse;
+            }
+            
             TbSearch.TextChanged -= TbSearch_TextChanged;
             TbSearch.Text = string.Empty;
             TbSearch.TextChanged += TbSearch_TextChanged;
 
-            var passage = ScriptureRepository.GetPassage(book, chapter, from, to);
-            ShowPassage(passage.Verses, $"{book} {chapter}:{from}" + (to > from ? $"–{to}" : ""));
+            string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+            var passage = ScriptureRepository.GetPassage(book, chapter, startVerse, endVerse, translation);
+            ShowPassage(passage.Verses, $"{book} {chapter}:{startVerse}" + (endVerse > startVerse ? $"–{endVerse}" : ""));
+            
+            // Format the input nicely so they see what was parsed
+            TbBrowseInput.Text = $"{book} {chapter}" + 
+                (System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count > 1 ? $":{startVerse}" : "") +
+                (endVerse > startVerse && System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count > 2 ? $"-{endVerse}" : "");
+            TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
+        }
+
+        private void CbTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || _currentVerses.Count == 0) return;
+            
+            // Reload the currently showing passage in the new translation
+            var first = _currentVerses.First();
+            var last = _currentVerses.Last();
+            string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+            var passage = ScriptureRepository.GetPassage(first.Book, first.Chapter, first.Verse, last.Verse, translation);
+            
+            string refStr = $"{first.Book} {first.Chapter}:{first.Verse}" + (last.Verse > first.Verse ? $"–{last.Verse}" : "");
+            ShowPassage(passage.Verses, refStr);
         }
 
         // ── Tab switching ─────────────────────────────────────────────────────
@@ -195,7 +330,8 @@ namespace GoPresenter.Views
             }
 
             TbStatus.Text = "Searching…";
-            var results = ScriptureRepository.Search(q, limit: 100);
+            string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+            var results = ScriptureRepository.Search(q, translation, 100);
             ResultsList.ItemsSource = results;
 
             if (results.Count == 0)
@@ -216,7 +352,8 @@ namespace GoPresenter.Views
             if (ResultsList.SelectedItem is not ScriptureVerse v) return;
 
             // Show the full chapter around this verse
-            var passage = ScriptureRepository.GetPassage(v.Book, v.Chapter, v.Verse, v.Verse);
+            string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+            var passage = ScriptureRepository.GetPassage(v.Book, v.Chapter, v.Verse, v.Verse, translation);
             ShowPassage(passage.Verses, v.Reference);
 
             // Scroll the main list to show that verse
@@ -273,7 +410,7 @@ namespace GoPresenter.Views
                 ? first.Reference
                 : $"{first.Book} {first.Chapter}:{first.Verse}–{last.Verse}";
 
-            SendToOutputRequested?.Invoke($"{text}\n\n— {refStr} (KJV)");
+            SendToOutputRequested?.Invoke($"{text}\n\n— {refStr} ({first.Translation})");
         }
 
         /// <summary>

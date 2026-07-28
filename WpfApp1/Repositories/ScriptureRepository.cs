@@ -38,81 +38,100 @@ namespace GoPresenter.Repositories
 
         // ── Seeding ───────────────────────────────────────────────────────────
 
+        public static readonly IReadOnlyList<string> Translations = new[] { "KJV", "BBE" };
+
         /// <summary>
-        /// Returns true if the ScriptureVerses table already has data.
+        /// Returns true if all translations have been seeded.
         /// </summary>
         public static bool IsSeeded()
         {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(1) FROM ScriptureVerses";
-            return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
+            cmd.CommandText = "SELECT COUNT(DISTINCT Translation) FROM ScriptureVerses";
+            return Convert.ToInt64(cmd.ExecuteScalar()) >= Translations.Count;
         }
 
         /// <summary>
-        /// Downloads the KJV JSON from a CDN and bulk-inserts all verses.
-        /// Format: { "book chapter:verse": "text", … }
-        /// Uses the openbible.info KJV public domain JSON.
+        /// Downloads the KJV and BBE JSON from a CDN and bulk-inserts all verses.
         /// </summary>
-        public static async Task SeedKjvAsync(IProgress<(int done, int total)>? progress = null)
+        public static async Task SeedBiblesAsync(IProgress<(int done, int total)>? progress = null)
         {
             if (IsSeeded()) return;
 
-            // Public-domain KJV JSON — ~2 MB
-            const string url = "https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/kjv.json";
-
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-            var json = await http.GetStringAsync(url);
-
-            // Schema: array of books
-            // [ { "name": "Genesis", "chapters": [ ["In the beginning...", ...], [...] ] }, … ]
-            using var doc = JsonDocument.Parse(json);
-            var books = doc.RootElement.EnumerateArray().ToList();
-
-            int total = books.Sum(b =>
-                b.GetProperty("chapters").EnumerateArray()
-                 .Sum(c => c.EnumerateArray().Count()));
-            int done = 0;
-
-            using var tx = DatabaseService.Sqlite.BeginTransaction();
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
-                VALUES (@book, @chapter, @verse, @text, 'KJV')
-                """;
-
-            var pBook    = cmd.Parameters.Add("@book",    SqliteType.Text);
-            var pChapter = cmd.Parameters.Add("@chapter", SqliteType.Integer);
-            var pVerse   = cmd.Parameters.Add("@verse",   SqliteType.Integer);
-            var pText    = cmd.Parameters.Add("@text",    SqliteType.Text);
-
-            foreach (var bookEl in books)
+            var bibles = new[] 
             {
-                string bookName = bookEl.GetProperty("name").GetString() ?? "";
-                int chapterNum  = 0;
+                ("KJV", "https://raw.githubusercontent.com/aruljohn/Bible-kjv/master/kjv.json"),
+                ("BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json")
+            };
 
-                foreach (var chapterEl in bookEl.GetProperty("chapters").EnumerateArray())
+            // Check which translations are missing
+            var missingBibles = new List<(string translation, string url)>();
+            using (var cmdCheck = DatabaseService.Sqlite.CreateCommand())
+            {
+                cmdCheck.CommandText = "SELECT COUNT(1) FROM ScriptureVerses WHERE Translation = @t";
+                var pT = cmdCheck.Parameters.Add("@t", SqliteType.Text);
+                foreach (var b in bibles)
                 {
-                    chapterNum++;
-                    int verseNum = 0;
-
-                    foreach (var verseEl in chapterEl.EnumerateArray())
-                    {
-                        verseNum++;
-                        pBook.Value    = bookName;
-                        pChapter.Value = chapterNum;
-                        pVerse.Value   = verseNum;
-                        pText.Value    = verseEl.GetString() ?? "";
-                        cmd.ExecuteNonQuery();
-
-                        done++;
-                        if (done % 500 == 0)
-                            progress?.Report((done, total));
-                    }
+                    pT.Value = b.Item1;
+                    if (Convert.ToInt64(cmdCheck.ExecuteScalar()) == 0)
+                        missingBibles.Add(b);
                 }
             }
 
-            tx.Commit();
+            if (missingBibles.Count == 0) return;
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+
+            int total = 31102 * missingBibles.Count; // Approx verses
+            int done = 0;
+
+            foreach (var (translation, url) in missingBibles)
+            {
+                var json = await http.GetStringAsync(url);
+                using var doc = JsonDocument.Parse(json);
+                var books = doc.RootElement.EnumerateArray().ToList();
+
+                using var tx = DatabaseService.Sqlite.BeginTransaction();
+                using var cmd = DatabaseService.Sqlite.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = """
+                    INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
+                    VALUES (@book, @chapter, @verse, @text, @translation)
+                    """;
+
+                var pBook        = cmd.Parameters.Add("@book",        SqliteType.Text);
+                var pChapter     = cmd.Parameters.Add("@chapter",     SqliteType.Integer);
+                var pVerse       = cmd.Parameters.Add("@verse",       SqliteType.Integer);
+                var pText        = cmd.Parameters.Add("@text",        SqliteType.Text);
+                var pTranslation = cmd.Parameters.Add("@translation", SqliteType.Text);
+                pTranslation.Value = translation;
+
+                foreach (var bookEl in books)
+                {
+                    string bookName = bookEl.GetProperty("name").GetString() ?? "";
+                    int chapterNum  = 0;
+
+                    foreach (var chapterEl in bookEl.GetProperty("chapters").EnumerateArray())
+                    {
+                        chapterNum++;
+                        int verseNum = 0;
+
+                        foreach (var verseEl in chapterEl.EnumerateArray())
+                        {
+                            verseNum++;
+                            pBook.Value    = bookName;
+                            pChapter.Value = chapterNum;
+                            pVerse.Value   = verseNum;
+                            pText.Value    = verseEl.GetString() ?? "";
+                            cmd.ExecuteNonQuery();
+
+                            done++;
+                            if (done % 1000 == 0)
+                                progress?.Report((done, total));
+                        }
+                    }
+                }
+                tx.Commit();
+            }
             progress?.Report((total, total));
 
             // Create index for fast full-text search
@@ -142,68 +161,71 @@ namespace GoPresenter.Repositories
         }
 
         /// <summary>Returns all verses for a given book + chapter.</summary>
-        public static List<ScriptureVerse> GetChapter(string book, int chapter)
+        public static List<ScriptureVerse> GetChapter(string book, int chapter, string translation = "KJV")
         {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
-                WHERE  Book = @book AND Chapter = @chapter
+                WHERE  Book = @book AND Chapter = @chapter AND Translation = @translation
                 ORDER  BY Verse
                 """;
             cmd.Parameters.AddWithValue("@book",    book);
             cmd.Parameters.AddWithValue("@chapter", chapter);
+            cmd.Parameters.AddWithValue("@translation", translation);
             return ReadVerses(cmd);
         }
 
         /// <summary>Returns a specific verse range (inclusive).</summary>
-        public static List<ScriptureVerse> GetVerses(string book, int chapter, int startVerse, int endVerse)
+        public static List<ScriptureVerse> GetVerses(string book, int chapter, int startVerse, int endVerse, string translation = "KJV")
         {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
-                WHERE  Book = @book AND Chapter = @chapter
+                WHERE  Book = @book AND Chapter = @chapter AND Translation = @translation
                   AND  Verse BETWEEN @start AND @end
                 ORDER  BY Verse
                 """;
             cmd.Parameters.AddWithValue("@book",    book);
             cmd.Parameters.AddWithValue("@chapter", chapter);
+            cmd.Parameters.AddWithValue("@translation", translation);
             cmd.Parameters.AddWithValue("@start",   startVerse);
             cmd.Parameters.AddWithValue("@end",     endVerse);
             return ReadVerses(cmd);
         }
 
         /// <summary>
-        /// Full-text search across all verse text.
+        /// Full-text search across all verse text for a specific translation.
         /// Returns up to <paramref name="limit"/> results.
         /// </summary>
-        public static List<ScriptureVerse> Search(string query, int limit = 60)
+        public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 60)
         {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
-                WHERE  Text LIKE @q COLLATE NOCASE
+                WHERE  Text LIKE @q COLLATE NOCASE AND Translation = @translation
                 ORDER  BY Book, Chapter, Verse
                 LIMIT  @limit
                 """;
             cmd.Parameters.AddWithValue("@q",     $"%{query}%");
+            cmd.Parameters.AddWithValue("@translation", translation);
             cmd.Parameters.AddWithValue("@limit", limit);
             return ReadVerses(cmd);
         }
 
         /// <summary>Builds a <see cref="ScripturePassage"/> from a verse range.</summary>
-        public static ScripturePassage GetPassage(string book, int chapter, int startVerse, int endVerse)
+        public static ScripturePassage GetPassage(string book, int chapter, int startVerse, int endVerse, string translation = "KJV")
         {
-            var verses = GetVerses(book, chapter, startVerse, endVerse);
+            var verses = GetVerses(book, chapter, startVerse, endVerse, translation);
             return new ScripturePassage
             {
                 Book        = book,
                 Chapter     = chapter,
                 StartVerse  = startVerse,
                 EndVerse    = endVerse,
-                Translation = "KJV",
+                Translation = translation,
                 Verses      = verses
             };
         }

@@ -130,12 +130,26 @@
             <!-- Header -->
             <Border Grid.Row="0" Background="#16213E" Padding="16,12"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1">
-                <StackPanel>
-                    <TextBlock Text="📖  Scripture" FontFamily="Segoe UI Semibold"
-                               FontSize="15" Foreground="#E2E8F0"/>
-                    <TextBlock Text="KJV — King James Version" FontFamily="Segoe UI"
-                               FontSize="11" Foreground="#4A5568" Margin="0,2,0,0"/>
-                </StackPanel>
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="📖  Scripture" FontFamily="Segoe UI Semibold"
+                                   FontSize="15" Foreground="#E2E8F0"/>
+                        <TextBlock Text="Select your preferred version below" FontFamily="Segoe UI"
+                                   FontSize="11" Foreground="#4A5568" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    
+                    <!-- Translation Switcher -->
+                    <ComboBox x:Name="CbTranslation" HorizontalAlignment="Right" VerticalAlignment="Center"
+                              Style="{StaticResource DarkCombo}" Width="70"
+                              SelectionChanged="CbTranslation_SelectionChanged">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="Foreground" Value="#1A1A2E"/>
+                                <Setter Property="Padding"    Value="10,6"/>
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                </Grid>
             </Border>
 
             <!-- Tab strip -->
@@ -188,50 +202,56 @@
                 </StackPanel>
             </Border>
 
-            <!-- ── BROWSE panel (Book / Chapter / Verse) ── -->
+            <!-- ── BROWSE panel (Smart Input) ── -->
             <Border x:Name="PanelBrowse" Grid.Row="2" Background="#131929" Padding="12,12"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1">
                 <StackPanel>
-                    <!-- Book -->
-                    <TextBlock Text="BOOK" FontFamily="Segoe UI Semibold" FontSize="10"
-                               Foreground="#4A5568" Margin="0,0,0,5" FontWeight="Bold"/>
-                    <ComboBox x:Name="CbBook" Style="{StaticResource DarkCombo}"
-                              Margin="0,0,0,10"
-                              SelectionChanged="CbBook_SelectionChanged">
-                        <ComboBox.ItemContainerStyle>
-                            <Style TargetType="ComboBoxItem">
-                                <Setter Property="Foreground" Value="#1A1A2E"/>
-                                <Setter Property="Padding"    Value="10,6"/>
-                            </Style>
-                        </ComboBox.ItemContainerStyle>
-                    </ComboBox>
-
-                    <!-- Chapter -->
-                    <TextBlock Text="CHAPTER" FontFamily="Segoe UI Semibold" FontSize="10"
-                               Foreground="#4A5568" Margin="0,0,0,5" FontWeight="Bold"/>
-                    <ComboBox x:Name="CbChapter" Style="{StaticResource DarkCombo}"
-                              Margin="0,0,0,10"
-                              SelectionChanged="CbChapter_SelectionChanged">
-                        <ComboBox.ItemContainerStyle>
-                            <Style TargetType="ComboBoxItem">
-                                <Setter Property="Foreground" Value="#1A1A2E"/>
-                                <Setter Property="Padding"    Value="10,6"/>
-                            </Style>
-                        </ComboBox.ItemContainerStyle>
-                    </ComboBox>
-
-                    <!-- Verse range -->
-                    <TextBlock Text="VERSE RANGE" FontFamily="Segoe UI Semibold" FontSize="10"
-                               Foreground="#4A5568" Margin="0,0,0,5" FontWeight="Bold"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                        <TextBox x:Name="TbVerseFrom" Style="{StaticResource DarkSpinner}"
-                                 Width="70" Text="1" ToolTip="From verse"/>
-                        <TextBlock Text="–" Foreground="#4A5568" FontSize="16"
-                                   VerticalAlignment="Center" Margin="8,0"/>
-                        <TextBox x:Name="TbVerseTo" Style="{StaticResource DarkSpinner}"
-                                 Width="70" Text="1" ToolTip="To verse"/>
-                    </StackPanel>
-
+                    <TextBlock Text="QUICK REFERENCE" FontFamily="Segoe UI Semibold" FontSize="10"
+                               Foreground="#4A5568" Margin="0,0,0,8" FontWeight="Bold"/>
+                    
+                    <Grid>
+                        <!-- Autocomplete suggestion behind the input -->
+                        <TextBlock x:Name="TbBrowseSuggestion" 
+                                   Text="" 
+                                   Foreground="#4A5568" 
+                                   FontFamily="Segoe UI" FontSize="15" 
+                                   Padding="11,7" 
+                                   Margin="1"
+                                   IsHitTestVisible="False"/>
+                        
+                        <TextBox x:Name="TbBrowseInput" 
+                                 Style="{StaticResource DarkSpinner}"
+                                 Background="Transparent"
+                                 FontSize="15"
+                                 Padding="10,6"
+                                 TextChanged="TbBrowseInput_TextChanged"
+                                 PreviewKeyDown="TbBrowseInput_PreviewKeyDown"/>
+                                 
+                        <!-- Placeholder -->
+                        <TextBlock x:Name="TbBrowsePlaceholder"
+                                   Text="e.g. John 3:16 or gen 1 1-5"
+                                   FontFamily="Segoe UI" FontSize="13"
+                                   Foreground="#4A5568"
+                                   IsHitTestVisible="False"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=TbBrowseInput}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    
+                    <TextBlock Text="Press Tab to auto-complete book name. Press Enter to load." 
+                               FontFamily="Segoe UI" FontSize="11" 
+                               Foreground="#4A5568" Margin="0,8,0,12" TextWrapping="Wrap"/>
+                               
                     <Button x:Name="BtnLoadPassage" Content="Load Passage"
                             Style="{StaticResource IconBtn}"
                             Background="#3182CE" Foreground="White"
