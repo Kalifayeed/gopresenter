@@ -33,6 +33,11 @@ namespace GoPresenter.Views
         /// </summary>
         public event Action<string?>? PreviewNextRequested;
 
+        /// <summary>
+        /// Raised when the output screen should be cleared.
+        /// </summary>
+        public event Action? ClearOutputRequested;
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private Song? _selected;
@@ -109,7 +114,10 @@ namespace GoPresenter.Views
             if (SlidesListPrimary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
+            {
+                TbPrimaryPreviewContent.Text = text;
                 PreviewNextRequested?.Invoke(text);
+            }
         }
 
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -117,7 +125,42 @@ namespace GoPresenter.Views
             if (SlidesListSecondary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
+            {
+                TbSecondaryPreviewContent.Text = text;
                 SendToOutputRequested?.Invoke(text);
+            }
+        }
+
+        private void BtnClearPrimary_Click(object sender, RoutedEventArgs e)
+        {
+            TbPrimaryPreviewContent.Text = "No slide selected";
+        }
+
+        private void BtnLivePrimary_Click(object sender, RoutedEventArgs e)
+        {
+            if (SlidesListPrimary.SelectedItem is not { } slide) return;
+            var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+            if (text != null)
+            {
+                TbSecondaryPreviewContent.Text = text;
+                SendToOutputRequested?.Invoke(text);
+            }
+        }
+
+        private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
+        {
+            TbSecondaryPreviewContent.Text = "Secondary output clear";
+            ClearOutputRequested?.Invoke();
+        }
+
+        private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
+        {
+            if (SlidesListSecondary.SelectedItem is not { } slide) return;
+            var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+            if (text != null)
+            {
+                SendToOutputRequested?.Invoke(text);
+            }
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────

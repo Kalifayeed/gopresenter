@@ -14,11 +14,21 @@ namespace GoPresenter.Views
     {
         // ── Events ────────────────────────────────────────────────────────────
 
-        /// <summary>Raised to push text to the secondary (audience) monitor.</summary>
+        /// <summary>
+        /// Raised when a passage should go live on the secondary monitor.
+        /// </summary>
         public event Action<string>? SendToOutputRequested;
 
-        /// <summary>Raised to push text to the primary (preview) monitor.</summary>
-        public event Action<string?>? PreviewNextOutputRequested;
+        /// <summary>
+        /// Raised when the primary (operator) monitor preview should update.
+        /// (This remains for any external listeners, though now handled internally).
+        /// </summary>
+        public event Action<string>? PreviewNextOutputRequested;
+
+        /// <summary>
+        /// Raised when the output screen should be cleared.
+        /// </summary>
+        public event Action? ClearOutputRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -440,11 +450,41 @@ namespace GoPresenter.Views
         {
             if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
+                TbPrimaryPreviewContent.Text = verse.FullText;
                 PreviewNextOutputRequested?.Invoke(verse.FullText);
             }
         }
 
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
+            {
+                TbSecondaryPreviewContent.Text = verse.FullText;
+                SendToOutputRequested?.Invoke(verse.FullText);
+            }
+        }
+
+        private void BtnClearPrimary_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            TbPrimaryPreviewContent.Text = "No slide selected";
+        }
+
+        private void BtnLivePrimary_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
+            {
+                TbSecondaryPreviewContent.Text = verse.FullText;
+                SendToOutputRequested?.Invoke(verse.FullText);
+            }
+        }
+
+        private void BtnClearSecondary_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            TbSecondaryPreviewContent.Text = "Secondary output clear";
+            ClearOutputRequested?.Invoke();
+        }
+
+        private void BtnLiveSecondary_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
             {

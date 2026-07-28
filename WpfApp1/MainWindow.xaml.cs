@@ -87,6 +87,7 @@ namespace GoPresenter
                 _songsView = new SongsView();
                 _songsView.SendToOutputRequested  += OnSendToOutput;
                 _songsView.PreviewNextRequested   += OnPreviewNext;
+                _songsView.ClearOutputRequested   += OnClearOutput;
             }
 
             MainContentArea.Content = _songsView;
@@ -102,6 +103,7 @@ namespace GoPresenter
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += OnSendToOutput;
                 _scriptureView.PreviewNextOutputRequested += OnPreviewNext;
+                _scriptureView.ClearOutputRequested += OnClearOutput;
             }
 
             MainContentArea.Content = _scriptureView;
@@ -197,6 +199,11 @@ namespace GoPresenter
         private void OnSendToOutput(string text)
         {
             _output.ShowText(text);
+        }
+
+        private void OnClearOutput()
+        {
+            _output.Clear();
         }
 
         private void OnPreviewNext(string? nextLyrics)

@@ -568,6 +568,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
                             <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
@@ -580,6 +581,38 @@
                                  ItemContainerStyle="{StaticResource LyricListItemStyle}"
                                  ItemTemplate="{StaticResource LyricListTemplate}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                        
+                        <!-- Primary Monitor Preview -->
+                        <Border Grid.Row="2" Margin="0,8,0,0" CornerRadius="6"
+                                Background="#161B22" BorderBrush="#30363D" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <DockPanel Grid.Row="0" Margin="12,8" LastChildFill="False">
+                                    <TextBlock Text="Primary Monitor" DockPanel.Dock="Left" Foreground="#A0AEC0" FontFamily="Segoe UI Semibold" FontSize="13" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="BtnClearPrimary" Content="Clear" Margin="0,0,8,0" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" Cursor="Hand" Click="BtnClearPrimary_Click"/>
+                                        <Button x:Name="BtnLivePrimary" Content="Live" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#3182CE" Foreground="White" BorderThickness="0" Cursor="Hand" Click="BtnLivePrimary_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                
+                                <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                                    <TextBlock x:Name="TbPrimaryPreviewContent"
+                                               Text="No slide selected"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#8B949E"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               Margin="8"/>
+                                </Border>
+                            </Grid>
+                        </Border>
                     </Grid>
 
                     <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
@@ -589,6 +622,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
                             <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
@@ -601,6 +635,38 @@
                                  ItemContainerStyle="{StaticResource LyricListItemStyle}"
                                  ItemTemplate="{StaticResource LyricListTemplate}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                                 
+                        <!-- Secondary Monitor Preview -->
+                        <Border Grid.Row="2" Margin="0,8,0,0" CornerRadius="6"
+                                Background="#161B22" BorderBrush="#30363D" BorderThickness="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <DockPanel Grid.Row="0" Margin="12,8" LastChildFill="False">
+                                    <TextBlock Text="Secondary Monitor" DockPanel.Dock="Left" Foreground="#A0AEC0" FontFamily="Segoe UI Semibold" FontSize="13" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="BtnClearSecondary" Content="Clear" Margin="0,0,8,0" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" Cursor="Hand" Click="BtnClearSecondary_Click"/>
+                                        <Button x:Name="BtnLiveSecondary" Content="Live" Padding="10,4" FontSize="12" FontFamily="Segoe UI" Background="#3182CE" Foreground="White" BorderThickness="0" Cursor="Hand" Click="BtnLiveSecondary_Click"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                                    <TextBlock x:Name="TbSecondaryPreviewContent"
+                                               Text="Secondary output clear"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#8B949E"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               Margin="8"/>
+                                </Border>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Grid>
 
