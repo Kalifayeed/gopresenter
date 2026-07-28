@@ -12,7 +12,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Settings" FontFamily="Segoe UI Semibold" FontSize="28" Foreground="#E2E8F0" Margin="0,0,0,30"/>
+        <TextBlock Grid.Row="0" Text="Monitors" FontFamily="Segoe UI Semibold" FontSize="28" Foreground="#E2E8F0" Margin="0,0,0,30"/>
 
         <!-- Display Settings -->
         <TextBlock Grid.Row="1" Text="DISPLAY CONFIGURATION" FontFamily="Segoe UI Semibold" FontSize="14" Foreground="#A0AEC0" Margin="0,0,0,10"/>

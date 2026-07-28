@@ -127,8 +127,8 @@ namespace GoPresenter
 
         private void NavigateToSettings()
         {
-            TbCurrentSection.Text = "Settings";
-            TbCurrentItem.Text    = "Application preferences";
+            TbCurrentSection.Text = "Monitors";
+            TbCurrentItem.Text    = "Configure display outputs";
 
             if (_settingsView == null)
             {
