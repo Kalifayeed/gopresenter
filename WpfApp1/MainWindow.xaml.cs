@@ -259,6 +259,21 @@ namespace GoPresenter
 
                 if (isConnected)
                 {
+                    // Reposition _output to the secondary screen
+                    var configuredMonitorName = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName");
+                    var selectedScreen = screens.FirstOrDefault(s => s.DeviceName == configuredMonitorName);
+
+                    if (selectedScreen == null)
+                    {
+                        selectedScreen = screens.FirstOrDefault(s => !s.Primary) ?? screens.Last();
+                    }
+
+                    _output.Left = selectedScreen.WpfBounds.Left;
+                    _output.Top = selectedScreen.WpfBounds.Top;
+                    _output.Width = selectedScreen.WpfBounds.Width;
+                    _output.Height = selectedScreen.WpfBounds.Height;
+                    _output.Show();
+
                     if (_isBlackout)
                     {
                         OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
@@ -272,6 +287,7 @@ namespace GoPresenter
                 }
                 else
                 {
+                    _output.Hide();
                     OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
                     OutputStatusText.Text = "Disconnected";
                 }

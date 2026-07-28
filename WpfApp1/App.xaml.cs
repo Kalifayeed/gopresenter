@@ -19,28 +19,10 @@ namespace GoPresenter
             // Initialize databases on startup
             DatabaseService.Initialize();
 
-            // Launch the borderless output window on the selected screen,
-            // otherwise fallback to secondary screen (if available), or primary.
             _outputWindow = new OutputWindow();
+            
             var screens = Screen.AllScreens.ToList();
             
-            // Try to get configured output monitor name
-            var configuredMonitorName = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName");
-            var selectedScreen = screens.FirstOrDefault(s => s.DeviceName == configuredMonitorName);
-
-            // Fallback logic
-            if (selectedScreen == null)
-            {
-                selectedScreen = screens.Count > 1 ? screens[1] : screens[0];
-            }
-
-            _outputWindow.Left   = selectedScreen.WpfBounds.Left;
-            _outputWindow.Top    = selectedScreen.WpfBounds.Top;
-            _outputWindow.Width  = selectedScreen.WpfBounds.Width;
-            _outputWindow.Height = selectedScreen.WpfBounds.Height;
-            
-            _outputWindow.Show();
-
             // Launch the operator (control) window
             _mainWindow = new MainWindow(_outputWindow);
             
