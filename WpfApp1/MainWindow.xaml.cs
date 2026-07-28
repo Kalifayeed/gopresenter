@@ -17,10 +17,11 @@ namespace GoPresenter
         private bool _isBlackout = false;
 
         // Cached view instances (created on first navigate)
-        private SongsView? _songsView;
-        private AnnouncementsView? _announcementsView;
-        private MediaView? _mediaView;
-        private ThemesView? _themesView;
+        private SongsView?          _songsView;
+        private ScriptureView?      _scriptureView;
+        private AnnouncementsView?  _announcementsView;
+        private MediaView?          _mediaView;
+        private ThemesView?         _themesView;
 
         public MainWindow(OutputWindow output)
         {
@@ -54,7 +55,7 @@ namespace GoPresenter
             => NavigateToSongs();
 
         private void BtnScripture_Click(object sender, RoutedEventArgs e)
-            => NavigatePlaceholder("Scripture");
+            => NavigateToScripture();
 
         private void BtnAnnouncements_Click(object sender, RoutedEventArgs e)
             => NavigateToAnnouncements();
@@ -89,6 +90,20 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _songsView;
+        }
+
+        private void NavigateToScripture()
+        {
+            TbCurrentSection.Text = "Scripture";
+            TbCurrentItem.Text    = "Browse or search the KJV Bible";
+
+            if (_scriptureView == null)
+            {
+                _scriptureView = new ScriptureView();
+                _scriptureView.SendToOutputRequested += OnSendToOutput;
+            }
+
+            MainContentArea.Content = _scriptureView;
         }
 
         private void NavigateToAnnouncements()

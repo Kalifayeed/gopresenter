@@ -1,0 +1,528 @@
+<UserControl x:Class="GoPresenter.Views.ScriptureView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="#1A1A2E">
+
+    <UserControl.Resources>
+
+        <Style x:Key="IconBtn" TargetType="Button">
+            <Setter Property="FontFamily"      Value="Segoe UI"/>
+            <Setter Property="FontSize"        Value="13"/>
+            <Setter Property="Padding"         Value="14,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkCombo" TargetType="ComboBox">
+            <Setter Property="Background"      Value="#16213E"/>
+            <Setter Property="Foreground"      Value="#E2E8F0"/>
+            <Setter Property="BorderBrush"     Value="#2D3748"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding"         Value="10,6"/>
+            <Setter Property="FontFamily"      Value="Segoe UI"/>
+            <Setter Property="FontSize"        Value="13"/>
+        </Style>
+
+        <Style x:Key="DarkSpinner" TargetType="TextBox">
+            <Setter Property="Background"      Value="#16213E"/>
+            <Setter Property="Foreground"      Value="#E2E8F0"/>
+            <Setter Property="CaretBrush"      Value="#E2E8F0"/>
+            <Setter Property="BorderBrush"     Value="#2D3748"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding"         Value="10,6"/>
+            <Setter Property="FontFamily"      Value="Segoe UI"/>
+            <Setter Property="FontSize"        Value="13"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="#3182CE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ResultItem" TargetType="ListBoxItem">
+            <Setter Property="Background"   Value="Transparent"/>
+            <Setter Property="Padding"      Value="14,10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"       Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="#1E293B" BorderThickness="0,0,0,1"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#16213E"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0F3460"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <!-- Left panel: pickers + search -->
+            <ColumnDefinition Width="300" MinWidth="220"/>
+            <ColumnDefinition Width="4"/>
+            <!-- Right panel: passage preview -->
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ══════════════  LEFT: Browse + Search  ══════════════ -->
+        <Grid Grid.Column="0" Background="#131929">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>   <!-- header -->
+                <RowDefinition Height="Auto"/>   <!-- tab strip -->
+                <RowDefinition Height="Auto"/>   <!-- tab content (pickers OR search) -->
+                <RowDefinition Height="*"/>      <!-- results list -->
+                <RowDefinition Height="Auto"/>   <!-- status -->
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="#16213E" Padding="16,12"
+                    BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                <StackPanel>
+                    <TextBlock Text="📖  Scripture" FontFamily="Segoe UI Semibold"
+                               FontSize="15" Foreground="#E2E8F0"/>
+                    <TextBlock Text="KJV — King James Version" FontFamily="Segoe UI"
+                               FontSize="11" Foreground="#4A5568" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Tab strip -->
+            <Border Grid.Row="1" Background="#0D1117" Padding="8,6"
+                    BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                <StackPanel Orientation="Horizontal">
+                    <!-- Browse tab button -->
+                    <Button x:Name="BtnTabBrowse"
+                            Content="📖  Browse"
+                            FontFamily="Segoe UI Semibold" FontSize="12"
+                            Padding="14,6" BorderThickness="0" Cursor="Hand"
+                            Background="#3182CE" Foreground="White"
+                            Click="BtnTabBrowse_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                        CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <!-- Search tab button -->
+                    <Button x:Name="BtnTabSearch"
+                            Content="🔍  Search"
+                            FontFamily="Segoe UI Semibold" FontSize="12"
+                            Padding="14,6" BorderThickness="0" Cursor="Hand"
+                            Background="Transparent" Foreground="#718096"
+                            Margin="4,0,0,0"
+                            Click="BtnTabSearch_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                        CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- ── BROWSE panel (Book / Chapter / Verse) ── -->
+            <Border x:Name="PanelBrowse" Grid.Row="2" Background="#131929" Padding="12,12"
+                    BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                <StackPanel>
+                    <!-- Book -->
+                    <TextBlock Text="BOOK" FontFamily="Segoe UI Semibold" FontSize="10"
+                               Foreground="#4A5568" Margin="0,0,0,5" FontWeight="Bold"/>
+                    <ComboBox x:Name="CbBook" Style="{StaticResource DarkCombo}"
+                              Margin="0,0,0,10"
+                              SelectionChanged="CbBook_SelectionChanged">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="Foreground" Value="#1A1A2E"/>
+                                <Setter Property="Padding"    Value="10,6"/>
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+
+                    <!-- Chapter -->
+                    <TextBlock Text="CHAPTER" FontFamily="Segoe UI Semibold" FontSize="10"
+                               Foreground="#4A5568" Margin="0,0,0,5" FontWeight="Bold"/>
+                    <ComboBox x:Name="CbChapter" Style="{StaticResource DarkCombo}"
+                              Margin="0,0,0,10"
+                              SelectionChanged="CbChapter_SelectionChanged">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="Foreground" Value="#1A1A2E"/>
+                                <Setter Property="Padding"    Value="10,6"/>
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+
+                    <!-- Verse range -->
+                    <TextBlock Text="VERSE RANGE" FontFamily="Segoe UI Semibold" FontSize="10"
+                               Foreground="#4A5568" Margin="0,0,0,5" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBox x:Name="TbVerseFrom" Style="{StaticResource DarkSpinner}"
+                                 Width="70" Text="1" ToolTip="From verse"/>
+                        <TextBlock Text="–" Foreground="#4A5568" FontSize="16"
+                                   VerticalAlignment="Center" Margin="8,0"/>
+                        <TextBox x:Name="TbVerseTo" Style="{StaticResource DarkSpinner}"
+                                 Width="70" Text="1" ToolTip="To verse"/>
+                    </StackPanel>
+
+                    <Button x:Name="BtnLoadPassage" Content="Load Passage"
+                            Style="{StaticResource IconBtn}"
+                            Background="#3182CE" Foreground="White"
+                            HorizontalAlignment="Stretch"
+                            Click="BtnLoadPassage_Click"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ── SEARCH panel (keyword / random text) ── -->
+            <Border x:Name="PanelSearch" Grid.Row="2" Background="#131929" Padding="12,14"
+                    BorderBrush="#1E293B" BorderThickness="0,0,0,1"
+                    Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="SEARCH ALL VERSES" FontFamily="Segoe UI Semibold"
+                               FontSize="10" Foreground="#4A5568" FontWeight="Bold"
+                               Margin="0,0,0,8"/>
+
+                    <!-- Search box + button row -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- TextBox with watermark placeholder -->
+                        <Grid Grid.Column="0">
+                            <TextBox x:Name="TbSearch"
+                                     Style="{StaticResource DarkSpinner}"
+                                     KeyDown="TbSearch_KeyDown"
+                                     TextChanged="TbSearch_TextChanged"/>
+                            <!-- Placeholder overlay -->
+                            <TextBlock x:Name="TbSearchPlaceholder"
+                                       Text="e.g. faith, hope, love…"
+                                       FontFamily="Segoe UI" FontSize="13"
+                                       Foreground="#4A5568"
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=TbSearch}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+
+                        <!-- Search button -->
+                        <Button Grid.Column="1"
+                                x:Name="BtnSearch"
+                                Content="Search"
+                                Style="{StaticResource IconBtn}"
+                                Background="#3182CE" Foreground="White"
+                                Padding="12,7" Margin="6,0,0,0"
+                                Click="BtnSearch_Click"/>
+                    </Grid>
+
+                    <!-- Hint text -->
+                    <TextBlock x:Name="TbSearchHint"
+                               Text="Type any word or phrase and press Search or Enter"
+                               FontFamily="Segoe UI" FontSize="11"
+                               Foreground="#4A5568" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Results list (shared by both tabs) -->
+            <Grid Grid.Row="3">
+                <!-- Populated results -->
+                <ListBox x:Name="ResultsList"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemContainerStyle="{StaticResource ResultItem}"
+                         SelectionChanged="ResultsList_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="{Binding Reference}"
+                                           FontFamily="Segoe UI Semibold" FontSize="12"
+                                           Foreground="#4A90D9"/>
+                                <TextBlock Grid.Row="1" Text="{Binding Text}"
+                                           FontFamily="Segoe UI" FontSize="13"
+                                           Foreground="#CBD5E0" TextWrapping="Wrap"
+                                           MaxHeight="52" Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- No-results empty state (search tab only) -->
+                <StackPanel x:Name="PanelNoResults"
+                            VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="Collapsed">
+                    <TextBlock Text="🔍" FontSize="36" HorizontalAlignment="Center"
+                               Margin="0,0,0,10"/>
+                    <TextBlock x:Name="TbNoResultsMsg"
+                               Text="No verses found"
+                               FontFamily="Segoe UI Semibold" FontSize="14"
+                               Foreground="#4A5568" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Try different keywords"
+                               FontFamily="Segoe UI" FontSize="12"
+                               Foreground="#2D3748" HorizontalAlignment="Center"
+                               Margin="0,4,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Status -->
+            <Border Grid.Row="4" Background="#16213E"
+                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+                    Padding="12,6">
+                <TextBlock x:Name="TbStatus" FontFamily="Segoe UI" FontSize="12"
+                           Foreground="#4A5568" Text="Ready"/>
+            </Border>
+        </Grid>
+
+        <!-- Splitter -->
+        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
+                      Background="#0D1117" Cursor="SizeWE"/>
+
+        <!-- ══════════════  RIGHT: Passage preview  ══════════════ -->
+        <Grid Grid.Column="2" Background="#1A1A2E">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>  <!-- passage header -->
+                <RowDefinition Height="*"/>     <!-- verse slides   -->
+                <RowDefinition Height="Auto"/>  <!-- action bar     -->
+            </Grid.RowDefinitions>
+
+            <!-- Passage header / empty state -->
+            <Border Grid.Row="0" Background="#131929"
+                    BorderBrush="#1E293B" BorderThickness="0,0,0,1"
+                    Padding="24,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Reference title -->
+                    <StackPanel Grid.Column="0">
+                        <TextBlock x:Name="TbPassageRef"
+                                   Text="Select a passage or search a keyword"
+                                   FontFamily="Segoe UI Semibold" FontSize="20"
+                                   Foreground="#E2E8F0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TbPassageTranslation"
+                                   Text="KJV — King James Version"
+                                   FontFamily="Segoe UI" FontSize="13"
+                                   Foreground="#4A5568" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <!-- Verse count badge -->
+                    <Border Grid.Column="1" x:Name="VerseCountBadge"
+                            Background="#0F3460" CornerRadius="12"
+                            Padding="12,4" VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                        <TextBlock x:Name="TbVerseCount"
+                                   FontFamily="Segoe UI Semibold" FontSize="12"
+                                   Foreground="#4A90D9" Text="0 verses"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Empty placeholder -->
+            <StackPanel x:Name="PanelEmpty" Grid.Row="1"
+                        VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="📖" FontSize="56" HorizontalAlignment="Center"
+                           Margin="0,0,0,16"/>
+                <TextBlock Text="Choose a book, chapter &amp; verse range"
+                           FontFamily="Segoe UI" FontSize="16"
+                           Foreground="#2D3748" HorizontalAlignment="Center"/>
+                <TextBlock Text="or type a keyword to search all verses"
+                           FontFamily="Segoe UI" FontSize="13"
+                           Foreground="#1E293B" HorizontalAlignment="Center"
+                           Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <!-- Slide cards -->
+            <ScrollViewer x:Name="SlidesScroller" Grid.Row="1"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="24,16">
+                <ItemsControl x:Name="SlidesList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <!-- Each verse = one slide card -->
+                            <Border Margin="0,0,0,12" Background="#131929"
+                                    BorderBrush="#1E293B" BorderThickness="1"
+                                    CornerRadius="8" Padding="20,14"
+                                    Cursor="Hand">
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick"
+                                                  Command="{Binding DataContext.SelectSlideCommand,
+                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  CommandParameter="{Binding}"/>
+                                </Border.InputBindings>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Verse number pill -->
+                                    <Border Grid.Column="0" Background="#0F3460"
+                                            CornerRadius="4" Padding="9,3"
+                                            Margin="0,0,14,0" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Verse}"
+                                                   FontFamily="Segoe UI Semibold"
+                                                   FontSize="12" Foreground="#4A90D9"/>
+                                    </Border>
+
+                                    <!-- Verse text -->
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Text}"
+                                               FontFamily="Segoe UI" FontSize="15"
+                                               Foreground="#E2E8F0"
+                                               TextWrapping="Wrap"
+                                               LineHeight="24"/>
+
+                                    <!-- Send this verse button -->
+                                    <Button Grid.Column="2"
+                                            Content="▶"
+                                            Margin="12,0,0,0"
+                                            Padding="8,4"
+                                            FontSize="12"
+                                            Background="#276749"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            VerticalAlignment="Center"
+                                            Tag="{Binding}"
+                                            Click="BtnSendVerse_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}"
+                                                        CornerRadius="4"
+                                                        Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#276749"/>
+                                                        <Setter Property="Opacity"    Value="0.8"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Action bar -->
+            <Border Grid.Row="2" Background="#131929"
+                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+                    Padding="20,12">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BtnSendPassage"
+                            Content="▶  Send Full Passage"
+                            Style="{StaticResource IconBtn}"
+                            Background="#276749" Foreground="White"
+                            IsEnabled="False"
+                            Click="BtnSendPassage_Click"/>
+                    <Button x:Name="BtnSendSlideshow"
+                            Content="🎞  Verse-by-Verse Slideshow"
+                            Style="{StaticResource IconBtn}"
+                            Background="#2C5282" Foreground="White"
+                            IsEnabled="False"
+                            Margin="10,0,0,0"
+                            Click="BtnSendSlideshow_Click"/>
+                    <TextBlock x:Name="TbSlideshowPos"
+                               FontFamily="Segoe UI" FontSize="13"
+                               Foreground="#4A5568"
+                               VerticalAlignment="Center"
+                               Margin="16,0,0,0"
+                               Visibility="Collapsed"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
