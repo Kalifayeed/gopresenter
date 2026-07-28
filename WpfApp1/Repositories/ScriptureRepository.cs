@@ -38,7 +38,36 @@ namespace GoPresenter.Repositories
 
         // ── Seeding ───────────────────────────────────────────────────────────
 
-        public static readonly IReadOnlyList<string> Translations = new[] { "KJV", "BBE" };
+        public static readonly IReadOnlyList<string> Translations = new[] 
+        { 
+            "KJV", "BBE", "SVD", "SCH", "GRE", "ESP", "RVR", "FIN", 
+            "FPR", "APE", "KOR", "PAA", "PAC", "PNV", "RCO", "RUS", 
+            "VIE", "ZCU", "ZNC" 
+        };
+
+        public static string GetTranslationName(string code) => code switch
+        {
+            "KJV" => "KJV — King James Version",
+            "BBE" => "BBE — Bible in Basic English",
+            "SVD" => "SVD — Arabic Smith & Van Dyck",
+            "SCH" => "SCH — German Schlachter",
+            "GRE" => "GRE — Greek New Testament",
+            "ESP" => "ESP — Esperanto",
+            "RVR" => "RVR — Spanish Reina-Valera",
+            "FIN" => "FIN — Finnish",
+            "FPR" => "FPR — Finnish Pyhä Raamattu",
+            "APE" => "APE — French Ostervald",
+            "KOR" => "KOR — Korean",
+            "PAA" => "PAA — Portuguese Almeida Recebida",
+            "PAC" => "PAC — Portuguese Almeida Corrigida Fiel",
+            "PNV" => "PNV — Portuguese Nova Versão Internacional",
+            "RCO" => "RCO — Romanian Cornilescu",
+            "RUS" => "RUS — Russian Synodal",
+            "VIE" => "VIE — Vietnamese",
+            "ZCU" => "ZCU — Chinese Union Version",
+            "ZNC" => "ZNC — Chinese New Chinese Version",
+            _ => code
+        };
 
         /// <summary>
         /// Returns true if the specific translation has been seeded.
@@ -61,7 +90,24 @@ namespace GoPresenter.Repositories
             var bibles = new Dictionary<string, string> 
             {
                 { "KJV", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json" },
-                { "BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json" }
+                { "BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json" },
+                { "SVD", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ar_svd.json" },
+                { "SCH", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/de_schlachter.json" },
+                { "GRE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/el_greek.json" },
+                { "ESP", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/eo_esperanto.json" },
+                { "RVR", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/es_rvr.json" },
+                { "FIN", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/fi_finnish.json" },
+                { "FPR", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/fi_pr.json" },
+                { "APE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/fr_apee.json" },
+                { "KOR", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ko_ko.json" },
+                { "PAA", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_aa.json" },
+                { "PAC", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json" },
+                { "PNV", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_nvi.json" },
+                { "RCO", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ro_cornilescu.json" },
+                { "RUS", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ru_synodal.json" },
+                { "VIE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/vi_vietnamese.json" },
+                { "ZCU", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/zh_cuv.json" },
+                { "ZNC", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/zh_ncv.json" }
             };
 
             if (!bibles.TryGetValue(version, out string? url))

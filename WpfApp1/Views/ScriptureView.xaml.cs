@@ -251,9 +251,12 @@ namespace GoPresenter.Views
 
         private async void CbTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_loading || _currentVerses.Count == 0) return;
+            if (_loading) return;
             
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+            TbPassageTranslation.Text = ScriptureRepository.GetTranslationName(translation);
+
+            if (_currentVerses.Count == 0) return;
 
             if (!ScriptureRepository.IsVersionSeeded(translation))
             {
@@ -420,6 +423,9 @@ namespace GoPresenter.Views
             TbPassageRef.Text         = reference;
             TbVerseCount.Text         = verses.Count == 1 ? "1 verse" : $"{verses.Count} verses";
             VerseCountBadge.Visibility = Visibility.Visible;
+
+            string translationCode = verses.FirstOrDefault()?.Translation ?? CbTranslation.SelectedItem?.ToString() ?? "KJV";
+            TbPassageTranslation.Text = ScriptureRepository.GetTranslationName(translationCode);
 
             SlidesListPrimary.ItemsSource = verses;
             SlidesListSecondary.ItemsSource = verses;

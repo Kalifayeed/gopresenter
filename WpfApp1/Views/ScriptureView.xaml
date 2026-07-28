@@ -195,8 +195,8 @@
                               SelectionChanged="CbTranslation_SelectionChanged">
                         <ComboBox.ItemContainerStyle>
                             <Style TargetType="ComboBoxItem">
-                                <Setter Property="Foreground" Value="Black"/>
-                                <Setter Property="Background" Value="White"/>
+                                <Setter Property="Foreground" Value="#E2E8F0"/>
+                                <Setter Property="Background" Value="#131929"/>
                                 <Setter Property="Padding"    Value="10,6"/>
                             </Style>
                         </ComboBox.ItemContainerStyle>
