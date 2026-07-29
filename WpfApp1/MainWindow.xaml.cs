@@ -204,10 +204,54 @@ namespace GoPresenter
             MainContentArea.Content = null;
         }
 
-        // ── Output event from child views ──────────────────────────────────────
+        private void RestorePrimaryPreviewBackground()
+        {
+            try
+            {
+                var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
+                if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    PrimaryPreviewBorder.Background = brush;
+                }
+                else
+                {
+                    var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+                    PrimaryPreviewBorder.Background = blackBrush;
+                }
+            }
+            catch { }
+        }
+
+        private void RestoreDefaultBackground()
+        {
+            try
+            {
+                var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
+                if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                    _output.SetBackground(bmp);
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    PrimaryPreviewBorder.Background = brush;
+                    SecondaryPreviewBorder.Background = brush;
+                }
+                else
+                {
+                    _output.SetBackground(null);
+                    var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
+                    PrimaryPreviewBorder.Background = blackBrush;
+                    SecondaryPreviewBorder.Background = blackBrush;
+                }
+            }
+            catch { }
+        }
 
         private void OnSendToOutput(string text, string colorHex = "#FFFFFF")
         {
+            RestoreDefaultBackground();
+
             _output.ShowText(text, colorHex);
             string display = text.Length > 120 ? text[..120] + "\u2026" : text;
             // Secondary preview = what is now live on screen
@@ -235,6 +279,7 @@ namespace GoPresenter
         /// </summary>
         private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF")
         {
+            RestorePrimaryPreviewBackground();
             _primaryFullContent = nextLyrics;
             _primaryColorHex = colorHex;
             if (nextLyrics == null)
@@ -277,18 +322,7 @@ namespace GoPresenter
                 }
                 else
                 {
-                    var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
-                    if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
-                    {
-                        var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
-                        var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                        PrimaryPreviewBorder.Background = brush;
-                    }
-                    else
-                    {
-                        var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
-                        PrimaryPreviewBorder.Background = blackBrush;
-                    }
+                    RestorePrimaryPreviewBackground();
                 }
             }
             catch { }
@@ -308,22 +342,7 @@ namespace GoPresenter
                 }
                 else
                 {
-                    var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
-                    if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
-                    {
-                        var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
-                        _output.SetBackground(bmp);
-                        var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                        PrimaryPreviewBorder.Background = brush;
-                        SecondaryPreviewBorder.Background = brush;
-                    }
-                    else
-                    {
-                        _output.SetBackground(null);
-                        var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
-                        PrimaryPreviewBorder.Background = blackBrush;
-                        SecondaryPreviewBorder.Background = blackBrush;
-                    }
+                    RestoreDefaultBackground();
                 }
             }
             catch { }

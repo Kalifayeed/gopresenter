@@ -36,6 +36,7 @@ namespace GoPresenter.Views
         // ── State ─────────────────────────────────────────────────────────────
 
         private Song? _selected;
+        private bool  _isSyncing = false;
 
         /// <summary>The live song queue, bound to <see cref="QueueList"/>.</summary>
         public ObservableCollection<QueueItem> Queue { get; } = new();
@@ -106,6 +107,15 @@ namespace GoPresenter.Views
 
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!_isSyncing)
+            {
+                _isSyncing = true;
+                SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                if (SlidesListSecondary.SelectedItem != null)
+                    SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                _isSyncing = false;
+            }
+
             if (SlidesListPrimary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
@@ -114,6 +124,15 @@ namespace GoPresenter.Views
 
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!_isSyncing)
+            {
+                _isSyncing = true;
+                SlidesListPrimary.SelectedIndex = SlidesListSecondary.SelectedIndex;
+                if (SlidesListPrimary.SelectedItem != null)
+                    SlidesListPrimary.ScrollIntoView(SlidesListPrimary.SelectedItem);
+                _isSyncing = false;
+            }
+
             if (SlidesListSecondary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
@@ -198,12 +217,6 @@ namespace GoPresenter.Views
             }
         }
 
-        /// <summary>Direct send (bypasses queue) — sends selected song immediately.</summary>
-        private void BtnSendToOutput_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selected != null)
-                SendToOutputRequested?.Invoke(_selected.Lyrics);
-        }
 
         // ── Queue management ──────────────────────────────────────────────────
 
@@ -359,6 +372,21 @@ namespace GoPresenter.Views
         private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             RefreshList(TbSearch.Text);
+        }
+
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
+            {
+                if (_selected != null)
+                {
+                    if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
+                    {
+                        SlidesListPrimary.SelectedIndex = 0;
+                        e.Handled = true; // Prevent MainWindow from making it live immediately
+                    }
+                }
+            }
         }
     }
 }

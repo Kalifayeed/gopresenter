@@ -24,6 +24,7 @@ namespace GoPresenter.Views
 
         private List<ScriptureVerse>  _currentVerses  = new();
         private bool                  _loading        = false; // prevents re-entrant events
+        private bool                  _isSyncing      = false;
 
         // ── Construction ──────────────────────────────────────────────────────
 
@@ -460,6 +461,15 @@ namespace GoPresenter.Views
 
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!_isSyncing)
+            {
+                _isSyncing = true;
+                SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                if (SlidesListSecondary.SelectedItem != null)
+                    SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                _isSyncing = false;
+            }
+
             if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
                 PreviewNextOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
@@ -468,6 +478,15 @@ namespace GoPresenter.Views
 
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!_isSyncing)
+            {
+                _isSyncing = true;
+                SlidesListPrimary.SelectedIndex = SlidesListSecondary.SelectedIndex;
+                if (SlidesListPrimary.SelectedItem != null)
+                    SlidesListPrimary.ScrollIntoView(SlidesListPrimary.SelectedItem);
+                _isSyncing = false;
+            }
+
             if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
             {
                 SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());

@@ -4,7 +4,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             Background="#1A1A2E">
+             Background="#1A1A2E"
+             PreviewKeyDown="UserControl_PreviewKeyDown">
 
     <UserControl.Resources>
 
@@ -631,13 +632,6 @@
                                 Foreground="White"
                                 Margin="10,0,0,0"
                                 Click="BtnAddToQueue_Click"/>
-                        <Button x:Name="BtnSendToOutput"
-                                Content="▶  Send to Screen"
-                                Style="{StaticResource IconBtn}"
-                                Background="#276749"
-                                Foreground="White"
-                                Margin="10,0,0,0"
-                                Click="BtnSendToOutput_Click"/>
                     </StackPanel>
                 </Border>
             </Grid>
