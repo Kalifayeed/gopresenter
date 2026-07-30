@@ -27,6 +27,7 @@ namespace GoPresenter
         private AnnouncementsView?  _announcementsView;
         private MediaView?          _mediaView;
         private ThemesView?         _themesView;
+        private PresentationsView?  _presentationsView;
 
         public MainWindow(OutputWindow output)
         {
@@ -72,6 +73,9 @@ namespace GoPresenter
 
         private void BtnMedia_Click(object sender, RoutedEventArgs e)
             => NavigateToMedia();
+
+        private void BtnPresentations_Click(object sender, RoutedEventArgs e)
+            => NavigateToPresentations();
 
         private void BtnThemes_Click(object sender, RoutedEventArgs e)
             => NavigateToThemes();
@@ -159,6 +163,21 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _themesView;
+        }
+
+        private void NavigateToPresentations()
+        {
+            TbCurrentSection.Text = "PPT";
+            TbCurrentItem.Text    = "Upload and project PPT files";
+
+            if (_presentationsView == null)
+            {
+                _presentationsView = new PresentationsView();
+                _presentationsView.SendToOutputRequested += OnPresentationOutput;
+                _presentationsView.PreviewOutputRequested += OnPresentationPreview;
+            }
+
+            MainContentArea.Content = _presentationsView;
         }
 
         private void LoadMonitorsIntoPopup()
@@ -309,7 +328,7 @@ namespace GoPresenter
         {
             _primaryFullContent = "ANN:" + ann.Id;
             _primaryAnnouncement = ann;
-            TbPrimaryPreviewContent.Text = $"Announcement: {ann.Title}";
+            TbPrimaryPreviewContent.Text = "";
             TbPrimaryPreviewContent.Foreground = Brushes.White;
 
             try
@@ -349,9 +368,8 @@ namespace GoPresenter
 
             _output.ShowText(ann.Body ?? string.Empty);
             
-            string display = $"Announcement: {ann.Title}";
-            TbPrimaryPreviewContent.Text = display;
-            TbSecondaryPreviewContent.Text = display;
+            TbPrimaryPreviewContent.Text = "";
+            TbSecondaryPreviewContent.Text = "";
             TbPrimaryPreviewContent.Foreground = Brushes.White;
             TbSecondaryPreviewContent.Foreground = Brushes.White;
         }
@@ -359,7 +377,7 @@ namespace GoPresenter
         private void OnMediaPreview(string filePath)
         {
             _primaryFullContent = "MEDIA:" + filePath;
-            TbPrimaryPreviewContent.Text = $"Ready to play: {System.IO.Path.GetFileName(filePath)}";
+            TbPrimaryPreviewContent.Text = "";
             
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
@@ -398,9 +416,8 @@ namespace GoPresenter
                     System.Diagnostics.Debug.WriteLine($"Error showing image: {ex.Message}");
                 }
                 
-                string display = $"Showing image: {System.IO.Path.GetFileName(filePath)}";
-                TbPrimaryPreviewContent.Text = display;
-                TbSecondaryPreviewContent.Text = display;
+                TbPrimaryPreviewContent.Text = "";
+                TbSecondaryPreviewContent.Text = "";
             }
             else if (ext is ".ppt" or ".pptx")
             {
@@ -417,9 +434,8 @@ namespace GoPresenter
                 {
                     System.Diagnostics.Debug.WriteLine($"Failed to launch presentation: {ex.Message}");
                 }
-                string display = $"Playing presentation: {System.IO.Path.GetFileName(filePath)}";
-                TbPrimaryPreviewContent.Text = display;
-                TbSecondaryPreviewContent.Text = display;
+                TbPrimaryPreviewContent.Text = "";
+                TbSecondaryPreviewContent.Text = "";
             }
             else
             {
@@ -427,10 +443,43 @@ namespace GoPresenter
                 _output.PlayVideo(filePath);
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                 SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
-                string display = $"Playing media: {System.IO.Path.GetFileName(filePath)}";
-                TbPrimaryPreviewContent.Text = display;
-                TbSecondaryPreviewContent.Text = display;
+                TbPrimaryPreviewContent.Text = "";
+                TbSecondaryPreviewContent.Text = "";
             }
+        }
+
+        private void OnPresentationPreview(string slidePath)
+        {
+            _primaryFullContent = "PPT:" + slidePath;
+            TbPrimaryPreviewContent.Text = "";
+            
+            try
+            {
+                var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute))) { Stretch = Stretch.UniformToFill };
+                PrimaryPreviewBorder.Background = brush;
+            }
+            catch { }
+        }
+
+        private void OnPresentationOutput(string slidePath)
+        {
+            try
+            {
+                var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute));
+                _output.SetBackground(bmp);
+                _output.ShowText(""); 
+
+                var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                PrimaryPreviewBorder.Background = brush;
+                SecondaryPreviewBorder.Background = brush;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error showing slide: {ex.Message}");
+            }
+            
+            TbPrimaryPreviewContent.Text = "";
+            TbSecondaryPreviewContent.Text = "";
         }
 
         private void OnThemeOutput(Theme theme)
@@ -494,6 +543,10 @@ namespace GoPresenter
                 {
                     OnAnnouncementOutput(_primaryAnnouncement);
                 }
+            }
+            else if (_primaryFullContent.StartsWith("PPT:"))
+            {
+                OnPresentationOutput(_primaryFullContent.Substring(4));
             }
             else
             {

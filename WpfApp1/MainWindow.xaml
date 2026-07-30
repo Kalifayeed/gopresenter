@@ -77,6 +77,7 @@
                     <Button x:Name="BtnAnnouncements" Content="📢  Announcements" Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click"/>
                     <Button x:Name="BtnMedia"    Content="🎬  Media"       Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click"/>
                     <Button x:Name="BtnThemes"   Content="🎨  Themes"      Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click"/>
+                    <Button x:Name="BtnPresentations" Content="📊  PPT" Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click"/>
                     <Button x:Name="BtnSettings" Content="🖥️  Monitors"    Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="16,0,0,0"/>
                 </StackPanel>
 

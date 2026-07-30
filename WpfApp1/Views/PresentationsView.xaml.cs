@@ -1,0 +1,310 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Collections.ObjectModel;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using GoPresenter.Models;
+using GoPresenter.Repositories;
+
+namespace GoPresenter.Views
+{
+    public class SlideItem
+    {
+        public string ImagePath { get; set; } = "";
+        public string SlideName { get; set; } = "";
+    }
+    /// <summary>
+    /// Two-pane Media view: list (left) + detail/preview (right).
+    /// Exposes <see cref="SendToOutputRequested"/> so MainWindow can push
+    /// a media file path to the output screen.
+    /// </summary>
+    public partial class PresentationsView : UserControl
+    {
+        // ── Events ────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Raised when the user clicks "Send to Screen".
+        /// The argument is the full file path of the selected media item.
+        /// </summary>
+        public event Action<string>? SendToOutputRequested;
+        public event Action<string>? PreviewOutputRequested;
+
+        // ── State ─────────────────────────────────────────────────────────────
+
+        private MediaItem? _selected;
+        private string? _previewedPath;
+
+        public ObservableCollection<SlideItem> Slides { get; set; } = new();
+
+        // ── Construction ──────────────────────────────────────────────────────
+
+        public PresentationsView()
+        {
+            InitializeComponent();
+            Loaded += (_, _) => RefreshList();
+            ListPrimarySlides.ItemsSource = Slides;
+            ListSecondarySlides.ItemsSource = Slides;
+        }
+
+        // ── List management ───────────────────────────────────────────────────
+
+        private void RefreshList(string? query = null)
+        {
+            var items = string.IsNullOrWhiteSpace(query)
+                ? MediaRepository.GetAll().Where(m => m.MediaType == "presentation").ToList()
+                : MediaRepository.Search(query).Where(m => m.MediaType == "presentation").ToList();
+
+            MediaList.ItemsSource = items;
+            TbMediaCount.Text     = items.Count == 1 ? "1 item" : $"{items.Count} items";
+
+            // Re-select previously selected item if it still exists
+            if (_selected != null)
+            {
+                var match = items.FirstOrDefault(m => m.Id == _selected.Id);
+                MediaList.SelectedItem = match;
+            }
+        }
+
+        private async void ShowDetail(MediaItem? item)
+        {
+            _selected = item;
+
+            BtnDelete.IsEnabled = item != null;
+
+            if (item == null)
+            {
+                PanelEmpty.Visibility  = Visibility.Visible;
+                PanelDetail.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            // Header
+            TbDetailTypeIcon.Text = item.TypeIcon;
+            TbDetailLabel.Text    = item.Label;
+            TbDetailFileName.Text = item.FileName;
+            TbDetailType.Text     = item.MediaType.ToUpper();
+
+            BorderDetailType.Background = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(0x7B, 0x2C, 0xBF));
+            TbDetailType.Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Colors.White);
+
+            PanelEmpty.Visibility  = Visibility.Collapsed;
+            PanelDetail.Visibility = Visibility.Visible;
+
+            await LoadSlidesAsync(item.FilePath);
+        }
+
+        private async Task LoadSlidesAsync(string pptPath)
+        {
+            Slides.Clear();
+            LoadingOverlay.Visibility = Visibility.Visible;
+
+            try
+            {
+                var slides = await Task.Run(() => ExtractSlides(pptPath));
+                foreach (var s in slides) Slides.Add(s);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading presentation: " + ex.Message);
+            }
+            finally
+            {
+                LoadingOverlay.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private List<SlideItem> ExtractSlides(string path)
+        {
+            var result = new List<SlideItem>();
+            string tempDir = Path.Combine(Path.GetTempPath(), "GoPresenter_Slides");
+            Directory.CreateDirectory(tempDir);
+            
+            string cacheFolder = Path.Combine(tempDir, Path.GetFileNameWithoutExtension(path) + "_" + Math.Abs(path.GetHashCode()));
+            Directory.CreateDirectory(cacheFolder);
+            
+            Type? pptType = Type.GetTypeFromProgID("PowerPoint.Application");
+            if (pptType == null) throw new Exception("PowerPoint is not installed on this system.");
+            
+            dynamic? pptApp = null;
+            dynamic? presentation = null;
+            try
+            {
+                pptApp = Activator.CreateInstance(pptType);
+                if (pptApp == null) throw new Exception("Failed to start PowerPoint.");
+                
+                // msoFalse = 0 (WithWindow = false)
+                presentation = pptApp.Presentations.Open(path, 0, 0, 0);
+                int count = presentation.Slides.Count;
+                
+                for (int i = 1; i <= count; i++)
+                {
+                    string outPath = Path.Combine(cacheFolder, $"slide_{i}.jpg");
+                    if (!File.Exists(outPath))
+                    {
+                        presentation.Slides[i].Export(outPath, "JPG", 1280, 720);
+                    }
+                    result.Add(new SlideItem { ImagePath = outPath, SlideName = $"Slide {i}" });
+                }
+            }
+            finally
+            {
+                if (presentation != null) presentation.Close();
+                if (pptApp != null) pptApp.Quit();
+            }
+            
+            return result;
+        }
+
+        private void ListPrimarySlides_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ListPrimarySlides.SelectedItem is SlideItem slide)
+            {
+                PreviewOutputRequested?.Invoke(slide.ImagePath);
+            }
+        }
+
+        private void ListSecondarySlides_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ListSecondarySlides.SelectedItem is SlideItem slide)
+            {
+                SendToOutputRequested?.Invoke(slide.ImagePath);
+            }
+        }
+
+        // ── CRUD handlers ─────────────────────────────────────────────────────
+
+        private void BtnAdd_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new MediaEditDialog(Window.GetWindow(this));
+            if (dlg.ShowDialog() != true || dlg.Result is not { } newItem) return;
+
+            try
+            {
+                MediaRepository.Insert(newItem);   // sets newItem.Id
+
+                _selected = newItem;
+                RefreshList(TbSearch.Text);
+
+                MediaList.ScrollIntoView(MediaList.SelectedItem);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save media item.\n\n{ex.Message}",
+                    "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnDetailEdit_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null) return;
+            OpenEditDialog(_selected);
+        }
+
+        private void BtnDelete_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null) return;
+            ConfirmDelete(_selected);
+        }
+
+        private void BtnDetailDelete_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null) return;
+            ConfirmDelete(_selected);
+        }
+
+        private void ConfirmDelete(MediaItem item)
+        {
+            var confirm = MessageBox.Show(
+                $"Delete \"{item.Label}\"?\n\nThis removes the entry from the library only; the file itself is not deleted.",
+                "Confirm Delete",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes) return;
+
+            try
+            {
+                MediaRepository.Delete(item.Id);
+                _selected = null;
+                ShowDetail(null);
+                RefreshList(TbSearch.Text);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to delete media item.\n\n{ex.Message}",
+                    "Delete Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void OpenEditDialog(MediaItem item)
+        {
+            var dlg = new MediaEditDialog(Window.GetWindow(this), item);
+            if (dlg.ShowDialog() != true || dlg.Result is not { } updated) return;
+
+            try
+            {
+                MediaRepository.Update(updated);
+
+                _selected = updated;
+                RefreshList(TbSearch.Text);
+
+                // Refresh detail pane from DB to reflect saved state
+                ShowDetail(MediaRepository.GetById(updated.Id));
+                MediaList.ScrollIntoView(MediaList.SelectedItem);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to update media item.\n\n{ex.Message}",
+                    "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ── List events ───────────────────────────────────────────────────────
+
+        private void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ShowDetail(MediaList.SelectedItem as MediaItem);
+            
+            if (_selected != null)
+            {
+                PreviewOutputRequested?.Invoke(_selected.FilePath);
+                _previewedPath = _selected.FilePath;
+            }
+        }
+
+        private void MediaList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (_selected != null)
+                OpenEditDialog(_selected);
+        }
+
+        private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            RefreshList(TbSearch.Text);
+        }
+
+        private void MediaList_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && _selected != null)
+            {
+                if (_previewedPath != _selected.FilePath)
+                {
+                    // First enter: display to primary monitor
+                    PreviewOutputRequested?.Invoke(_selected.FilePath);
+                    _previewedPath = _selected.FilePath;
+                }
+                else
+                {
+                    // Second enter: display to secondary monitor
+                    SendToOutputRequested?.Invoke(_selected.FilePath);
+                }
+                e.Handled = true;
+            }
+        }
+    }
+}
