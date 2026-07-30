@@ -470,7 +470,6 @@ namespace GoPresenter
                 _output.ShowText(""); 
 
                 var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                PrimaryPreviewBorder.Background = brush;
                 SecondaryPreviewBorder.Background = brush;
             }
             catch (Exception ex)
@@ -478,7 +477,6 @@ namespace GoPresenter
                 System.Diagnostics.Debug.WriteLine($"Error showing slide: {ex.Message}");
             }
             
-            TbPrimaryPreviewContent.Text = "";
             TbSecondaryPreviewContent.Text = "";
             
             _presentationsView?.MakeLive(slidePath);
