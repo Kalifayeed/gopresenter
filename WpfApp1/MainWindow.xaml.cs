@@ -104,8 +104,8 @@ namespace GoPresenter
             if (_songsView == null)
             {
                 _songsView = new SongsView();
-                _songsView.SendToOutputRequested  += text => OnSendToOutput(text);
-                _songsView.PreviewNextRequested   += text => OnPreviewNext(text);
+                _songsView.SendToOutputRequested  += (text, color) => OnSendToOutput(text, color);
+                _songsView.PreviewNextRequested   += (text, color) => OnPreviewNext(text, color);
             }
 
             MainContentArea.Content = _songsView;

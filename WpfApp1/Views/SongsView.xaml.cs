@@ -20,15 +20,15 @@ namespace GoPresenter.Views
 
         /// <summary>
         /// Raised when a song should go live on the secondary (audience) monitor.
-        /// Argument: full lyrics text.
+        /// Argument: full lyrics text, font color.
         /// </summary>
-        public event Action<string>? SendToOutputRequested;
+        public event Action<string, string>? SendToOutputRequested;
 
         /// <summary>
         /// Raised to preview the *next* song on the primary (operator) monitor.
-        /// Argument: full lyrics text, or null when queue is exhausted.
+        /// Argument: full lyrics text, or null when queue is exhausted, font color.
         /// </summary>
-        public event Action<string?>? PreviewNextRequested;
+        public event Action<string?, string>? PreviewNextRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -111,7 +111,7 @@ namespace GoPresenter.Views
             if (SlidesListPrimary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
-                PreviewNextRequested?.Invoke(text);
+                PreviewNextRequested?.Invoke(text, GetSelectedColor());
         }
 
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -121,7 +121,33 @@ namespace GoPresenter.Views
                 if (SlidesListSecondary.SelectedItem is not { } slide) return;
                 var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text);
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor());
+            }
+        }
+
+        // ── Output Helpers ────────────────────────────────────────────────────
+
+        private string GetSelectedColor()
+        {
+            if (CbFontColor?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
+                return hex;
+            return "#FFFFFF";
+        }
+
+        private void CbFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SlidesListPrimary?.SelectedItem is { } primarySlide)
+            {
+                var text = primarySlide.GetType().GetProperty("Text")?.GetValue(primarySlide) as string;
+                if (text != null)
+                    PreviewNextRequested?.Invoke(text, GetSelectedColor());
+            }
+
+            if (SlidesListSecondary?.SelectedItem is { } secondarySlide)
+            {
+                var text = secondarySlide.GetType().GetProperty("Text")?.GetValue(secondarySlide) as string;
+                if (text != null)
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor());
             }
         }
 
@@ -361,7 +387,7 @@ namespace GoPresenter.Views
                         var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                         if (text != null)
                         {
-                            SendToOutputRequested?.Invoke(text);
+                            SendToOutputRequested?.Invoke(text, GetSelectedColor());
 
                             if (isNewSongLive)
                             {
