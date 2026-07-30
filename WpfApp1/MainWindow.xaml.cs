@@ -478,8 +478,6 @@ namespace GoPresenter
             }
             
             TbSecondaryPreviewContent.Text = "";
-            
-            _presentationsView?.MakeLive(slidePath);
         }
 
         private void OnThemeOutput(Theme theme)
@@ -546,7 +544,9 @@ namespace GoPresenter
             }
             else if (_primaryFullContent.StartsWith("PPT:"))
             {
-                OnPresentationOutput(_primaryFullContent.Substring(4));
+                string slidePath = _primaryFullContent.Substring(4);
+                OnPresentationOutput(slidePath);
+                _presentationsView?.MakeLive(slidePath);
             }
             else
             {
