@@ -42,8 +42,8 @@ namespace GoPresenter.Views
         private void RefreshList(string? query = null)
         {
             var items = string.IsNullOrWhiteSpace(query)
-                ? MediaRepository.GetAll()
-                : MediaRepository.Search(query);
+                ? MediaRepository.GetAll().Where(m => m.MediaType != "presentation").ToList()
+                : MediaRepository.Search(query).Where(m => m.MediaType != "presentation").ToList();
 
             MediaList.ItemsSource = items;
             TbMediaCount.Text     = items.Count == 1 ? "1 item" : $"{items.Count} items";
