@@ -255,6 +255,26 @@
                     </StackPanel>
                     
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <ComboBox x:Name="CbFontSize"
+                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Margin="0,0,16,0" Width="60"
+                                  SelectionChanged="CbFontSize_SelectionChanged">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem">
+                                    <Setter Property="Foreground" Value="#E2E8F0"/>
+                                    <Setter Property="Background" Value="#131929"/>
+                                    <Setter Property="Padding"    Value="10,6"/>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
+                            <ComboBoxItem Content="12" Tag="12.0" IsSelected="True"/>
+                            <ComboBoxItem Content="16" Tag="16.0"/>
+                            <ComboBoxItem Content="24" Tag="24.0"/>
+                            <ComboBoxItem Content="32" Tag="32.0"/>
+                            <ComboBoxItem Content="48" Tag="48.0"/>
+                            <ComboBoxItem Content="54" Tag="54.0"/>
+                            <ComboBoxItem Content="72" Tag="72.0"/>
+                        </ComboBox>
+
                         <!-- Font Color Switcher -->
                         <ComboBox x:Name="CbFontColor"
                                   Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"

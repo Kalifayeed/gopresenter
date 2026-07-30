@@ -15,10 +15,10 @@ namespace GoPresenter.Views
         // ── Events ────────────────────────────────────────────────────────────
 
         /// <summary>Raised to push text to the secondary (audience) monitor.</summary>
-        public event Action<string, string>? SendToOutputRequested;
+        public event Action<string, string, double>? SendToOutputRequested;
 
         /// <summary>Raised to push text to the primary (preview) monitor.</summary>
-        public event Action<string?, string>? PreviewNextOutputRequested;
+        public event Action<string?, string, double>? PreviewNextOutputRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -450,16 +450,33 @@ namespace GoPresenter.Views
             return "#FFFFFF";
         }
 
+        private double GetSelectedFontSize()
+        {
+            if (CbFontSize?.SelectedItem is ComboBoxItem item && item.Tag is string sizeStr && double.TryParse(sizeStr, out double size))
+                return size;
+            return 12.0;
+        }
+
         private void CbFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateDisplays();
+        }
+
+        private void CbFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateDisplays();
+        }
+
+        private void UpdateDisplays()
         {
             if (SlidesListPrimary?.SelectedItem is ScriptureVerse primaryVerse)
             {
-                PreviewNextOutputRequested?.Invoke(primaryVerse.FullText, GetSelectedColor());
+                PreviewNextOutputRequested?.Invoke(primaryVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
             }
 
             if (SlidesListSecondary?.SelectedItem is ScriptureVerse secondaryVerse)
             {
-                SendToOutputRequested?.Invoke(secondaryVerse.FullText, GetSelectedColor());
+                SendToOutputRequested?.Invoke(secondaryVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
             }
         }
 
@@ -467,7 +484,7 @@ namespace GoPresenter.Views
         {
             if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
-                PreviewNextOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
+                PreviewNextOutputRequested?.Invoke(verse.FullText, GetSelectedColor(), GetSelectedFontSize());
             }
         }
 
@@ -477,7 +494,7 @@ namespace GoPresenter.Views
             {
                 if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
                 {
-                    SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
+                    SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor(), GetSelectedFontSize());
                 }
             }
         }
@@ -508,7 +525,7 @@ namespace GoPresenter.Views
                         
                         if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
                         {
-                            SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
+                            SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor(), GetSelectedFontSize());
                         }
                     }
                     e.Handled = true;

@@ -46,7 +46,7 @@
                 <TextBlock x:Name="MainTextBlock"
                            Text=""
                            FontFamily="Segoe UI"
-                           FontSize="54"
+                           FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="White"
                            TextAlignment="Center"

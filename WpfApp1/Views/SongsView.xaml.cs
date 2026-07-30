@@ -20,15 +20,15 @@ namespace GoPresenter.Views
 
         /// <summary>
         /// Raised when a song should go live on the secondary (audience) monitor.
-        /// Argument: full lyrics text, font color.
+        /// Argument: full lyrics text, font color, font size.
         /// </summary>
-        public event Action<string, string>? SendToOutputRequested;
+        public event Action<string, string, double>? SendToOutputRequested;
 
         /// <summary>
         /// Raised to preview the *next* song on the primary (operator) monitor.
-        /// Argument: full lyrics text, or null when queue is exhausted, font color.
+        /// Argument: full lyrics text, or null when queue is exhausted, font color, font size.
         /// </summary>
-        public event Action<string?, string>? PreviewNextRequested;
+        public event Action<string?, string, double>? PreviewNextRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -111,7 +111,7 @@ namespace GoPresenter.Views
             if (SlidesListPrimary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
-                PreviewNextRequested?.Invoke(text, GetSelectedColor());
+                PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
         }
 
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -121,7 +121,7 @@ namespace GoPresenter.Views
                 if (SlidesListSecondary.SelectedItem is not { } slide) return;
                 var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text, GetSelectedColor());
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
             }
         }
 
@@ -134,20 +134,37 @@ namespace GoPresenter.Views
             return "#FFFFFF";
         }
 
+        private double GetSelectedFontSize()
+        {
+            if (CbFontSize?.SelectedItem is ComboBoxItem item && item.Tag is string sizeStr && double.TryParse(sizeStr, out double size))
+                return size;
+            return 12.0;
+        }
+
         private void CbFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateDisplays();
+        }
+
+        private void CbFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateDisplays();
+        }
+
+        private void UpdateDisplays()
         {
             if (SlidesListPrimary?.SelectedItem is { } primarySlide)
             {
                 var text = primarySlide.GetType().GetProperty("Text")?.GetValue(primarySlide) as string;
                 if (text != null)
-                    PreviewNextRequested?.Invoke(text, GetSelectedColor());
+                    PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
             }
 
             if (SlidesListSecondary?.SelectedItem is { } secondarySlide)
             {
                 var text = secondarySlide.GetType().GetProperty("Text")?.GetValue(secondarySlide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text, GetSelectedColor());
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
             }
         }
 
@@ -387,7 +404,7 @@ namespace GoPresenter.Views
                         var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                         if (text != null)
                         {
-                            SendToOutputRequested?.Invoke(text, GetSelectedColor());
+                            SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
 
                             if (isNewSongLive)
                             {

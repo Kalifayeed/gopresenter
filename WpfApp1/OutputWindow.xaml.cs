@@ -39,12 +39,13 @@ namespace GoPresenter
 
         // ── Public API ────────────────────────────────────────────────────────
 
-        public void ShowText(string text, string? colorHex = null)
+        public void ShowText(string text, string? colorHex = null, double fontSize = 12)
         {
             EnsureNotBlackout();
             StopVideo();
 
             MainTextBlock.Text = text;
+            MainTextBlock.FontSize = fontSize;
 
             if (!string.IsNullOrEmpty(colorHex))
             {

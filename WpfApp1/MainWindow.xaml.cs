@@ -104,8 +104,8 @@ namespace GoPresenter
             if (_songsView == null)
             {
                 _songsView = new SongsView();
-                _songsView.SendToOutputRequested  += (text, color) => OnSendToOutput(text, color);
-                _songsView.PreviewNextRequested   += (text, color) => OnPreviewNext(text, color);
+                _songsView.SendToOutputRequested  += (text, color, size) => OnSendToOutput(text, color, size);
+                _songsView.PreviewNextRequested   += (text, color, size) => OnPreviewNext(text, color, size);
             }
 
             MainContentArea.Content = _songsView;
@@ -119,8 +119,8 @@ namespace GoPresenter
             if (_scriptureView == null)
             {
                 _scriptureView = new ScriptureView();
-                _scriptureView.SendToOutputRequested += (text, color) => OnSendToOutput(text, color);
-                _scriptureView.PreviewNextOutputRequested += (text, color) => OnPreviewNext(text, color);
+                _scriptureView.SendToOutputRequested += (text, color, size) => OnSendToOutput(text, color, size);
+                _scriptureView.PreviewNextOutputRequested += (text, color, size) => OnPreviewNext(text, color, size);
             }
 
             MainContentArea.Content = _scriptureView;
@@ -272,14 +272,17 @@ namespace GoPresenter
             catch { }
         }
 
-        private void OnSendToOutput(string text, string colorHex = "#FFFFFF")
+        private double _secondaryFontSize = 12;
+
+        private void OnSendToOutput(string text, string colorHex = "#FFFFFF", double fontSize = 12)
         {
             _isSecondaryCleared = false;
             _secondaryFullContent = text;
             _secondaryColorHex = colorHex;
+            _secondaryFontSize = fontSize;
             RestoreDefaultBackground();
 
-            _output.ShowText(text, colorHex);
+            _output.ShowText(text, colorHex, fontSize);
             string display = text.Length > 120 ? text[..120] + "\u2026" : text;
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Text = display;
@@ -299,11 +302,14 @@ namespace GoPresenter
         /// Called by SongsView when the queue advances; shows the next song
         /// on the primary (operator) monitor preview bar.
         /// </summary>
-        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF")
+        private double _primaryFontSize = 12;
+
+        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF", double fontSize = 12)
         {
             RestorePrimaryPreviewBackground();
             _primaryFullContent = nextLyrics;
             _primaryColorHex = colorHex;
+            _primaryFontSize = fontSize;
             if (nextLyrics == null)
             {
                 TbPrimaryPreviewContent.Text = "End of queue";
@@ -568,7 +574,7 @@ namespace GoPresenter
             }
             else
             {
-                OnSendToOutput(_primaryFullContent, _primaryColorHex);
+                OnSendToOutput(_primaryFullContent, _primaryColorHex, _primaryFontSize);
             }
         }
 
@@ -601,7 +607,7 @@ namespace GoPresenter
             }
             else
             {
-                OnSendToOutput(_secondaryFullContent, _secondaryColorHex);
+                OnSendToOutput(_secondaryFullContent, _secondaryColorHex, _secondaryFontSize);
             }
         }
 
