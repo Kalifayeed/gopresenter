@@ -67,6 +67,8 @@ namespace GoPresenter
             VideoView.Visibility       = Visibility.Collapsed;
         }
 
+        private Media? _currentMedia;
+
         /// <summary>Plays a video file on the output screen.</summary>
         public void PlayVideo(string filePath)
         {
@@ -76,8 +78,13 @@ namespace GoPresenter
             TextLayer.Visibility  = Visibility.Collapsed;
             VideoView.Visibility  = Visibility.Visible;
 
-            using var media = new Media(_libVlc, new Uri(filePath));
-            _mediaPlayer.Play(media);
+            if (_currentMedia != null)
+            {
+                _currentMedia.Dispose();
+            }
+
+            _currentMedia = new Media(_libVlc, filePath, FromType.FromPath);
+            _mediaPlayer.Play(_currentMedia);
         }
 
         /// <summary>Sets the background image behind the text layer.</summary>
@@ -134,6 +141,7 @@ namespace GoPresenter
 
         protected override void OnClosed(EventArgs e)
         {
+            _currentMedia?.Dispose();
             _mediaPlayer?.Dispose();
             _libVlc?.Dispose();
             base.OnClosed(e);
