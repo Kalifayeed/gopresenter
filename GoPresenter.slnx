@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="GoPresenterSetup/GoPresenterSetup.vdproj" Type="Installer" />
   <Project Path="WpfApp1/WpfApp1.csproj" />
 </Solution>

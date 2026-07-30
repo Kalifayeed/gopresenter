@@ -11,7 +11,7 @@
         WindowStartupLocation="CenterScreen"
         Background="#1A1A2E"
         PreviewKeyDown="Window_PreviewKeyDown"
-        Icon="app_icon.png">
+        Icon="app_icon.ico">
 
     <Window.Resources>
         <Style x:Key="NavButtonStyle" TargetType="Button">

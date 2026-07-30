@@ -17,7 +17,6 @@
 
   <ItemGroup>
     <Resource Include="app_icon.ico" />
-    <Resource Include="app_icon.png" />
   </ItemGroup>
 
   <ItemGroup>
