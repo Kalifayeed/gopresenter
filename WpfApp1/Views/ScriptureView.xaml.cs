@@ -429,7 +429,11 @@ namespace GoPresenter.Views
             TbPassageTranslation.Text = ScriptureRepository.GetTranslationName(translationCode);
 
             SlidesListPrimary.ItemsSource = verses;
-            SlidesListSecondary.ItemsSource = verses;
+            if (verses.Count > 0)
+            {
+                SlidesListPrimary.SelectedIndex = 0;
+            }
+            // Wait for Enter to load to secondary
 
             PanelEmpty.Visibility    = Visibility.Collapsed;
             PanelLists.Visibility    = Visibility.Visible;
@@ -461,15 +465,6 @@ namespace GoPresenter.Views
 
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!_isSyncing)
-            {
-                _isSyncing = true;
-                SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
-                if (SlidesListSecondary.SelectedItem != null)
-                    SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
-                _isSyncing = false;
-            }
-
             if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
                 PreviewNextOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
@@ -480,16 +475,44 @@ namespace GoPresenter.Views
         {
             if (!_isSyncing)
             {
-                _isSyncing = true;
-                SlidesListPrimary.SelectedIndex = SlidesListSecondary.SelectedIndex;
-                if (SlidesListPrimary.SelectedItem != null)
-                    SlidesListPrimary.ScrollIntoView(SlidesListPrimary.SelectedItem);
-                _isSyncing = false;
+                if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
+                {
+                    SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
+                }
             }
-
-            if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
+        }
+        
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
             {
-                SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
+                if (_currentVerses != null && _currentVerses.Count > 0)
+                {
+                    if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
+                    {
+                        SlidesListPrimary.SelectedIndex = 0;
+                    }
+                    
+                    if (SlidesListPrimary.SelectedItem != null)
+                    {
+                        if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
+                        {
+                            SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                        }
+                        
+                        _isSyncing = true;
+                        SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                        if (SlidesListSecondary.SelectedItem != null)
+                            SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                        _isSyncing = false;
+                        
+                        if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
+                        {
+                            SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor());
+                        }
+                    }
+                    e.Handled = true;
+                }
             }
         }
     }

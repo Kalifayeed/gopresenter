@@ -283,20 +283,15 @@ namespace GoPresenter
             string display = text.Length > 120 ? text[..120] + "\u2026" : text;
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Text = display;
-            // Primary preview is updated separately by OnPreviewNext (queue mode),
-            // but keep it in sync for direct (non-queue) sends.
-            TbPrimaryPreviewContent.Text = display;
 
             try 
             {
                 var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
                 TbSecondaryPreviewContent.Foreground = brush;
-                TbPrimaryPreviewContent.Foreground = brush;
             } 
             catch 
             {
                 TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
-                TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
             }
         }
 
@@ -367,7 +362,6 @@ namespace GoPresenter
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
                     _output.SetBackground(bmp);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                    PrimaryPreviewBorder.Background = brush;
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
@@ -379,9 +373,7 @@ namespace GoPresenter
 
             _output.ShowText(ann.Body ?? string.Empty);
             
-            TbPrimaryPreviewContent.Text = "";
             TbSecondaryPreviewContent.Text = "";
-            TbPrimaryPreviewContent.Foreground = Brushes.White;
             TbSecondaryPreviewContent.Foreground = Brushes.White;
         }
 
@@ -421,7 +413,6 @@ namespace GoPresenter
                     _output.ShowText(""); // Clear any left over text
 
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                    PrimaryPreviewBorder.Background = brush;
                     SecondaryPreviewBorder.Background = brush;
                 }
                 catch (Exception ex)
@@ -429,7 +420,6 @@ namespace GoPresenter
                     System.Diagnostics.Debug.WriteLine($"Error showing image: {ex.Message}");
                 }
                 
-                TbPrimaryPreviewContent.Text = "";
                 TbSecondaryPreviewContent.Text = "";
             }
             else if (ext is ".ppt" or ".pptx")
@@ -447,16 +437,13 @@ namespace GoPresenter
                 {
                     System.Diagnostics.Debug.WriteLine($"Failed to launch presentation: {ex.Message}");
                 }
-                TbPrimaryPreviewContent.Text = "";
                 TbSecondaryPreviewContent.Text = "";
             }
             else
             {
                 // Video/audio
                 _output.PlayVideo(filePath);
-                PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                 SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
-                TbPrimaryPreviewContent.Text = "";
                 TbSecondaryPreviewContent.Text = "";
             }
         }
@@ -504,19 +491,17 @@ namespace GoPresenter
                 {
                     var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath))) { Stretch = Stretch.UniformToFill };
                     _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
-                    PrimaryPreviewBorder.Background = brush;
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
                 {
                     _output.SetBackground(null);
                     var defaultBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
-                    PrimaryPreviewBorder.Background = defaultBrush;
                     SecondaryPreviewBorder.Background = defaultBrush;
                 }
                 
                 string display = $"Theme applied: {theme.Name}";
-                TbPrimaryPreviewContent.Text = display;
+                TbSecondaryPreviewContent.Text = display;
                 TbSecondaryPreviewContent.Text = display;
             }
             catch (Exception ex)
@@ -536,7 +521,8 @@ namespace GoPresenter
 
                 if (MainContentArea.Content is MediaView || 
                     MainContentArea.Content is AnnouncementsView || 
-                    MainContentArea.Content is SongsView)
+                    MainContentArea.Content is SongsView ||
+                    MainContentArea.Content is ScriptureView)
                     return;
 
                 BtnLivePrimary_Click(this, new RoutedEventArgs());

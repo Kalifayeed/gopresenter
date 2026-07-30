@@ -96,6 +96,10 @@ namespace GoPresenter.Views
                 .ToList();
 
             SlidesListPrimary.ItemsSource = slidesList;
+            if (slidesList.Count > 0)
+            {
+                SlidesListPrimary.SelectedIndex = 0;
+            }
             // Wait for Enter to load to secondary
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
@@ -340,7 +344,9 @@ namespace GoPresenter.Views
                     
                     if (SlidesListPrimary.SelectedItem != null)
                     {
-                        if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
+                        bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
+
+                        if (isNewSongLive)
                         {
                             SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
                         }
@@ -356,6 +362,29 @@ namespace GoPresenter.Views
                         if (text != null)
                         {
                             SendToOutputRequested?.Invoke(text);
+
+                            if (isNewSongLive)
+                            {
+                                int queueIdx = -1;
+                                if (QueueList.SelectedItem is QueueItem qi && qi.Song.Id == _selected.Id)
+                                {
+                                    queueIdx = Queue.IndexOf(qi);
+                                }
+                                else
+                                {
+                                    queueIdx = Queue.ToList().FindIndex(q => q.Song.Id == _selected.Id);
+                                }
+
+                                if (queueIdx >= 0)
+                                {
+                                    UpdateQueueMarkers(queueIdx);
+                                    int nextIdx = queueIdx + 1;
+                                    if (nextIdx < Queue.Count)
+                                    {
+                                        QueueList.SelectedIndex = nextIdx;
+                                    }
+                                }
+                            }
                         }
                     }
                     e.Handled = true;
