@@ -15,11 +15,16 @@ namespace GoPresenter
     {
         private readonly OutputWindow _output;
         private bool _isBlackout = false;
+        private bool _isSecondaryCleared = false;
 
         // Keep the full text/content for the primary preview so we don't send truncated strings to live
         private string? _primaryFullContent;
         private string  _primaryColorHex = "#FFFFFF";
         private Announcement? _primaryAnnouncement;
+        
+        private string? _secondaryFullContent;
+        private string  _secondaryColorHex = "#FFFFFF";
+        private Announcement? _secondaryAnnouncement;
 
         // Cached view instances (created on first navigate)
         private SongsView?          _songsView;
@@ -269,6 +274,9 @@ namespace GoPresenter
 
         private void OnSendToOutput(string text, string colorHex = "#FFFFFF")
         {
+            _isSecondaryCleared = false;
+            _secondaryFullContent = text;
+            _secondaryColorHex = colorHex;
             RestoreDefaultBackground();
 
             _output.ShowText(text, colorHex);
@@ -349,6 +357,9 @@ namespace GoPresenter
 
         private void OnAnnouncementOutput(Announcement ann)
         {
+            _isSecondaryCleared = false;
+            _secondaryFullContent = "ANN:" + ann.Id;
+            _secondaryAnnouncement = ann;
             try
             {
                 if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
@@ -397,6 +408,8 @@ namespace GoPresenter
 
         private void OnMediaOutput(string filePath)
         {
+            _isSecondaryCleared = false;
+            _secondaryFullContent = "MEDIA:" + filePath;
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
@@ -463,6 +476,8 @@ namespace GoPresenter
 
         private void OnPresentationOutput(string slidePath)
         {
+            _isSecondaryCleared = false;
+            _secondaryFullContent = "PPT:" + slidePath;
             try
             {
                 var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute));
@@ -525,6 +540,21 @@ namespace GoPresenter
                 BtnLivePrimary_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
+            else if (e.Key == System.Windows.Input.Key.C && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
+            {
+                if (e.OriginalSource is System.Windows.Controls.TextBox)
+                    return;
+
+                if (_isSecondaryCleared)
+                {
+                    BtnLiveSecondary_Click(this, new RoutedEventArgs());
+                }
+                else
+                {
+                    BtnClearSecondary_Click(this, new RoutedEventArgs());
+                }
+                e.Handled = true;
+            }
         }
 
         private void BtnLivePrimary_Click(object sender, RoutedEventArgs e)
@@ -562,12 +592,58 @@ namespace GoPresenter
 
         private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
         {
-            _output.ShowText(TbSecondaryPreviewContent.Text);
+            if (string.IsNullOrEmpty(_secondaryFullContent)) return;
+
+            if (_secondaryFullContent.StartsWith("MEDIA:"))
+            {
+                OnMediaOutput(_secondaryFullContent.Substring(6));
+            }
+            else if (_secondaryFullContent.StartsWith("ANN:"))
+            {
+                if (_secondaryAnnouncement != null)
+                {
+                    OnAnnouncementOutput(_secondaryAnnouncement);
+                }
+            }
+            else if (_secondaryFullContent.StartsWith("PPT:"))
+            {
+                string slidePath = _secondaryFullContent.Substring(4);
+                OnPresentationOutput(slidePath);
+                _presentationsView?.MakeLive(slidePath);
+            }
+            else
+            {
+                OnSendToOutput(_secondaryFullContent, _secondaryColorHex);
+            }
         }
 
         private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
         {
+            _isSecondaryCleared = true;
             _output.Clear();
+            
+            // Re-apply primary theme to output screen
+            try
+            {
+                var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
+                if (defaultTheme != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
+                    {
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                        _output.SetBackground(bmp);
+                    }
+                    else
+                    {
+                        _output.SetBackground(null);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error applying theme: {ex.Message}");
+            }
+            
             TbSecondaryPreviewContent.Text = "Secondary output clear";
         }
 
