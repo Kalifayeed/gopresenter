@@ -13,7 +13,8 @@
         WindowStartupLocation="Manual"
         Topmost="False"
         Background="Black"
-        ShowInTaskbar="False">
+        ShowInTaskbar="False"
+        Icon="app_icon.png">
 
     <!-- Root grid: all layers stacked on top of each other -->
     <Grid x:Name="RootGrid">

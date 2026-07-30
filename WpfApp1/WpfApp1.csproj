@@ -12,7 +12,13 @@
          no independently-installable patched version available yet. -->
     <NoWarn>$(NoWarn);NU1903</NoWarn>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app_icon.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="app_icon.ico" />
+    <Resource Include="app_icon.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Multi-screen support -->
