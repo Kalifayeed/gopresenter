@@ -114,12 +114,6 @@ namespace GoPresenter.Views
         {
             if (!_isSyncing)
             {
-                _isSyncing = true;
-                SlidesListPrimary.SelectedIndex = SlidesListSecondary.SelectedIndex;
-                if (SlidesListPrimary.SelectedItem != null)
-                    SlidesListPrimary.ScrollIntoView(SlidesListPrimary.SelectedItem);
-                _isSyncing = false;
-
                 if (SlidesListSecondary.SelectedItem is not { } slide) return;
                 var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                 if (text != null)
