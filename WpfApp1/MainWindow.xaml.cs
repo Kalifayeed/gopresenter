@@ -506,9 +506,7 @@ namespace GoPresenter
                     SecondaryPreviewBorder.Background = defaultBrush;
                 }
                 
-                string display = $"Theme applied: {theme.Name}";
-                TbSecondaryPreviewContent.Text = display;
-                TbSecondaryPreviewContent.Text = display;
+
             }
             catch (Exception ex)
             {
