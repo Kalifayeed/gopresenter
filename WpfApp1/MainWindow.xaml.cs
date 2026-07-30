@@ -480,6 +480,8 @@ namespace GoPresenter
             
             TbPrimaryPreviewContent.Text = "";
             TbSecondaryPreviewContent.Text = "";
+            
+            _presentationsView?.MakeLive(slidePath);
         }
 
         private void OnThemeOutput(Theme theme)

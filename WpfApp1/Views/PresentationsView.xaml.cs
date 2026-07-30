@@ -35,9 +35,10 @@ namespace GoPresenter.Views
         // ── State ─────────────────────────────────────────────────────────────
 
         private MediaItem? _selected;
-        private string? _previewedPath;
+
 
         public ObservableCollection<SlideItem> Slides { get; set; } = new();
+        public ObservableCollection<SlideItem> LiveSlides { get; set; } = new();
 
         // ── Construction ──────────────────────────────────────────────────────
 
@@ -46,7 +47,44 @@ namespace GoPresenter.Views
             InitializeComponent();
             Loaded += (_, _) => RefreshList();
             ListPrimarySlides.ItemsSource = Slides;
-            ListSecondarySlides.ItemsSource = Slides;
+            ListSecondarySlides.ItemsSource = LiveSlides;
+        }
+
+        public void MakeLive(string? liveSlidePath = null)
+        {
+            // Update secondary list to match primary list when sent live
+            if (Slides.Count > 0 && (LiveSlides.Count == 0 || LiveSlides[0].ImagePath != Slides[0].ImagePath))
+            {
+                LiveSlides.Clear();
+                foreach (var s in Slides)
+                {
+                    LiveSlides.Add(s);
+                }
+            }
+            
+            if (LiveSlides.Count > 0)
+            {
+                int indexToSelect = -1;
+                if (!string.IsNullOrEmpty(liveSlidePath))
+                {
+                    var matchedSlide = LiveSlides.FirstOrDefault(s => s.ImagePath == liveSlidePath);
+                    if (matchedSlide != null)
+                    {
+                        indexToSelect = LiveSlides.IndexOf(matchedSlide);
+                    }
+                }
+                else if (ListPrimarySlides.SelectedIndex >= 0)
+                {
+                    indexToSelect = ListPrimarySlides.SelectedIndex;
+                }
+                
+                if (indexToSelect >= 0)
+                {
+                    ListSecondarySlides.SelectionChanged -= ListSecondarySlides_SelectionChanged;
+                    ListSecondarySlides.SelectedIndex = indexToSelect;
+                    ListSecondarySlides.SelectionChanged += ListSecondarySlides_SelectionChanged;
+                }
+            }
         }
 
         // ── List management ───────────────────────────────────────────────────
@@ -107,6 +145,11 @@ namespace GoPresenter.Views
             {
                 var slides = await Task.Run(() => ExtractSlides(pptPath));
                 foreach (var s in slides) Slides.Add(s);
+                
+                if (Slides.Count > 0)
+                {
+                    ListPrimarySlides.SelectedIndex = 0;
+                }
             }
             catch (Exception ex)
             {
@@ -269,12 +312,6 @@ namespace GoPresenter.Views
         private void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             ShowDetail(MediaList.SelectedItem as MediaItem);
-            
-            if (_selected != null)
-            {
-                PreviewOutputRequested?.Invoke(_selected.FilePath);
-                _previewedPath = _selected.FilePath;
-            }
         }
 
         private void MediaList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -290,21 +327,7 @@ namespace GoPresenter.Views
 
         private void MediaList_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && _selected != null)
-            {
-                if (_previewedPath != _selected.FilePath)
-                {
-                    // First enter: display to primary monitor
-                    PreviewOutputRequested?.Invoke(_selected.FilePath);
-                    _previewedPath = _selected.FilePath;
-                }
-                else
-                {
-                    // Second enter: display to secondary monitor
-                    SendToOutputRequested?.Invoke(_selected.FilePath);
-                }
-                e.Handled = true;
-            }
+            // Enter key on MediaList does nothing for presentations; users must select a slide.
         }
     }
 }
