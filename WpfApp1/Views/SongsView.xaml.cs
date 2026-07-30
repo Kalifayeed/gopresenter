@@ -13,9 +13,6 @@ namespace GoPresenter.Views
     /// Queue behaviour:
     ///   • Songs can be added to the queue from the library or detail panel.
     ///   • Queue order is adjustable via ▲/▼ buttons or drag-and-drop.
-    ///   • "Send to Screen" pushes the topmost queue song to the secondary monitor
-    ///     and shows the *next* song in the queue on the primary-monitor preview.
-    ///   • After sending, the active item is marked LIVE and the following item NEXT.
     /// </summary>
     public partial class SongsView : UserControl
     {
@@ -99,7 +96,7 @@ namespace GoPresenter.Views
                 .ToList();
 
             SlidesListPrimary.ItemsSource = slidesList;
-            SlidesListSecondary.ItemsSource = slidesList;
+            // Wait for Enter to load to secondary
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
@@ -107,15 +104,6 @@ namespace GoPresenter.Views
 
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!_isSyncing)
-            {
-                _isSyncing = true;
-                SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
-                if (SlidesListSecondary.SelectedItem != null)
-                    SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
-                _isSyncing = false;
-            }
-
             if (SlidesListPrimary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
@@ -131,12 +119,12 @@ namespace GoPresenter.Views
                 if (SlidesListPrimary.SelectedItem != null)
                     SlidesListPrimary.ScrollIntoView(SlidesListPrimary.SelectedItem);
                 _isSyncing = false;
-            }
 
-            if (SlidesListSecondary.SelectedItem is not { } slide) return;
-            var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
-            if (text != null)
-                SendToOutputRequested?.Invoke(text);
+                if (SlidesListSecondary.SelectedItem is not { } slide) return;
+                var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+                if (text != null)
+                    SendToOutputRequested?.Invoke(text);
+            }
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────
@@ -259,34 +247,6 @@ namespace GoPresenter.Views
         }
 
         /// <summary>
-        /// Sends the first LIVE (or first) queue item to the secondary monitor,
-        /// then advances: next item becomes LIVE, the one after becomes NEXT,
-        /// and the primary-monitor preview shows the NEXT song.
-        /// </summary>
-        private void BtnSendQueue_Click(object sender, RoutedEventArgs e)
-        {
-            if (Queue.Count == 0) return;
-
-            // Find current live item (or default to index 0)
-            int liveIdx = Queue.ToList().FindIndex(q => q.IsActive);
-            if (liveIdx < 0) liveIdx = 0;
-
-            // Send live song to secondary monitor
-            var liveSong = Queue[liveIdx];
-            SendToOutputRequested?.Invoke(liveSong.Song.Lyrics);
-
-            // Advance markers
-            UpdateQueueMarkers(liveIdx);
-
-            // Preview the next song on the primary monitor
-            int nextIdx = liveIdx + 1;
-            if (nextIdx < Queue.Count)
-                PreviewNextRequested?.Invoke(Queue[nextIdx].Song.Lyrics);
-            else
-                PreviewNextRequested?.Invoke(null);   // queue exhausted
-        }
-
-        /// <summary>
         /// Recalculates LIVE / NEXT badges for every queue item.
         /// <paramref name="liveIndex"/> is the item currently on screen.
         /// </summary>
@@ -303,7 +263,6 @@ namespace GoPresenter.Views
         private void UpdateQueueUI()
         {
             TbQueueCount.Text      = Queue.Count.ToString();
-            BtnSendQueue.IsEnabled = Queue.Count > 0;
             UpdateQueueMarkers(Queue.ToList().FindIndex(q => q.IsActive));
         }
 
@@ -383,8 +342,29 @@ namespace GoPresenter.Views
                     if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
                     {
                         SlidesListPrimary.SelectedIndex = 0;
-                        e.Handled = true; // Prevent MainWindow from making it live immediately
                     }
+                    
+                    if (SlidesListPrimary.SelectedItem != null)
+                    {
+                        if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
+                        {
+                            SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                        }
+                        
+                        _isSyncing = true;
+                        SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                        if (SlidesListSecondary.SelectedItem != null)
+                            SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                        _isSyncing = false;
+                        
+                        var slide = SlidesListPrimary.SelectedItem;
+                        var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+                        if (text != null)
+                        {
+                            SendToOutputRequested?.Invoke(text);
+                        }
+                    }
+                    e.Handled = true;
                 }
             }
         }

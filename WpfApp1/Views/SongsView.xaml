@@ -463,17 +463,7 @@
                             Foreground="White"
                             IsEnabled="False"
                             HorizontalAlignment="Stretch"
-                            Margin="0,0,0,6"
                             Click="BtnAddToQueue_Click"/>
-                    <!-- Send current queue song to secondary monitor -->
-                    <Button x:Name="BtnSendQueue"
-                            Content="▶  Send to Screen"
-                            Style="{StaticResource IconBtn}"
-                            Background="#276749"
-                            Foreground="White"
-                            IsEnabled="False"
-                            HorizontalAlignment="Stretch"
-                            Click="BtnSendQueue_Click"/>
                 </StackPanel>
             </Border>
         </Grid>

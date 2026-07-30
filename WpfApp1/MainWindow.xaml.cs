@@ -534,7 +534,9 @@ namespace GoPresenter
                 if (e.OriginalSource is System.Windows.Controls.TextBox)
                     return;
 
-                if (MainContentArea.Content is MediaView || MainContentArea.Content is AnnouncementsView)
+                if (MainContentArea.Content is MediaView || 
+                    MainContentArea.Content is AnnouncementsView || 
+                    MainContentArea.Content is SongsView)
                     return;
 
                 BtnLivePrimary_Click(this, new RoutedEventArgs());
