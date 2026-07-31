@@ -622,47 +622,7 @@
                     <RowDefinition Height="Auto"/>  <!-- action bar -->
                 </Grid.RowDefinitions>
 
-                <!-- Song header -->
-                <Border Grid.Row="0"
-                        Background="#131929"
-                        BorderBrush="#1E293B"
-                        BorderThickness="0,0,0,1"
-                        Padding="24,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock x:Name="TbDetailTitle"
-                                       Text=""
-                                       FontFamily="Segoe UI Semibold"
-                                       FontSize="22"
-                                       Foreground="#E2E8F0"
-                                       TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="TbDetailArtist"
-                                       Text=""
-                                       FontFamily="Segoe UI"
-                                       FontSize="14"
-                                       Foreground="#4A5568"
-                                       Margin="0,3,0,0"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
 
-
-                            <!-- Slide count badge -->
-                            <Border Background="#0F3460"
-                                    CornerRadius="12"
-                                    Padding="12,4">
-                                <TextBlock x:Name="TbDetailSlideCount"
-                                           FontFamily="Segoe UI Semibold"
-                                           FontSize="12"
-                                           Foreground="#4A90D9"
-                                           Text="0 slides"/>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                </Border>
 
                 <!-- Dual Slide lists (Primary / Secondary) -->
                 <Grid x:Name="PanelLists" Grid.Row="1" Margin="20,16,20,16">
@@ -713,35 +673,6 @@
                     </Grid>
                 </Grid>
 
-                <!-- Action bar -->
-                <Border Grid.Row="2"
-                        Background="#131929"
-                        BorderBrush="#1E293B"
-                        BorderThickness="0,1,0,0"
-                        Padding="20,12">
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="BtnDetailEdit"
-                                Content="✎  Edit Song"
-                                Style="{StaticResource IconBtn}"
-                                Background="#2C5282"
-                                Foreground="White"
-                                Click="BtnEdit_Click"/>
-                        <Button x:Name="BtnDetailDelete"
-                                Content="🗑  Delete"
-                                Style="{StaticResource IconBtn}"
-                                Background="#742A2A"
-                                Foreground="White"
-                                Margin="10,0,0,0"
-                                Click="BtnDelete_Click"/>
-                        <Button x:Name="BtnAddToQueueDetail"
-                                Content="＋  Add to Queue"
-                                Style="{StaticResource IconBtn}"
-                                Background="#2C5282"
-                                Foreground="White"
-                                Margin="10,0,0,0"
-                                Click="BtnAddToQueue_Click"/>
-                    </StackPanel>
-                </Border>
             </Grid>
         </Grid>
     </Grid>

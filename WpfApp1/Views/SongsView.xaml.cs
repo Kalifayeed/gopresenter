@@ -91,11 +91,7 @@ namespace GoPresenter.Views
                 return;
             }
 
-            TbDetailTitle.Text  = song.Title;
-            TbDetailArtist.Text = string.IsNullOrWhiteSpace(song.Artist) ? string.Empty : song.Artist;
-
             var slides = song.GetSlides();
-            TbDetailSlideCount.Text = slides.Count == 1 ? "1 slide" : $"{slides.Count} slides";
 
             var slidesList = slides
                 .Select((text, i) => new { Number = $"#{i + 1}", Text = text })
