@@ -396,6 +396,9 @@ namespace GoPresenter
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
+                PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+                PrimaryVideoPreview.Stop();
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 try
                 {
                     var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute))) { Stretch = Stretch.Uniform };
@@ -403,8 +406,18 @@ namespace GoPresenter
                 }
                 catch { }
             }
+            else if (ext is ".mp4" or ".avi" or ".mov" or ".wmv" or ".mkv")
+            {
+                PrimaryPreviewBorder.Visibility = Visibility.Collapsed;
+                PrimaryVideoPreview.Visibility = Visibility.Visible;
+                PrimaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
+                PrimaryVideoPreview.Play();
+            }
             else
             {
+                PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+                PrimaryVideoPreview.Stop();
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
             }
         }
@@ -416,6 +429,9 @@ namespace GoPresenter
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
+                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+                SecondaryVideoPreview.Stop();
+                SecondaryPreviewBorder.Visibility = Visibility.Visible;
                 // Background image
                 try
                 {
@@ -435,6 +451,9 @@ namespace GoPresenter
             }
             else if (ext is ".ppt" or ".pptx")
             {
+                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+                SecondaryVideoPreview.Stop();
+                SecondaryPreviewBorder.Visibility = Visibility.Visible;
                 // Launch PowerPoint presentation
                 try
                 {
@@ -450,10 +469,21 @@ namespace GoPresenter
                 }
                 TbSecondaryPreviewContent.Text = "";
             }
+            else if (ext is ".mp4" or ".avi" or ".mov" or ".wmv" or ".mkv")
+            {
+                SecondaryPreviewBorder.Visibility = Visibility.Collapsed;
+                SecondaryVideoPreview.Visibility = Visibility.Visible;
+                SecondaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
+                SecondaryVideoPreview.Play();
+
+                _output.PlayVideo(filePath);
+                TbSecondaryPreviewContent.Text = "";
+            }
             else
             {
-                // Video/audio
-                _output.PlayVideo(filePath);
+                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+                SecondaryVideoPreview.Stop();
+                SecondaryPreviewBorder.Visibility = Visibility.Visible;
                 SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                 TbSecondaryPreviewContent.Text = "";
             }
