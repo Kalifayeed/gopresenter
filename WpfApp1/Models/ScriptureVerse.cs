@@ -15,8 +15,30 @@ namespace GoPresenter.Models
         /// <summary>Human-readable reference, e.g. "John 3:16".</summary>
         public string Reference => $"{Book} {Chapter}:{Verse}";
 
+        private string WrapText(string text, int maxLineLength = 55)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var sb = new System.Text.StringBuilder();
+            var currentLine = "";
+
+            foreach (var word in words)
+            {
+                if (currentLine.Length + word.Length > maxLineLength)
+                {
+                    sb.AppendLine(currentLine.TrimEnd());
+                    currentLine = "";
+                }
+                currentLine += word + " ";
+            }
+            if (!string.IsNullOrWhiteSpace(currentLine))
+                sb.AppendLine(currentLine.TrimEnd());
+                
+            return sb.ToString().TrimEnd();
+        }
+
         /// <summary>Full citation + text for display / output.</summary>
-        public string FullText => $"{Text}\n\n— {Reference} ({Translation})";
+        public string FullText => $"{WrapText(Text)}\n\n— {Reference} ({Translation})";
 
         public override string ToString() => Reference;
     }

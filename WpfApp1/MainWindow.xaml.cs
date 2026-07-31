@@ -74,7 +74,10 @@ namespace GoPresenter
         }
 
         private void BtnScripture_Click(object sender, RoutedEventArgs e)
-            => NavigateToScripture();
+        {
+            NavigateToScripture();
+            _scriptureView?.OpenDropdown(BtnScripture);
+        }
 
         private void BtnAnnouncements_Click(object sender, RoutedEventArgs e)
             => NavigateToAnnouncements();
@@ -279,9 +282,8 @@ namespace GoPresenter
             RestoreDefaultBackground();
 
             _output.ShowText(text, colorHex, fontSize);
-            string display = text.Length > 120 ? text[..120] + "\u2026" : text;
             // Secondary preview = what is now live on screen
-            TbSecondaryPreviewContent.Text = display;
+            TbSecondaryPreviewContent.Text = text;
 
             try 
             {
@@ -312,10 +314,7 @@ namespace GoPresenter
             }
             else
             {
-                string preview = nextLyrics.Length > 120
-                    ? nextLyrics[..120] + "\u2026"
-                    : nextLyrics;
-                TbPrimaryPreviewContent.Text = preview;
+                TbPrimaryPreviewContent.Text = nextLyrics;
             }
 
             try 

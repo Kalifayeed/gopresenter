@@ -36,6 +36,12 @@ namespace GoPresenter.Views
             Loaded += async (_, _) => await InitAsync();
         }
 
+        public void OpenDropdown(UIElement target)
+        {
+            ScripturePopup.PlacementTarget = target;
+            ScripturePopup.IsOpen = true;
+        }
+
         // ── Initialisation ────────────────────────────────────────────────────
 
         private async Task InitAsync()
@@ -255,7 +261,7 @@ namespace GoPresenter.Views
             if (_loading) return;
             
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
-            TbPassageTranslation.Text = ScriptureRepository.GetTranslationName(translation);
+
 
             if (_currentVerses.Count == 0) return;
 
@@ -420,13 +426,6 @@ namespace GoPresenter.Views
         private void ShowPassage(List<ScriptureVerse> verses, string reference)
         {
             _currentVerses  = verses;
-
-            TbPassageRef.Text         = reference;
-            TbVerseCount.Text         = verses.Count == 1 ? "1 verse" : $"{verses.Count} verses";
-            VerseCountBadge.Visibility = Visibility.Visible;
-
-            string translationCode = verses.FirstOrDefault()?.Translation ?? CbTranslation.SelectedItem?.ToString() ?? "KJV";
-            TbPassageTranslation.Text = ScriptureRepository.GetTranslationName(translationCode);
 
             SlidesListPrimary.ItemsSource = verses;
             if (verses.Count > 0)
