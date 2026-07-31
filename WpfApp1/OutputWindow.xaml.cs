@@ -89,7 +89,7 @@ namespace GoPresenter
         }
 
         /// <summary>Sets the background image behind the text layer.</summary>
-        public void SetBackground(ImageSource? source)
+        public void SetBackground(ImageSource? source, Stretch stretch = Stretch.UniformToFill)
         {
             if (source is null)
             {
@@ -99,6 +99,7 @@ namespace GoPresenter
             else
             {
                 BackgroundImage.Source     = source;
+                BackgroundImage.Stretch    = stretch;
                 BackgroundImage.Visibility = Visibility.Visible;
             }
         }

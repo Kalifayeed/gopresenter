@@ -125,33 +125,41 @@
                 <RowDefinition Height="Auto"/>  <!-- status  -->
             </Grid.RowDefinitions>
 
-            <!-- Toolbar -->
-            <Border Grid.Row="0" Background="#16213E" Padding="10,8">
-                <StackPanel Orientation="Horizontal">
-                    <Button x:Name="BtnAdd"
-                            Content="＋ Add"
-                            Style="{StaticResource IconBtn}"
-                            Background="#276749"
-                            Foreground="White"
-                            Click="BtnAdd_Click"/>
-                    <Button x:Name="BtnEdit"
-                            Content="✎ Edit"
-                            Style="{StaticResource IconBtn}"
-                            Background="#2C5282"
-                            Foreground="White"
-                            IsEnabled="False"
-                            Margin="6,0,0,0"
-                            Click="BtnEdit_Click"/>
-                    <Button x:Name="BtnDelete"
-                            Content="🗑 Delete"
-                            Style="{StaticResource IconBtn}"
-                            Background="#742A2A"
-                            Foreground="White"
-                            IsEnabled="False"
-                            Margin="6,0,0,0"
-                            Click="BtnDelete_Click"/>
-                </StackPanel>
-            </Border>
+            <!-- Announcements Popup -->
+            <Popup x:Name="AnnouncementsPopup"
+                   StaysOpen="False"
+                   Placement="Bottom">
+                <Border Background="#1A1A2E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
+                    <StackPanel MinWidth="130">
+                        <Button x:Name="BtnAdd"
+                                Content="＋ Add"
+                                Background="Transparent"
+                                Foreground="#E2E8F0"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                Click="BtnAdd_Click"/>
+                        <Button x:Name="BtnEdit"
+                                Content="✎ Edit"
+                                Background="Transparent"
+                                Foreground="#E2E8F0"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                IsEnabled="False"
+                                Click="BtnEdit_Click"/>
+                        <Button x:Name="BtnDelete"
+                                Content="🗑 Delete"
+                                Background="Transparent"
+                                Foreground="#FC8181"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                IsEnabled="False"
+                                Click="BtnDelete_Click"/>
+                    </StackPanel>
+                </Border>
+            </Popup>
 
             <!-- Search -->
             <Border Grid.Row="1" Background="#16213E"
@@ -342,28 +350,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- Action bar -->
-                <Border Grid.Row="2"
-                        Background="#131929"
-                        BorderBrush="#1E293B"
-                        BorderThickness="0,1,0,0"
-                        Padding="20,12">
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="BtnDetailEdit"
-                                Content="✎  Edit Announcement"
-                                Style="{StaticResource IconBtn}"
-                                Background="#2C5282"
-                                Foreground="White"
-                                Click="BtnEdit_Click"/>
-                        <Button x:Name="BtnDetailDelete"
-                                Content="🗑  Delete"
-                                Style="{StaticResource IconBtn}"
-                                Background="#742A2A"
-                                Foreground="White"
-                                Margin="10,0,0,0"
-                                Click="BtnDelete_Click"/>
-                    </StackPanel>
-                </Border>
+
             </Grid>
         </Grid>
     </Grid>

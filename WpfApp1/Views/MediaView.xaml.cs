@@ -37,6 +37,12 @@ namespace GoPresenter.Views
             Loaded += (_, _) => RefreshList();
         }
 
+        public void OpenDropdown(UIElement target)
+        {
+            MediaPopup.PlacementTarget = target;
+            MediaPopup.IsOpen = true;
+        }
+
         // ── List management ───────────────────────────────────────────────────
 
         private void RefreshList(string? query = null)
@@ -61,6 +67,7 @@ namespace GoPresenter.Views
             _selected = item;
 
             BtnDelete.IsEnabled = item != null;
+            BtnDetailEdit.IsEnabled = item != null;
 
             if (item == null)
             {

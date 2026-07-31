@@ -80,10 +80,16 @@ namespace GoPresenter
         }
 
         private void BtnAnnouncements_Click(object sender, RoutedEventArgs e)
-            => NavigateToAnnouncements();
+        {
+            NavigateToAnnouncements();
+            _announcementsView?.OpenDropdown(BtnAnnouncements);
+        }
 
         private void BtnMedia_Click(object sender, RoutedEventArgs e)
-            => NavigateToMedia();
+        {
+            NavigateToMedia();
+            _mediaView?.OpenDropdown(BtnMedia);
+        }
 
         private void BtnPresentations_Click(object sender, RoutedEventArgs e)
             => NavigateToPresentations();
@@ -340,7 +346,7 @@ namespace GoPresenter
                 if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
                 {
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
-                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
                     PrimaryPreviewBorder.Background = brush;
                 }
                 else
@@ -361,8 +367,8 @@ namespace GoPresenter
                 if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
                 {
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
-                    _output.SetBackground(bmp);
-                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    _output.SetBackground(bmp, Stretch.Uniform);
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
@@ -388,7 +394,7 @@ namespace GoPresenter
             {
                 try
                 {
-                    var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute))) { Stretch = Stretch.UniformToFill };
+                    var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute))) { Stretch = Stretch.Uniform };
                     PrimaryPreviewBorder.Background = brush;
                 }
                 catch { }
@@ -410,10 +416,10 @@ namespace GoPresenter
                 try
                 {
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute));
-                    _output.SetBackground(bmp);
+                    _output.SetBackground(bmp, Stretch.Uniform);
                     _output.ShowText(""); // Clear any left over text
 
-                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
                     SecondaryPreviewBorder.Background = brush;
                 }
                 catch (Exception ex)
