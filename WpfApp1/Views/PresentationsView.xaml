@@ -116,31 +116,13 @@
         <!-- ══════════════════  LEFT: media list  ══════════════════ -->
         <Grid Grid.Column="0" Background="#131929">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>   <!-- toolbar -->
+                <RowDefinition Height="0"/>      <!-- toolbar -->
                 <RowDefinition Height="Auto"/>   <!-- search  -->
                 <RowDefinition Height="*"/>      <!-- list    -->
                 <RowDefinition Height="Auto"/>   <!-- status  -->
             </Grid.RowDefinitions>
 
-            <!-- Toolbar -->
-            <Border Grid.Row="0" Background="#16213E" Padding="10,8">
-                <StackPanel Orientation="Horizontal">
-                    <Button x:Name="BtnAdd"
-                            Content="＋ Add"
-                            Style="{StaticResource IconBtn}"
-                            Background="#276749"
-                            Foreground="White"
-                            Click="BtnAdd_Click"/>
-                    <Button x:Name="BtnDelete"
-                            Content="🗑 Delete"
-                            Style="{StaticResource IconBtn}"
-                            Background="#742A2A"
-                            Foreground="White"
-                            IsEnabled="False"
-                            Margin="6,0,0,0"
-                            Click="BtnDelete_Click"/>
-                </StackPanel>
-            </Border>
+            <!-- Toolbar moved to popup -->
 
             <!-- Search -->
             <Border Grid.Row="1" Background="#16213E"
@@ -252,77 +234,11 @@
             <!-- Detail panel (visible when an item is selected) -->
             <Grid x:Name="PanelDetail" Visibility="Collapsed">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>   <!-- header     -->
+                    <RowDefinition Height="0"/>   <!-- header removed -->
                     <RowDefinition Height="*"/>      <!-- content    -->
                 </Grid.RowDefinitions>
 
-                <!-- ── Header ── -->
-                <Border Grid.Row="0"
-                        Background="#131929"
-                        BorderBrush="#1E293B"
-                        BorderThickness="0,0,0,1"
-                        Padding="24,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Large type icon -->
-                        <TextBlock x:Name="TbDetailTypeIcon"
-                                   Grid.Column="0"
-                                   FontSize="40"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,16,0"/>
-
-                        <!-- Title + filename -->
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock x:Name="TbDetailLabel"
-                                       FontFamily="Segoe UI Semibold"
-                                       FontSize="20"
-                                       Foreground="#E2E8F0"
-                                       TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="TbDetailFileName"
-                                       FontFamily="Segoe UI"
-                                       FontSize="12"
-                                       Foreground="#4A5568"
-                                       Margin="0,3,0,0"
-                                       TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-
-                        <!-- Actions -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <Button x:Name="BtnDetailEdit"
-                                    Content="✎ Edit"
-                                    Style="{StaticResource IconBtn}"
-                                    Background="#2C5282"
-                                    Foreground="White"
-                                    Click="BtnDetailEdit_Click"/>
-                            <Button x:Name="BtnDetailDelete"
-                                    Content="🗑 Delete"
-                                    Style="{StaticResource IconBtn}"
-                                    Background="#742A2A"
-                                    Foreground="White"
-                                    Margin="10,0,0,0"
-                                    Click="BtnDetailDelete_Click"/>
-                        </StackPanel>
-
-                        <!-- Type badge -->
-                        <Border Grid.Column="3"
-                                x:Name="BorderDetailType"
-                                Background="#0F3460"
-                                CornerRadius="12"
-                                Padding="12,4"
-                                VerticalAlignment="Center">
-                            <TextBlock x:Name="TbDetailType"
-                                       FontFamily="Segoe UI Semibold"
-                                       FontSize="12"
-                                       Foreground="#4A90D9"/>
-                        </Border>
-                    </Grid>
-                </Border>
+                <!-- ── Header Removed ── -->
 
                 <!-- ── Content (slides lists) ── -->
                 <Grid Grid.Row="1" Margin="16">
@@ -391,5 +307,18 @@
                 </Grid>
             </Grid>
         </Grid>
+
+        <Popup x:Name="ActionsPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide">
+            <Border Background="#16213E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6" Padding="6" Margin="0,4,0,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="10" Opacity="0.5" Direction="270" ShadowDepth="4"/>
+                </Border.Effect>
+                <StackPanel>
+                    <Button x:Name="PopupAdd" Content="＋ Add" Style="{StaticResource IconBtn}" Background="#276749" Foreground="White" Width="120" HorizontalContentAlignment="Left" Margin="0,0,0,4" Click="BtnAdd_Click"/>
+                    <Button x:Name="PopupEdit" Content="✎ Edit" Style="{StaticResource IconBtn}" Background="#2C5282" Foreground="White" Width="120" HorizontalContentAlignment="Left" Margin="0,0,0,4" Click="BtnDetailEdit_Click"/>
+                    <Button x:Name="PopupDelete" Content="🗑 Delete" Style="{StaticResource IconBtn}" Background="#742A2A" Foreground="White" Width="120" HorizontalContentAlignment="Left" Click="BtnDelete_Click"/>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </UserControl>

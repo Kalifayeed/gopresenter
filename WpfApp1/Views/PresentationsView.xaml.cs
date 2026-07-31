@@ -36,6 +36,14 @@ namespace GoPresenter.Views
 
         private MediaItem? _selected;
 
+        public void OpenDropdown(UIElement target)
+        {
+            PopupEdit.IsEnabled = _selected != null;
+            PopupDelete.IsEnabled = _selected != null;
+            ActionsPopup.PlacementTarget = target;
+            ActionsPopup.IsOpen = true;
+        }
+
 
         public ObservableCollection<SlideItem> Slides { get; set; } = new();
         public ObservableCollection<SlideItem> LiveSlides { get; set; } = new();
@@ -110,25 +118,12 @@ namespace GoPresenter.Views
         {
             _selected = item;
 
-            BtnDelete.IsEnabled = item != null;
-
             if (item == null)
             {
                 PanelEmpty.Visibility  = Visibility.Visible;
                 PanelDetail.Visibility = Visibility.Collapsed;
                 return;
             }
-
-            // Header
-            TbDetailTypeIcon.Text = item.TypeIcon;
-            TbDetailLabel.Text    = item.Label;
-            TbDetailFileName.Text = item.FileName;
-            TbDetailType.Text     = item.MediaType.ToUpper();
-
-            BorderDetailType.Background = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(0x7B, 0x2C, 0xBF));
-            TbDetailType.Foreground = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Colors.White);
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;

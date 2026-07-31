@@ -92,7 +92,10 @@ namespace GoPresenter
         }
 
         private void BtnPresentations_Click(object sender, RoutedEventArgs e)
-            => NavigateToPresentations();
+        {
+            NavigateToPresentations();
+            _presentationsView?.OpenDropdown(BtnPresentations);
+        }
 
         private void BtnThemes_Click(object sender, RoutedEventArgs e)
             => NavigateToThemes();
@@ -412,6 +415,7 @@ namespace GoPresenter
                 PrimaryVideoPreview.Visibility = Visibility.Visible;
                 PrimaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
                 PrimaryVideoPreview.Play();
+                PrimaryVideoPreview.Pause(); // Start paused in preview
             }
             else
             {
@@ -477,6 +481,12 @@ namespace GoPresenter
                 SecondaryVideoPreview.Play();
 
                 _output.PlayVideo(filePath);
+
+                if (_primaryFullContent == _secondaryFullContent)
+                {
+                    PrimaryVideoPreview.Play();
+                }
+
                 TbSecondaryPreviewContent.Text = "";
             }
             else
@@ -492,27 +502,36 @@ namespace GoPresenter
         private void OnMediaPlay()
         {
             PrimaryVideoPreview.Play();
+            SecondaryVideoPreview.Play();
             _output.ResumeVideo();
         }
 
         private void OnMediaPause()
         {
             PrimaryVideoPreview.Pause();
+            SecondaryVideoPreview.Pause();
             _output.PauseVideo();
         }
 
         private void OnMediaRewind()
         {
             if (PrimaryVideoPreview.Position.TotalSeconds > 10)
+            {
                 PrimaryVideoPreview.Position -= TimeSpan.FromSeconds(10);
+                SecondaryVideoPreview.Position -= TimeSpan.FromSeconds(10);
+            }
             else
+            {
                 PrimaryVideoPreview.Position = TimeSpan.Zero;
+                SecondaryVideoPreview.Position = TimeSpan.Zero;
+            }
             _output.SeekVideo(TimeSpan.FromSeconds(-10));
         }
 
         private void OnMediaForward()
         {
             PrimaryVideoPreview.Position += TimeSpan.FromSeconds(10);
+            SecondaryVideoPreview.Position += TimeSpan.FromSeconds(10);
             _output.SeekVideo(TimeSpan.FromSeconds(10));
         }
 
@@ -523,7 +542,7 @@ namespace GoPresenter
             
             try
             {
-                var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute))) { Stretch = Stretch.UniformToFill };
+                var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute))) { Stretch = Stretch.Uniform };
                 PrimaryPreviewBorder.Background = brush;
             }
             catch { }
@@ -536,10 +555,10 @@ namespace GoPresenter
             try
             {
                 var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute));
-                _output.SetBackground(bmp);
+                _output.SetBackground(bmp, Stretch.Uniform);
                 _output.ShowText(""); 
 
-                var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+                var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
                 SecondaryPreviewBorder.Background = brush;
             }
             catch (Exception ex)
