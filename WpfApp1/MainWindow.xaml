@@ -119,7 +119,7 @@
                 <!-- Content panels -->
                 <RowDefinition Height="*"/>
                 <!-- Preview bar -->
-                <RowDefinition Height="180"/>
+                <RowDefinition Height="260"/>
             </Grid.RowDefinitions>
 
             <!-- Toolbar -->
