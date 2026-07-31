@@ -68,7 +68,10 @@ namespace GoPresenter
         // ── Navigation ────────────────────────────────────────────────────────
 
         private void BtnSongs_Click(object sender, RoutedEventArgs e)
-            => NavigateToSongs();
+        {
+            NavigateToSongs();
+            _songsView?.OpenDropdown(BtnSongs);
+        }
 
         private void BtnScripture_Click(object sender, RoutedEventArgs e)
             => NavigateToScripture();

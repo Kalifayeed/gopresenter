@@ -52,6 +52,12 @@ namespace GoPresenter.Views
             Loaded += (_, _) => RefreshList();
         }
 
+        public void OpenDropdown(UIElement target)
+        {
+            SongsPopup.PlacementTarget = target;
+            SongsPopup.IsOpen = true;
+        }
+
         // ── Library management ────────────────────────────────────────────────
 
         private void RefreshList(string? query = null)
