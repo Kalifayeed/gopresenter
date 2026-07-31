@@ -29,9 +29,12 @@
                    Visibility="Collapsed"/>
         </Border>
 
-        <!-- ② Video layer (LibVLCSharp) -->
-        <vlc:VideoView x:Name="VideoView"
-                       Visibility="Collapsed"/>
+        <!-- ② Video layer (WPF MediaElement) -->
+        <MediaElement x:Name="VideoView"
+                      Visibility="Collapsed"
+                      LoadedBehavior="Manual"
+                      Stretch="Uniform"
+                      ScrubbingEnabled="True"/>
 
         <!-- ③ Text / lyrics / scripture layer -->
         <Grid x:Name="TextLayer" Visibility="Collapsed">

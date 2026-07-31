@@ -159,6 +159,10 @@ namespace GoPresenter
                 _mediaView = new MediaView();
                 _mediaView.SendToOutputRequested += OnMediaOutput;
                 _mediaView.PreviewOutputRequested += OnMediaPreview;
+                _mediaView.PlayVideoRequested += OnMediaPlay;
+                _mediaView.PauseVideoRequested += OnMediaPause;
+                _mediaView.RewindVideoRequested += OnMediaRewind;
+                _mediaView.ForwardVideoRequested += OnMediaForward;
             }
 
             MainContentArea.Content = _mediaView;
@@ -455,6 +459,33 @@ namespace GoPresenter
             }
         }
 
+        private void OnMediaPlay()
+        {
+            PrimaryVideoPreview.Play();
+            _output.ResumeVideo();
+        }
+
+        private void OnMediaPause()
+        {
+            PrimaryVideoPreview.Pause();
+            _output.PauseVideo();
+        }
+
+        private void OnMediaRewind()
+        {
+            if (PrimaryVideoPreview.Position.TotalSeconds > 10)
+                PrimaryVideoPreview.Position -= TimeSpan.FromSeconds(10);
+            else
+                PrimaryVideoPreview.Position = TimeSpan.Zero;
+            _output.SeekVideo(TimeSpan.FromSeconds(-10));
+        }
+
+        private void OnMediaForward()
+        {
+            PrimaryVideoPreview.Position += TimeSpan.FromSeconds(10);
+            _output.SeekVideo(TimeSpan.FromSeconds(10));
+        }
+
         private void OnPresentationPreview(string slidePath)
         {
             _primaryFullContent = "PPT:" + slidePath;
@@ -613,6 +644,9 @@ namespace GoPresenter
         private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
         {
             _isSecondaryCleared = true;
+            SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+            SecondaryVideoPreview.Stop();
+            SecondaryPreviewBorder.Visibility = Visibility.Visible;
             _output.Clear();
             
             // Re-apply primary theme to output screen

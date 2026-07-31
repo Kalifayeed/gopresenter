@@ -23,6 +23,11 @@ namespace GoPresenter.Views
         /// </summary>
         public event Action<string>? SendToOutputRequested;
         public event Action<string>? PreviewOutputRequested;
+        
+        public event Action? PlayVideoRequested;
+        public event Action? PauseVideoRequested;
+        public event Action? RewindVideoRequested;
+        public event Action? ForwardVideoRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -103,31 +108,30 @@ namespace GoPresenter.Views
             TbInfoType.Text  = item.MediaType;
             TbInfoAdded.Text = item.AddedAt.ToLocalTime().ToString("yyyy-MM-dd  HH:mm");
 
-            // Image preview
+            // Image/Video/Audio logic
             if (item.MediaType == "image")
             {
-                ImgPreview.Visibility = Visibility.Visible;
                 try
                 {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.UriSource       = new Uri(item.FilePath, UriKind.Absolute);
-                    bmp.CacheOption     = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = 800;   // cap memory usage
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    ImgPreview.Source = bmp;
+                    ImgPreview.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(item.FilePath, UriKind.Absolute));
+                    ImgPreview.Visibility = Visibility.Visible;
+                    VideoControlsPanel.Visibility = Visibility.Collapsed;
                 }
                 catch
                 {
-                    ImgPreview.Source    = null;
                     ImgPreview.Visibility = Visibility.Collapsed;
+                    VideoControlsPanel.Visibility = Visibility.Collapsed;
                 }
+            }
+            else if (item.MediaType == "video" || item.MediaType == "audio")
+            {
+                ImgPreview.Visibility = Visibility.Collapsed;
+                VideoControlsPanel.Visibility = Visibility.Visible;
             }
             else
             {
-                ImgPreview.Source    = null;
                 ImgPreview.Visibility = Visibility.Collapsed;
+                VideoControlsPanel.Visibility = Visibility.Collapsed;
             }
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
@@ -264,5 +268,10 @@ namespace GoPresenter.Views
                 e.Handled = true;
             }
         }
+
+        private void BtnRewind_Click(object sender, RoutedEventArgs e) => RewindVideoRequested?.Invoke();
+        private void BtnPlay_Click(object sender, RoutedEventArgs e) => PlayVideoRequested?.Invoke();
+        private void BtnPause_Click(object sender, RoutedEventArgs e) => PauseVideoRequested?.Invoke();
+        private void BtnForward_Click(object sender, RoutedEventArgs e) => ForwardVideoRequested?.Invoke();
     }
 }

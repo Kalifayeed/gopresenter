@@ -178,17 +178,21 @@
                                 </StackPanel>
                             </DockPanel>
                             
-                            <Border x:Name="PrimaryPreviewBorder" Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
-                                <TextBlock x:Name="TbPrimaryPreviewContent"
-                                           Text="No slide selected"
-                                           FontFamily="Segoe UI"
-                                           FontSize="13"
-                                           Foreground="#8B949E"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           HorizontalAlignment="Center"
-                                           Margin="8"/>
+                            <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                                <Grid>
+                                    <Border x:Name="PrimaryPreviewBorder" CornerRadius="4"/>
+                                    <MediaElement x:Name="PrimaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="True"/>
+                                    <TextBlock x:Name="TbPrimaryPreviewContent"
+                                               Text="No slide selected"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#8B949E"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               Margin="8"/>
+                                </Grid>
                             </Border>
                         </Grid>
                     </Border>
@@ -236,17 +240,21 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <Border x:Name="SecondaryPreviewBorder" Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
-                                <TextBlock x:Name="TbSecondaryPreviewContent"
-                                           Text="Secondary output clear"
-                                           FontFamily="Segoe UI"
-                                           FontSize="13"
-                                           Foreground="#8B949E"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           HorizontalAlignment="Center"
-                                           Margin="8"/>
+                            <Border Grid.Row="1" Margin="12,0,12,12" Background="#0D1117" CornerRadius="4">
+                                <Grid>
+                                    <Border x:Name="SecondaryPreviewBorder" CornerRadius="4"/>
+                                    <MediaElement x:Name="SecondaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="True"/>
+                                    <TextBlock x:Name="TbSecondaryPreviewContent"
+                                               Text="Secondary output clear"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#8B949E"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               Margin="8"/>
+                                </Grid>
                             </Border>
                         </Grid>
                     </Border>
