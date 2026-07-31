@@ -406,7 +406,7 @@ namespace GoPresenter
                 }
                 catch { }
             }
-            else if (ext is ".mp4" or ".avi" or ".mov" or ".wmv" or ".mkv")
+            else if (ext is ".mp4" or ".avi" or ".mov" or ".wmv" or ".mkv" or ".mp3" or ".wav" or ".aac" or ".wma" or ".m4a")
             {
                 PrimaryPreviewBorder.Visibility = Visibility.Collapsed;
                 PrimaryVideoPreview.Visibility = Visibility.Visible;
@@ -469,7 +469,7 @@ namespace GoPresenter
                 }
                 TbSecondaryPreviewContent.Text = "";
             }
-            else if (ext is ".mp4" or ".avi" or ".mov" or ".wmv" or ".mkv")
+            else if (ext is ".mp4" or ".avi" or ".mov" or ".wmv" or ".mkv" or ".mp3" or ".wav" or ".aac" or ".wma" or ".m4a")
             {
                 SecondaryPreviewBorder.Visibility = Visibility.Collapsed;
                 SecondaryVideoPreview.Visibility = Visibility.Visible;
