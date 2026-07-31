@@ -114,40 +114,21 @@
         <!-- ═══════════════════════  MAIN CONTENT  ═══════════════════════ -->
         <Grid Grid.Row="1">
             <Grid.RowDefinitions>
-                <!-- Toolbar -->
-                <RowDefinition Height="48"/>
                 <!-- Content panels -->
                 <RowDefinition Height="*"/>
                 <!-- Preview bar -->
                 <RowDefinition Height="260"/>
             </Grid.RowDefinitions>
 
-            <!-- Toolbar -->
-            <Border Grid.Row="0" Background="#16213E" BorderBrush="#2D3748" BorderThickness="0,0,0,1">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
-                    <TextBlock x:Name="TbCurrentSection"
-                               Text="Songs"
-                               FontFamily="Segoe UI Semibold"
-                               FontSize="16"
-                               Foreground="#E2E8F0"
-                               VerticalAlignment="Center"/>
-                    <TextBlock Text=" › " Foreground="#4A5568" FontSize="16" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TbCurrentItem"
-                               Text="Select a song…"
-                               FontFamily="Segoe UI"
-                               FontSize="14"
-                               Foreground="#718096"
-                               VerticalAlignment="Center"/>
-                </StackPanel>
-            </Border>
+
 
             <!-- Content area (hosts different views) -->
             <ContentControl x:Name="MainContentArea"
-                            Grid.Row="1"
+                            Grid.Row="0"
                             Background="#1A1A2E"/>
 
             <!-- Output preview bar -->
-            <Border Grid.Row="2" Background="#0D1117" BorderBrush="#2D3748" BorderThickness="0,1,0,0">
+            <Border Grid.Row="1" Background="#0D1117" BorderBrush="#2D3748" BorderThickness="0,1,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

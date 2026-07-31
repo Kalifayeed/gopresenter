@@ -98,8 +98,7 @@ namespace GoPresenter
 
         private void NavigateToSongs()
         {
-            TbCurrentSection.Text = "Songs";
-            TbCurrentItem.Text    = "Add, edit or select a song";
+
 
             if (_songsView == null)
             {
@@ -113,8 +112,7 @@ namespace GoPresenter
 
         private void NavigateToScripture()
         {
-            TbCurrentSection.Text = "Scripture";
-            TbCurrentItem.Text    = "Browse or search the Bible";
+
 
             if (_scriptureView == null)
             {
@@ -128,8 +126,7 @@ namespace GoPresenter
 
         private void NavigateToAnnouncements()
         {
-            TbCurrentSection.Text = "Announcements";
-            TbCurrentItem.Text    = "Manage announcements";
+
 
             if (_announcementsView == null)
             {
@@ -143,8 +140,7 @@ namespace GoPresenter
 
         private void NavigateToMedia()
         {
-            TbCurrentSection.Text = "Media";
-            TbCurrentItem.Text    = "Manage images, audio, and video";
+
 
             if (_mediaView == null)
             {
@@ -158,8 +154,7 @@ namespace GoPresenter
 
         private void NavigateToThemes()
         {
-            TbCurrentSection.Text = "Themes";
-            TbCurrentItem.Text    = "Manage presentation themes";
+
 
             if (_themesView == null)
             {
@@ -172,8 +167,7 @@ namespace GoPresenter
 
         private void NavigateToPresentations()
         {
-            TbCurrentSection.Text = "PPT";
-            TbCurrentItem.Text    = "Upload and project PPT files";
+
 
             if (_presentationsView == null)
             {
@@ -223,8 +217,7 @@ namespace GoPresenter
 
         private void NavigatePlaceholder(string section)
         {
-            TbCurrentSection.Text = section;
-            TbCurrentItem.Text    = $"Coming soon…";
+
             MainContentArea.Content = null;
         }
 
