@@ -477,10 +477,42 @@
 
             <!-- Results list (shared by both tabs) -->
             <Grid Grid.Row="3">
+                
+                <!-- Book list (browse tab only) -->
+                <ListBox x:Name="LbAllBooks"
+                         Background="Transparent" BorderThickness="0"
+                         Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="14"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="LbAllBooks_SelectionChanged"
+                         Visibility="Visible">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="16,12"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="#1E293B" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#16213E"/>
+                                                <Setter Property="Foreground" Value="#E2E8F0"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+
                 <!-- Populated results -->
                 <ListBox x:Name="ResultsList"
                          Background="Transparent"
                          BorderThickness="0"
+                         Visibility="Collapsed"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ItemContainerStyle="{StaticResource ResultItem}"
                          SelectionChanged="ResultsList_SelectionChanged">

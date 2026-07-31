@@ -47,6 +47,7 @@ namespace GoPresenter.Views
         private async Task InitAsync()
         {
             TbStatus.Text = "Checking Bible database…";
+            LbAllBooks.ItemsSource = ScriptureRepository.AllBooks;
 
             // Populate Translations FIRST so the dropdown is never empty
             _loading = true;
@@ -132,6 +133,17 @@ namespace GoPresenter.Views
                 
                 // Unselect so they can click it again if they backspace
                 LbBookSuggestions.SelectedItem = null;
+            }
+        }
+
+        private void LbAllBooks_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (LbAllBooks.SelectedItem is string book)
+            {
+                TbBrowseInput.Text = book + " ";
+                TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
+                TbBrowseInput.Focus();
+                LbAllBooks.SelectedItem = null;
             }
         }
 
@@ -300,6 +312,8 @@ namespace GoPresenter.Views
             PanelBrowse.Visibility   = Visibility.Visible;
             PanelSearch.Visibility   = Visibility.Collapsed;
             PanelNoResults.Visibility = Visibility.Collapsed;
+            LbAllBooks.Visibility    = Visibility.Visible;
+            ResultsList.Visibility   = Visibility.Collapsed;
 
             BtnTabBrowse.Background = new System.Windows.Media.SolidColorBrush(
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#3182CE"));
@@ -313,6 +327,8 @@ namespace GoPresenter.Views
         {
             PanelSearch.Visibility  = Visibility.Visible;
             PanelBrowse.Visibility  = Visibility.Collapsed;
+            LbAllBooks.Visibility   = Visibility.Collapsed;
+            ResultsList.Visibility  = Visibility.Visible;
 
             BtnTabSearch.Background = new System.Windows.Media.SolidColorBrush(
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#3182CE"));
