@@ -518,24 +518,42 @@ namespace GoPresenter
 
         private void OnMediaRewind()
         {
-            if (PrimaryVideoPreview.Position.TotalSeconds > 10)
+            var currentPos = _output.VideoPosition;
+            if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
             {
-                PrimaryVideoPreview.Position -= TimeSpan.FromSeconds(10);
-                SecondaryVideoPreview.Position -= TimeSpan.FromSeconds(10);
+                currentPos = SecondaryVideoPreview.Position;
             }
-            else
+            else if (currentPos == TimeSpan.Zero && PrimaryVideoPreview.Visibility == Visibility.Visible)
             {
-                PrimaryVideoPreview.Position = TimeSpan.Zero;
-                SecondaryVideoPreview.Position = TimeSpan.Zero;
+                currentPos = PrimaryVideoPreview.Position;
             }
-            _output.SeekVideo(TimeSpan.FromSeconds(-10));
+
+            var targetPos = currentPos > TimeSpan.FromSeconds(10)
+                ? currentPos - TimeSpan.FromSeconds(10)
+                : TimeSpan.Zero;
+
+            PrimaryVideoPreview.Position = targetPos;
+            SecondaryVideoPreview.Position = targetPos;
+            _output.SetVideoPosition(targetPos);
         }
 
         private void OnMediaForward()
         {
-            PrimaryVideoPreview.Position += TimeSpan.FromSeconds(10);
-            SecondaryVideoPreview.Position += TimeSpan.FromSeconds(10);
-            _output.SeekVideo(TimeSpan.FromSeconds(10));
+            var currentPos = _output.VideoPosition;
+            if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
+            {
+                currentPos = SecondaryVideoPreview.Position;
+            }
+            else if (currentPos == TimeSpan.Zero && PrimaryVideoPreview.Visibility == Visibility.Visible)
+            {
+                currentPos = PrimaryVideoPreview.Position;
+            }
+
+            var targetPos = currentPos + TimeSpan.FromSeconds(10);
+
+            PrimaryVideoPreview.Position = targetPos;
+            SecondaryVideoPreview.Position = targetPos;
+            _output.SetVideoPosition(targetPos);
         }
 
         private void OnPresentationPreview(string slidePath)

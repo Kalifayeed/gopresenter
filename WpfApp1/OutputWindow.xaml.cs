@@ -59,7 +59,16 @@ namespace GoPresenter
 
         public void PauseVideo() { VideoView.Pause(); }
         public void ResumeVideo() { VideoView.Play(); }
-        public void SeekVideo(TimeSpan offset) { VideoView.Position += offset; }
+        public void SeekVideo(TimeSpan offset)
+        {
+            var newPos = VideoView.Position + offset;
+            VideoView.Position = newPos < TimeSpan.Zero ? TimeSpan.Zero : newPos;
+        }
+        public void SetVideoPosition(TimeSpan position)
+        {
+            VideoView.Position = position < TimeSpan.Zero ? TimeSpan.Zero : position;
+        }
+        public TimeSpan VideoPosition => VideoView.Position;
         
         /// <summary>Sets the background image behind the text layer.</summary>
         public void SetBackground(ImageSource? source, Stretch stretch = Stretch.UniformToFill)
