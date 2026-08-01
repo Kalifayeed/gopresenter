@@ -40,32 +40,18 @@ namespace GoPresenter.Repositories
 
         public static readonly IReadOnlyList<string> Translations = new[] 
         { 
-            "KJV", "BBE", "SVD", "SCH", "GRE", "ESP", "RVR", "FIN", 
-            "FPR", "APE", "KOR", "PAA", "PAC", "PNV", "RCO", "RUS", 
-            "VIE", "ZCU", "ZNC" 
+            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB"
         };
 
         public static string GetTranslationName(string code) => code switch
         {
+            "NIV" => "NIV — New International Version",
+            "NLT" => "NLT — New Living Translation",
+            "AMP" => "AMP — Amplified Bible",
             "KJV" => "KJV — King James Version",
-            "BBE" => "BBE — Bible in Basic English",
-            "SVD" => "SVD — Arabic Smith & Van Dyck",
-            "SCH" => "SCH — German Schlachter",
-            "GRE" => "GRE — Greek New Testament",
-            "ESP" => "ESP — Esperanto",
-            "RVR" => "RVR — Spanish Reina-Valera",
-            "FIN" => "FIN — Finnish",
-            "FPR" => "FPR — Finnish Pyhä Raamattu",
-            "APE" => "APE — French Ostervald",
-            "KOR" => "KOR — Korean",
-            "PAA" => "PAA — Portuguese Almeida Recebida",
-            "PAC" => "PAC — Portuguese Almeida Corrigida Fiel",
-            "PNV" => "PNV — Portuguese Nova Versão Internacional",
-            "RCO" => "RCO — Romanian Cornilescu",
-            "RUS" => "RUS — Russian Synodal",
-            "VIE" => "VIE — Vietnamese",
-            "ZCU" => "ZCU — Chinese Union Version",
-            "ZNC" => "ZNC — Chinese New Chinese Version",
+            "NKJV" => "NKJV — New King James Version",
+            "ESV" => "ESV — English Standard Version",
+            "NASB" => "NASB — New American Standard Bible",
             _ => code
         };
 
@@ -81,91 +67,130 @@ namespace GoPresenter.Repositories
         }
 
         /// <summary>
-        /// Downloads the specified JSON from a CDN and bulk-inserts all verses.
+        /// Downloads the specified SQL from the SQLite-Databases repo and bulk-inserts all verses.
         /// </summary>
         public static async Task SeedVersionAsync(string version, IProgress<(int done, int total)>? progress = null)
         {
             if (IsVersionSeeded(version)) return;
 
-            var bibles = new Dictionary<string, string> 
+            var bibles = new Dictionary<string, (string url, string tableName, string chapterCol)> 
             {
-                { "KJV", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json" },
-                { "BBE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_bbe.json" },
-                { "SVD", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ar_svd.json" },
-                { "SCH", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/de_schlachter.json" },
-                { "GRE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/el_greek.json" },
-                { "ESP", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/eo_esperanto.json" },
-                { "RVR", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/es_rvr.json" },
-                { "FIN", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/fi_finnish.json" },
-                { "FPR", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/fi_pr.json" },
-                { "APE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/fr_apee.json" },
-                { "KOR", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ko_ko.json" },
-                { "PAA", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_aa.json" },
-                { "PAC", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json" },
-                { "PNV", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_nvi.json" },
-                { "RCO", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ro_cornilescu.json" },
-                { "RUS", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/ru_synodal.json" },
-                { "VIE", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/vi_vietnamese.json" },
-                { "ZCU", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/zh_cuv.json" },
-                { "ZNC", "https://raw.githubusercontent.com/thiagobodruk/bible/master/json/zh_ncv.json" }
+                { "KJV", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/kjv%20sqlite.sql", "kjv", "chapternumber") },
+                { "NIV", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/niv%20sqlite.sql", "niv", "chapternumber") },
+                { "NLT", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/nlt%20sqlite.sql", "nlt", "chapternumber") },
+                { "AMP", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/amplified%20sqlite.sql", "amplified", "chapter") },
+                { "NKJV", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/nkjv%20sqlite.sql", "nkjv", "chapter") },
+                { "ESV", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/esv%20sqlite.sql", "esv", "chapter") },
+                { "NASB", ("https://raw.githubusercontent.com/BIBLE-Study/SQLite-Databases/main/nasb%20sqlite.sql", "nasb", "chapternumber") }
             };
 
-            if (!bibles.TryGetValue(version, out string? url))
+            if (!bibles.TryGetValue(version, out var bibleInfo))
                 throw new Exception($"Unknown translation {version}");
 
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
 
-            int total = 31102; // Approx verses
-            int done = 0;
+            progress?.Report((0, 100)); // Reporting start
 
-            var json = await http.GetStringAsync(url);
-            using var doc = JsonDocument.Parse(json);
-            var books = doc.RootElement.EnumerateArray().ToList();
+            var sqlContent = await http.GetStringAsync(bibleInfo.url);
 
+            // Execute the raw SQL dump to create and populate the translation table
+            using (var cmd = DatabaseService.Sqlite.CreateCommand())
+            {
+                cmd.CommandText = sqlContent;
+                cmd.ExecuteNonQuery();
+            }
+
+            // Migrate data to ScriptureVerses and map book codes to full names
             using var tx = DatabaseService.Sqlite.BeginTransaction();
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
-                VALUES (@book, @chapter, @verse, @text, @translation)
+            using var migrateCmd = DatabaseService.Sqlite.CreateCommand();
+            migrateCmd.Transaction = tx;
+            
+            string caseStatement = """
+                CASE book
+                    WHEN 'Gen' THEN 'Genesis'
+                    WHEN 'Exo' THEN 'Exodus'
+                    WHEN 'Lev' THEN 'Leviticus'
+                    WHEN 'Num' THEN 'Numbers'
+                    WHEN 'Deu' THEN 'Deuteronomy'
+                    WHEN 'Jos' THEN 'Joshua'
+                    WHEN 'Jdg' THEN 'Judges'
+                    WHEN 'Rth' THEN 'Ruth'
+                    WHEN '1Sa' THEN '1 Samuel'
+                    WHEN '2Sa' THEN '2 Samuel'
+                    WHEN '1Ki' THEN '1 Kings'
+                    WHEN '2Ki' THEN '2 Kings'
+                    WHEN '1Ch' THEN '1 Chronicles'
+                    WHEN '2Ch' THEN '2 Chronicles'
+                    WHEN 'Ezr' THEN 'Ezra'
+                    WHEN 'Neh' THEN 'Nehemiah'
+                    WHEN 'Est' THEN 'Esther'
+                    WHEN 'Job' THEN 'Job'
+                    WHEN 'Psa' THEN 'Psalms'
+                    WHEN 'Pro' THEN 'Proverbs'
+                    WHEN 'Ecc' THEN 'Ecclesiastes'
+                    WHEN 'Son' THEN 'Song of Solomon'
+                    WHEN 'Isa' THEN 'Isaiah'
+                    WHEN 'Jer' THEN 'Jeremiah'
+                    WHEN 'Lam' THEN 'Lamentations'
+                    WHEN 'Eze' THEN 'Ezekiel'
+                    WHEN 'Dan' THEN 'Daniel'
+                    WHEN 'Hos' THEN 'Hosea'
+                    WHEN 'Joe' THEN 'Joel'
+                    WHEN 'Amo' THEN 'Amos'
+                    WHEN 'Oba' THEN 'Obadiah'
+                    WHEN 'Jon' THEN 'Jonah'
+                    WHEN 'Mic' THEN 'Micah'
+                    WHEN 'Nah' THEN 'Nahum'
+                    WHEN 'Hab' THEN 'Habakkuk'
+                    WHEN 'Zep' THEN 'Zephaniah'
+                    WHEN 'Hag' THEN 'Haggai'
+                    WHEN 'Zec' THEN 'Zechariah'
+                    WHEN 'Mal' THEN 'Malachi'
+                    WHEN 'Mat' THEN 'Matthew'
+                    WHEN 'Mar' THEN 'Mark'
+                    WHEN 'Luk' THEN 'Luke'
+                    WHEN 'Joh' THEN 'John'
+                    WHEN 'Act' THEN 'Acts'
+                    WHEN 'Rom' THEN 'Romans'
+                    WHEN '1Co' THEN '1 Corinthians'
+                    WHEN '2Co' THEN '2 Corinthians'
+                    WHEN 'Gal' THEN 'Galatians'
+                    WHEN 'Eph' THEN 'Ephesians'
+                    WHEN 'Php' THEN 'Philippians'
+                    WHEN 'Col' THEN 'Colossians'
+                    WHEN '1Th' THEN '1 Thessalonians'
+                    WHEN '2Th' THEN '2 Thessalonians'
+                    WHEN '1Ti' THEN '1 Timothy'
+                    WHEN '2Ti' THEN '2 Timothy'
+                    WHEN 'Tit' THEN 'Titus'
+                    WHEN 'Phm' THEN 'Philemon'
+                    WHEN 'Heb' THEN 'Hebrews'
+                    WHEN 'Jas' THEN 'James'
+                    WHEN '1Pe' THEN '1 Peter'
+                    WHEN '2Pe' THEN '2 Peter'
+                    WHEN '1Jo' THEN '1 John'
+                    WHEN '2Jo' THEN '2 John'
+                    WHEN '3Jo' THEN '3 John'
+                    WHEN 'Jud' THEN 'Jude'
+                    WHEN 'Rev' THEN 'Revelation'
+                    ELSE book
+                END
                 """;
 
-            var pBook        = cmd.Parameters.Add("@book",        SqliteType.Text);
-            var pChapter     = cmd.Parameters.Add("@chapter",     SqliteType.Integer);
-            var pVerse       = cmd.Parameters.Add("@verse",       SqliteType.Integer);
-            var pText        = cmd.Parameters.Add("@text",        SqliteType.Text);
-            var pTranslation = cmd.Parameters.Add("@translation", SqliteType.Text);
-            pTranslation.Value = version;
-
-            foreach (var bookEl in books)
-            {
-                string bookName = bookEl.GetProperty("name").GetString() ?? "";
-                int chapterNum  = 0;
-
-                foreach (var chapterEl in bookEl.GetProperty("chapters").EnumerateArray())
-                {
-                    chapterNum++;
-                    int verseNum = 0;
-
-                    foreach (var verseEl in chapterEl.EnumerateArray())
-                    {
-                        verseNum++;
-                        pBook.Value    = bookName;
-                        pChapter.Value = chapterNum;
-                        pVerse.Value   = verseNum;
-                        pText.Value    = verseEl.GetString() ?? "";
-                        cmd.ExecuteNonQuery();
-
-                        done++;
-                        if (done % 1000 == 0)
-                            progress?.Report((done, total));
-                    }
-                }
-            }
+            migrateCmd.CommandText = $"""
+                INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
+                SELECT {caseStatement}, {bibleInfo.chapterCol}, versenumber, verse, @translation 
+                FROM "{bibleInfo.tableName}";
+                
+                DROP TABLE "{bibleInfo.tableName}";
+                """;
+            migrateCmd.Parameters.AddWithValue("@translation", version);
+            migrateCmd.ExecuteNonQuery();
+            
             tx.Commit();
-            progress?.Report((total, total));
+            progress?.Report((100, 100));
 
-            // Create index for fast full-text search
+            // Ensure indices exist
             using var idxCmd = DatabaseService.Sqlite.CreateCommand();
             idxCmd.CommandText = """
                 CREATE INDEX IF NOT EXISTS idx_scripture_book_ch ON ScriptureVerses(Book, Chapter);

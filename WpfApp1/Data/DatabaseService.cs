@@ -85,6 +85,24 @@ namespace GoPresenter.Data
             CreateLiteDbSchema();
 
             System.Diagnostics.Debug.WriteLine("[DB] Databases initialized.");
+
+            // Ensure Bible versions are seeded on startup
+            Task.Run(async () =>
+            {
+                var versions = new[] { "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB" };
+                foreach (var version in versions)
+                {
+                    try
+                    {
+                        await GoPresenter.Repositories.ScriptureRepository.SeedVersionAsync(version);
+                        System.Diagnostics.Debug.WriteLine($"[DB] Seeded version: {version}");
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[DB] Error seeding {version}: {ex.Message}");
+                    }
+                }
+            });
         }
 
         /// <summary>Cleanly closes both databases. Call on application exit.</summary>
