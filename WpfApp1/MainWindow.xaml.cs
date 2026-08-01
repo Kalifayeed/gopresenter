@@ -242,6 +242,12 @@ namespace GoPresenter
 
         private void RestorePrimaryPreviewBackground()
         {
+            PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+            PrimaryVideoPreview.Stop();
+            PrimaryVideoPreview.Close();
+            PrimaryVideoPreview.Source = null;
+            PrimaryPreviewBorder.Visibility = Visibility.Visible;
+
             try
             {
                 var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
@@ -352,6 +358,11 @@ namespace GoPresenter
         {
             _primaryFullContent = "ANN:" + ann.Id;
             _primaryAnnouncement = ann;
+            PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+            PrimaryVideoPreview.Stop();
+            PrimaryVideoPreview.Close();
+            PrimaryVideoPreview.Source = null;
+            PrimaryPreviewBorder.Visibility = Visibility.Visible;
             TbPrimaryPreviewContent.Text = "";
             TbPrimaryPreviewContent.Foreground = Brushes.White;
 
@@ -408,6 +419,8 @@ namespace GoPresenter
             {
                 PrimaryVideoPreview.Visibility = Visibility.Collapsed;
                 PrimaryVideoPreview.Stop();
+                PrimaryVideoPreview.Close();
+                PrimaryVideoPreview.Source = null;
                 PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 try
                 {
@@ -428,6 +441,8 @@ namespace GoPresenter
             {
                 PrimaryVideoPreview.Visibility = Visibility.Collapsed;
                 PrimaryVideoPreview.Stop();
+                PrimaryVideoPreview.Close();
+                PrimaryVideoPreview.Source = null;
                 PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
             }
@@ -563,6 +578,11 @@ namespace GoPresenter
         private void OnPresentationPreview(string slidePath)
         {
             _primaryFullContent = "PPT:" + slidePath;
+            PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+            PrimaryVideoPreview.Stop();
+            PrimaryVideoPreview.Close();
+            PrimaryVideoPreview.Source = null;
+            PrimaryPreviewBorder.Visibility = Visibility.Visible;
             TbPrimaryPreviewContent.Text = "";
             
             try
