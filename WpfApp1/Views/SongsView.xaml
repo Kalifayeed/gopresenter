@@ -356,13 +356,20 @@
                                     <Setter Property="Padding"    Value="10,6"/>
                                 </Style>
                             </ComboBox.ItemContainerStyle>
-                            <ComboBoxItem Content="12" Tag="12.0" IsSelected="True"/>
-                            <ComboBoxItem Content="16" Tag="16.0"/>
-                            <ComboBoxItem Content="24" Tag="24.0"/>
-                            <ComboBoxItem Content="32" Tag="32.0"/>
-                            <ComboBoxItem Content="48" Tag="48.0"/>
-                            <ComboBoxItem Content="54" Tag="54.0"/>
-                            <ComboBoxItem Content="72" Tag="72.0"/>
+                            <ComboBoxItem Content="16" Tag="16"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="24" Tag="24"/>
+                            <ComboBoxItem Content="28" Tag="28"/>
+                            <ComboBoxItem Content="32" Tag="32"/>
+                            <ComboBoxItem Content="36" Tag="36"/>
+                            <ComboBoxItem Content="40" Tag="40" IsSelected="True"/>
+                            <ComboBoxItem Content="44" Tag="44"/>
+                            <ComboBoxItem Content="48" Tag="48"/>
+                            <ComboBoxItem Content="54" Tag="54"/>
+                            <ComboBoxItem Content="60" Tag="60"/>
+                            <ComboBoxItem Content="72" Tag="72"/>
+                            <ComboBoxItem Content="84" Tag="84"/>
+                            <ComboBoxItem Content="96" Tag="96"/>
                         </ComboBox>
                         <TextBlock Text="Font Color" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbFontColor"

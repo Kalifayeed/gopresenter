@@ -284,9 +284,9 @@ namespace GoPresenter
             catch { }
         }
 
-        private double _secondaryFontSize = 12;
+        private double _secondaryFontSize = 40;
 
-        private void OnSendToOutput(string text, string colorHex = "#FFFFFF", double fontSize = 12)
+        private void OnSendToOutput(string text, string colorHex = "#FFFFFF", double fontSize = 40)
         {
             _isSecondaryCleared = false;
             _secondaryFullContent = text;
@@ -297,6 +297,7 @@ namespace GoPresenter
             _output.ShowText(text, colorHex, fontSize);
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Text = text;
+            TbSecondaryPreviewContent.FontSize = Math.Max(10, Math.Min(32, fontSize * 0.35));
 
             try 
             {
@@ -313,9 +314,9 @@ namespace GoPresenter
         /// Called by SongsView when the queue advances; shows the next song
         /// on the primary (operator) monitor preview bar.
         /// </summary>
-        private double _primaryFontSize = 12;
+        private double _primaryFontSize = 40;
 
-        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF", double fontSize = 12)
+        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF", double fontSize = 40)
         {
             RestorePrimaryPreviewBackground();
             _primaryFullContent = nextLyrics;
@@ -324,10 +325,12 @@ namespace GoPresenter
             if (nextLyrics == null)
             {
                 TbPrimaryPreviewContent.Text = "End of queue";
+                TbPrimaryPreviewContent.FontSize = 13;
             }
             else
             {
                 TbPrimaryPreviewContent.Text = nextLyrics;
+                TbPrimaryPreviewContent.FontSize = Math.Max(10, Math.Min(32, fontSize * 0.35));
             }
 
             try 

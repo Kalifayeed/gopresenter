@@ -18,7 +18,7 @@ namespace GoPresenter
 
         // ── Public API ────────────────────────────────────────────────────────
 
-        public void ShowText(string text, string? colorHex = null, double fontSize = 12)
+        public void ShowText(string text, string? colorHex = null, double fontSize = 40)
         {
             EnsureNotBlackout();
             StopVideo();

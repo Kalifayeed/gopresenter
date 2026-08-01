@@ -467,9 +467,18 @@ namespace GoPresenter.Views
 
         private double GetSelectedFontSize()
         {
-            if (CbFontSize?.SelectedItem is ComboBoxItem item && item.Tag is string sizeStr && double.TryParse(sizeStr, out double size))
-                return size;
-            return 12.0;
+            if (CbFontSize?.SelectedItem is ComboBoxItem item)
+            {
+                string? val = item.Tag as string ?? item.Content?.ToString();
+                if (!string.IsNullOrWhiteSpace(val) && double.TryParse(val, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double size))
+                    return size;
+            }
+            else if (CbFontSize != null && !string.IsNullOrWhiteSpace(CbFontSize.Text))
+            {
+                if (double.TryParse(CbFontSize.Text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double typedSize))
+                    return typedSize;
+            }
+            return 40.0;
         }
 
         private void CbFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
