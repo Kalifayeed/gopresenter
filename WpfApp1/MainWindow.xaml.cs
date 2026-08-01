@@ -260,7 +260,7 @@ namespace GoPresenter
             catch { }
         }
 
-        private void RestoreDefaultBackground()
+        private void RestoreSecondaryPreviewBackground()
         {
             try
             {
@@ -270,18 +270,22 @@ namespace GoPresenter
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
                     _output.SetBackground(bmp);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                    PrimaryPreviewBorder.Background = brush;
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
                 {
                     _output.SetBackground(null);
                     var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
-                    PrimaryPreviewBorder.Background = blackBrush;
                     SecondaryPreviewBorder.Background = blackBrush;
                 }
             }
             catch { }
+        }
+
+        private void RestoreDefaultBackground()
+        {
+            RestorePrimaryPreviewBackground();
+            RestoreSecondaryPreviewBackground();
         }
 
         private double _secondaryFontSize = 40;
@@ -681,7 +685,15 @@ namespace GoPresenter
         private void BtnClearPrimary_Click(object sender, RoutedEventArgs e)
         {
             _primaryFullContent = null;
+            PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+            PrimaryVideoPreview.Stop();
+            PrimaryVideoPreview.Close();
+            PrimaryVideoPreview.Source = null;
+            PrimaryPreviewBorder.Visibility = Visibility.Visible;
+            RestorePrimaryPreviewBackground();
             TbPrimaryPreviewContent.Text = "No slide selected";
+            TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+            TbPrimaryPreviewContent.FontSize = 13;
         }
 
         private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
@@ -716,32 +728,17 @@ namespace GoPresenter
             _isSecondaryCleared = true;
             SecondaryVideoPreview.Visibility = Visibility.Collapsed;
             SecondaryVideoPreview.Stop();
+            SecondaryVideoPreview.Close();
+            SecondaryVideoPreview.Source = null;
             SecondaryPreviewBorder.Visibility = Visibility.Visible;
             _output.Clear();
             
-            // Re-apply primary theme to output screen
-            try
-            {
-                var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
-                if (defaultTheme != null)
-                {
-                    if (!string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
-                    {
-                        var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
-                        _output.SetBackground(bmp);
-                    }
-                    else
-                    {
-                        _output.SetBackground(null);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error applying theme: {ex.Message}");
-            }
+            // Re-apply default theme to output screen and secondary preview
+            RestoreSecondaryPreviewBackground();
             
-            TbSecondaryPreviewContent.Text = "Secondary output clear";
+            TbSecondaryPreviewContent.Text = string.Empty;
+            TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+            TbSecondaryPreviewContent.FontSize = 13;
         }
 
         private void BtnBlackout_Click(object sender, RoutedEventArgs e)

@@ -114,6 +114,8 @@ namespace GoPresenter
         private void StopVideo()
         {
             VideoView.Stop();
+            VideoView.Close();
+            VideoView.Source = null;
         }
 
         private void EnsureNotBlackout()

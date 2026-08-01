@@ -245,7 +245,7 @@
                                     <Border x:Name="SecondaryPreviewBorder" CornerRadius="4"/>
                                     <MediaElement x:Name="SecondaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="True"/>
                                     <TextBlock x:Name="TbSecondaryPreviewContent"
-                                               Text="Secondary output clear"
+                                               Text=""
                                                FontFamily="Segoe UI"
                                                FontSize="13"
                                                Foreground="#8B949E"
