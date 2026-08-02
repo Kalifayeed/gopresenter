@@ -286,25 +286,27 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <!-- Song library -->
-            <ColumnDefinition Width="280" MinWidth="200"/>
+            <!-- Left: Songs & Queue -->
+            <ColumnDefinition Width="320" MinWidth="240"/>
             <!-- Splitter -->
             <ColumnDefinition Width="4"/>
-            <!-- Queue -->
-            <ColumnDefinition Width="260" MinWidth="180"/>
-            <!-- Splitter -->
-            <ColumnDefinition Width="4"/>
-            <!-- Detail / slides -->
+            <!-- Right: Detail / slides -->
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ══════════════════  LEFT: song library  ══════════════════ -->
+        <!-- ══════════════════  LEFT: queue & song library  ══════════════════ -->
         <Grid Grid.Column="0" Background="#131929">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>  <!-- toolbar -->
-                <RowDefinition Height="Auto"/>  <!-- search  -->
-                <RowDefinition Height="*"/>     <!-- list    -->
-                <RowDefinition Height="Auto"/>  <!-- status  -->
+                <!-- Queue section -->
+                <RowDefinition Height="260" MinHeight="100"/>
+                <!-- Splitter between Queue and Song Library -->
+                <RowDefinition Height="4"/>
+                <!-- Search -->
+                <RowDefinition Height="Auto"/>
+                <!-- Song list -->
+                <RowDefinition Height="*" MinHeight="100"/>
+                <!-- Status bar -->
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Songs Popup -->
@@ -394,8 +396,144 @@
                 </Border>
             </Popup>
 
+            <!-- ── Top: Queue Section ── -->
+            <Grid Grid.Row="0" Background="#0F1623">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- header -->
+                    <RowDefinition Height="*"/>     <!-- queue list -->
+                    <RowDefinition Height="Auto"/>  <!-- action bar -->
+                </Grid.RowDefinitions>
+
+                <!-- Queue header -->
+                <Border Grid.Row="0" Background="#16213E" Padding="12,10"
+                        BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="QUEUE" FontFamily="Segoe UI Semibold" FontSize="12"
+                                       Foreground="#A0AEC0" VerticalAlignment="Center" FontWeight="Bold"/>
+                            <Border x:Name="QueueCountBadge" Background="#0F3460" CornerRadius="8"
+                                    Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="TbQueueCount" Text="0" FontFamily="Segoe UI Semibold"
+                                           FontSize="11" Foreground="#4A90D9"/>
+                            </Border>
+                        </StackPanel>
+                        <Button DockPanel.Dock="Right" Content="Clear All"
+                                Style="{StaticResource SmallIconBtn}"
+                                Background="#2D3748" Foreground="#A0AEC0"
+                                Click="BtnClearQueue_Click"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Queue list -->
+                <ListBox x:Name="QueueList"
+                         Grid.Row="1"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemContainerStyle="{StaticResource QueueListItem}"
+                         SelectionChanged="QueueList_SelectionChanged"
+                         AllowDrop="True"
+                         Drop="QueueList_Drop"
+                         PreviewMouseMove="QueueList_PreviewMouseMove"
+                         PreviewMouseLeftButtonDown="QueueList_PreviewMouseLeftButtonDown">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Left: song info + status badge -->
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <!-- LIVE / NEXT badge -->
+                                        <Border x:Name="StatusBadge"
+                                                CornerRadius="3" Padding="5,1" Margin="0,0,6,0"
+                                                VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="Visibility"  Value="Visible"/>
+                                                            <Setter Property="Background"  Value="#276749"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                                            <Setter Property="Visibility"  Value="Visible"/>
+                                                            <Setter Property="Background"  Value="#0F3460"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusLabel}"
+                                                       FontFamily="Segoe UI Semibold" FontSize="9"
+                                                       Foreground="White"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontFamily="Segoe UI Semibold" FontSize="13"
+                                                   Foreground="#E2E8F0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Artist}"
+                                               FontFamily="Segoe UI" FontSize="11"
+                                               Foreground="#4A5568"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <!-- Right: reorder / remove buttons -->
+                                <StackPanel Grid.Column="1" Orientation="Vertical"
+                                            VerticalAlignment="Center" Margin="6,0,0,0">
+                                    <Button Content="▲" Style="{StaticResource SmallIconBtn}"
+                                            Background="#2D3748" Foreground="#A0AEC0"
+                                            Margin="0,0,0,2"
+                                            Tag="{Binding}"
+                                            Click="BtnQueueMoveUp_Click"/>
+                                    <Button Content="▼" Style="{StaticResource SmallIconBtn}"
+                                            Background="#2D3748" Foreground="#A0AEC0"
+                                            Margin="0,0,0,2"
+                                            Tag="{Binding}"
+                                            Click="BtnQueueMoveDown_Click"/>
+                                    <Button Content="✕" Style="{StaticResource SmallIconBtn}"
+                                            Background="#742A2A" Foreground="White"
+                                            Tag="{Binding}"
+                                            Click="BtnQueueRemove_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Queue action bar -->
+                <Border Grid.Row="2" Background="#16213E"
+                        BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+                        Padding="10,6">
+                    <StackPanel>
+                        <!-- Add selected song to queue -->
+                        <Button x:Name="BtnAddToQueue"
+                                Content="＋ Add to Queue"
+                                Style="{StaticResource IconBtn}"
+                                Background="#2C5282"
+                                Foreground="White"
+                                IsEnabled="False"
+                                HorizontalAlignment="Stretch"
+                                Click="BtnAddToQueue_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Splitter between Queue and Song Library -->
+            <GridSplitter Grid.Row="1"
+                          Height="4"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Center"
+                          Background="#0D1117"
+                          Cursor="SizeNS"/>
+
+            <!-- ── Bottom: Search & Song Library ── -->
             <!-- Search -->
-            <Border Grid.Row="1" Background="#16213E"
+            <Border Grid.Row="2" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,1"
                     Padding="10,8">
                 <TextBox x:Name="TbSearch"
@@ -413,7 +551,7 @@
 
             <!-- Song list -->
             <ListBox x:Name="SongList"
-                     Grid.Row="2"
+                     Grid.Row="3"
                      Background="Transparent"
                      BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -447,7 +585,7 @@
             </ListBox>
 
             <!-- Status bar -->
-            <Border Grid.Row="3" Background="#16213E"
+            <Border Grid.Row="4" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbSongCount"
@@ -458,232 +596,106 @@
             </Border>
         </Grid>
 
-        <!-- ══════════════════  SPLITTER 1  ══════════════════ -->
+        <!-- ══════════════════  SPLITTER  ══════════════════ -->
         <GridSplitter Grid.Column="1"
                       Width="4"
                       HorizontalAlignment="Stretch"
                       Background="#0D1117"
                       Cursor="SizeWE"/>
 
-        <!-- ══════════════════  CENTER: queue  ══════════════════ -->
-        <Grid Grid.Column="2" Background="#0F1623">
+        <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
+        <Grid Grid.Column="2" Background="#1A1A2E">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>  <!-- header -->
-                <RowDefinition Height="*"/>     <!-- queue list -->
-                <RowDefinition Height="Auto"/>  <!-- action bar -->
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="240"/>
             </Grid.RowDefinitions>
 
-            <!-- Queue header -->
-            <Border Grid.Row="0" Background="#16213E" Padding="12,10"
-                    BorderBrush="#1E293B" BorderThickness="0,0,0,1">
-                <DockPanel LastChildFill="False">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="QUEUE" FontFamily="Segoe UI Semibold" FontSize="12"
-                                   Foreground="#A0AEC0" VerticalAlignment="Center" FontWeight="Bold"/>
-                        <Border x:Name="QueueCountBadge" Background="#0F3460" CornerRadius="8"
-                                Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="TbQueueCount" Text="0" FontFamily="Segoe UI Semibold"
-                                       FontSize="11" Foreground="#4A90D9"/>
-                        </Border>
-                    </StackPanel>
-                    <Button DockPanel.Dock="Right" Content="Clear All"
-                            Style="{StaticResource SmallIconBtn}"
-                            Background="#2D3748" Foreground="#A0AEC0"
-                            Click="BtnClearQueue_Click"/>
-                </DockPanel>
-            </Border>
-
-            <!-- Queue list -->
-            <ListBox x:Name="QueueList"
-                     Grid.Row="1"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ItemContainerStyle="{StaticResource QueueListItem}"
-                     SelectionChanged="QueueList_SelectionChanged"
-                     AllowDrop="True"
-                     Drop="QueueList_Drop"
-                     PreviewMouseMove="QueueList_PreviewMouseMove"
-                     PreviewMouseLeftButtonDown="QueueList_PreviewMouseLeftButtonDown">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Left: song info + status badge -->
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                                    <!-- LIVE / NEXT badge -->
-                                    <Border x:Name="StatusBadge"
-                                            CornerRadius="3" Padding="5,1" Margin="0,0,6,0"
-                                            VerticalAlignment="Center">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                        <Setter Property="Visibility"  Value="Visible"/>
-                                                        <Setter Property="Background"  Value="#276749"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsNext}" Value="True">
-                                                        <Setter Property="Visibility"  Value="Visible"/>
-                                                        <Setter Property="Background"  Value="#0F3460"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <TextBlock Text="{Binding StatusLabel}"
-                                                   FontFamily="Segoe UI Semibold" FontSize="9"
-                                                   Foreground="White"/>
-                                    </Border>
-                                    <TextBlock Text="{Binding Title}"
-                                               FontFamily="Segoe UI Semibold" FontSize="13"
-                                               Foreground="#E2E8F0"
-                                               TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                                <TextBlock Text="{Binding Artist}"
-                                           FontFamily="Segoe UI" FontSize="11"
-                                           Foreground="#4A5568"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-
-                            <!-- Right: reorder / remove buttons -->
-                            <StackPanel Grid.Column="1" Orientation="Vertical"
-                                        VerticalAlignment="Center" Margin="6,0,0,0">
-                                <Button Content="▲" Style="{StaticResource SmallIconBtn}"
-                                        Background="#2D3748" Foreground="#A0AEC0"
-                                        Margin="0,0,0,2"
-                                        Tag="{Binding}"
-                                        Click="BtnQueueMoveUp_Click"/>
-                                <Button Content="▼" Style="{StaticResource SmallIconBtn}"
-                                        Background="#2D3748" Foreground="#A0AEC0"
-                                        Margin="0,0,0,2"
-                                        Tag="{Binding}"
-                                        Click="BtnQueueMoveDown_Click"/>
-                                <Button Content="✕" Style="{StaticResource SmallIconBtn}"
-                                        Background="#742A2A" Foreground="White"
-                                        Tag="{Binding}"
-                                        Click="BtnQueueRemove_Click"/>
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-
-            <!-- Queue action bar -->
-            <Border Grid.Row="2" Background="#16213E"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
-                    Padding="10,10">
-                <StackPanel>
-                    <!-- Add selected song to queue -->
-                    <Button x:Name="BtnAddToQueue"
-                            Content="＋ Add to Queue"
-                            Style="{StaticResource IconBtn}"
-                            Background="#2C5282"
-                            Foreground="White"
-                            IsEnabled="False"
-                            HorizontalAlignment="Stretch"
-                            Click="BtnAddToQueue_Click"/>
+            <!-- Main content: Empty or Detail -->
+            <Grid Grid.Row="0">
+                <!-- Empty-state placeholder -->
+                <StackPanel x:Name="PanelEmpty"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <TextBlock Text="🎵"
+                               FontSize="52"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,12"/>
+                    <TextBlock Text="Select a song to preview its lyrics"
+                               FontFamily="Segoe UI"
+                               FontSize="16"
+                               Foreground="#2D3748"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="or click  ＋ Add Song  to create one"
+                               FontFamily="Segoe UI"
+                               FontSize="13"
+                               Foreground="#1E293B"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,0"/>
                 </StackPanel>
-            </Border>
-        </Grid>
 
-        <!-- ══════════════════  SPLITTER 2  ══════════════════ -->
-        <GridSplitter Grid.Column="3"
-                      Width="4"
-                      HorizontalAlignment="Stretch"
-                      Background="#0D1117"
-                      Cursor="SizeWE"/>
+                <!-- Detail panel (visible when a song is selected) -->
+                <Grid x:Name="PanelDetail" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>  <!-- header     -->
+                        <RowDefinition Height="*"/>     <!-- slides     -->
+                        <RowDefinition Height="Auto"/>  <!-- action bar -->
+                    </Grid.RowDefinitions>
 
-        <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
-        <Grid Grid.Column="4" Background="#1A1A2E">
-            <!-- Empty-state placeholder -->
-            <StackPanel x:Name="PanelEmpty"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center">
-                <TextBlock Text="🎵"
-                           FontSize="52"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,12"/>
-                <TextBlock Text="Select a song to preview its lyrics"
-                           FontFamily="Segoe UI"
-                           FontSize="16"
-                           Foreground="#2D3748"
-                           HorizontalAlignment="Center"/>
-                <TextBlock Text="or click  ＋ Add Song  to create one"
-                           FontFamily="Segoe UI"
-                           FontSize="13"
-                           Foreground="#1E293B"
-                           HorizontalAlignment="Center"
-                           Margin="0,6,0,0"/>
-            </StackPanel>
+                    <!-- Dual Slide lists (Primary / Secondary) -->
+                    <Grid x:Name="PanelLists" Grid.Row="1" Margin="20,16,20,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-            <!-- Detail panel (visible when a song is selected) -->
-            <Grid x:Name="PanelDetail" Visibility="Collapsed">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>  <!-- header     -->
-                    <RowDefinition Height="*"/>     <!-- slides     -->
-                    <RowDefinition Height="Auto"/>  <!-- action bar -->
-                </Grid.RowDefinitions>
+                        <!-- Primary Column -->
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                            </Border>
+                            <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
+                                     Background="Transparent" BorderThickness="0"
+                                     HorizontalContentAlignment="Stretch"
+                                     SelectionChanged="SlidesListPrimary_SelectionChanged"
+                                     PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
+                                     SelectionMode="Single"
+                                     ItemContainerStyle="{StaticResource LyricListItemStyle}"
+                                     ItemTemplate="{StaticResource LyricListTemplate}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                        </Grid>
 
+                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
 
-
-                <!-- Dual Slide lists (Primary / Secondary) -->
-                <Grid x:Name="PanelLists" Grid.Row="1" Margin="20,16,20,16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- Primary Column -->
-                    <Grid Grid.Column="0">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                            <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
-                        </Border>
-                        <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
-                                 Background="Transparent" BorderThickness="0"
-                                 HorizontalContentAlignment="Stretch"
-                                 SelectionChanged="SlidesListPrimary_SelectionChanged"
-                                 PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
-                                 SelectionMode="Single"
-                                 ItemContainerStyle="{StaticResource LyricListItemStyle}"
-                                 ItemTemplate="{StaticResource LyricListTemplate}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
-                    </Grid>
-
-                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
-
-                    <!-- Secondary Column -->
-                    <Grid Grid.Column="2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                            <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
-                        </Border>
-                        <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
-                                 Background="Transparent" BorderThickness="0"
-                                 HorizontalContentAlignment="Stretch"
-                                 SelectionChanged="SlidesListSecondary_SelectionChanged"
-                                 PreviewMouseLeftButtonDown="SlidesListSecondary_PreviewMouseLeftButtonDown"
-                                 SelectionMode="Single"
-                                 ItemContainerStyle="{StaticResource LyricListItemStyle}"
-                                 ItemTemplate="{StaticResource LyricListTemplate}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                        <!-- Secondary Column -->
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                                <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                            </Border>
+                            <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
+                                     Background="Transparent" BorderThickness="0"
+                                     HorizontalContentAlignment="Stretch"
+                                     SelectionChanged="SlidesListSecondary_SelectionChanged"
+                                     PreviewMouseLeftButtonDown="SlidesListSecondary_PreviewMouseLeftButtonDown"
+                                     SelectionMode="Single"
+                                     ItemContainerStyle="{StaticResource LyricListItemStyle}"
+                                     ItemTemplate="{StaticResource LyricListTemplate}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                        </Grid>
                     </Grid>
                 </Grid>
-
             </Grid>
+
+            <!-- Preview bar container -->
+            <ContentControl x:Name="PreviewContainer" Grid.Row="1"/>
         </Grid>
     </Grid>
 </UserControl>

@@ -577,78 +577,85 @@
         <!-- ══════════════  RIGHT: Passage preview  ══════════════ -->
         <Grid Grid.Column="2" Background="#1A1A2E">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>  <!-- passage header -->
-                <RowDefinition Height="*"/>     <!-- verse slides   -->
-                <RowDefinition Height="Auto"/>  <!-- action bar     -->
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="240"/>
             </Grid.RowDefinitions>
 
+            <Grid Grid.Row="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- passage header -->
+                    <RowDefinition Height="*"/>     <!-- verse slides   -->
+                    <RowDefinition Height="Auto"/>  <!-- action bar     -->
+                </Grid.RowDefinitions>
 
+                <!-- Empty placeholder -->
+                <StackPanel x:Name="PanelEmpty" Grid.Row="1"
+                            VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="📖" FontSize="56" HorizontalAlignment="Center"
+                               Margin="0,0,0,16"/>
+                    <TextBlock Text="Choose a book, chapter &amp; verse range"
+                               FontFamily="Segoe UI" FontSize="16"
+                               Foreground="#2D3748" HorizontalAlignment="Center"/>
+                    <TextBlock Text="or type a keyword to search all verses"
+                               FontFamily="Segoe UI" FontSize="13"
+                               Foreground="#1E293B" HorizontalAlignment="Center"
+                               Margin="0,6,0,0"/>
+                </StackPanel>
 
-            <!-- Empty placeholder -->
-            <StackPanel x:Name="PanelEmpty" Grid.Row="1"
-                        VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="📖" FontSize="56" HorizontalAlignment="Center"
-                           Margin="0,0,0,16"/>
-                <TextBlock Text="Choose a book, chapter &amp; verse range"
-                           FontFamily="Segoe UI" FontSize="16"
-                           Foreground="#2D3748" HorizontalAlignment="Center"/>
-                <TextBlock Text="or type a keyword to search all verses"
-                           FontFamily="Segoe UI" FontSize="13"
-                           Foreground="#1E293B" HorizontalAlignment="Center"
-                           Margin="0,6,0,0"/>
-            </StackPanel>
+                <!-- Dual Slide lists (Primary / Secondary) -->
+                <Grid x:Name="PanelLists" Grid.Row="1" Visibility="Collapsed" Margin="24,16,24,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-            <!-- Dual Slide lists (Primary / Secondary) -->
-            <Grid x:Name="PanelLists" Grid.Row="1" Visibility="Collapsed" Margin="24,16,24,16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+                    <!-- Primary Column -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                            <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 SelectionChanged="SlidesListPrimary_SelectionChanged"
+                                 PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
+                                 SelectionMode="Single"
+                                 ItemContainerStyle="{StaticResource VerseListItemStyle}"
+                                 ItemTemplate="{StaticResource VerseListTemplate}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    </Grid>
 
-                <!-- Primary Column -->
-                <Grid Grid.Column="0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                        <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
-                    </Border>
-                    <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
-                             Background="Transparent" BorderThickness="0"
-                             HorizontalContentAlignment="Stretch"
-                             SelectionChanged="SlidesListPrimary_SelectionChanged"
-                             PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
-                             SelectionMode="Single"
-                             ItemContainerStyle="{StaticResource VerseListItemStyle}"
-                             ItemTemplate="{StaticResource VerseListTemplate}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
-                </Grid>
+                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
 
-                <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
-
-                <!-- Secondary Column -->
-                <Grid Grid.Column="2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                        <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
-                    </Border>
-                    <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
-                             Background="Transparent" BorderThickness="0"
-                             HorizontalContentAlignment="Stretch"
-                             SelectionChanged="SlidesListSecondary_SelectionChanged"
-                             PreviewMouseLeftButtonDown="SlidesListSecondary_PreviewMouseLeftButtonDown"
-                             SelectionMode="Single"
-                             ItemContainerStyle="{StaticResource VerseListItemStyle}"
-                             ItemTemplate="{StaticResource VerseListTemplate}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    <!-- Secondary Column -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                            <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 SelectionChanged="SlidesListSecondary_SelectionChanged"
+                                 PreviewMouseLeftButtonDown="SlidesListSecondary_PreviewMouseLeftButtonDown"
+                                 SelectionMode="Single"
+                                 ItemContainerStyle="{StaticResource VerseListItemStyle}"
+                                 ItemTemplate="{StaticResource VerseListTemplate}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    </Grid>
                 </Grid>
             </Grid>
 
+            <!-- Preview bar container -->
+            <ContentControl x:Name="PreviewContainer" Grid.Row="1"/>
         </Grid>
     </Grid>
 </UserControl>

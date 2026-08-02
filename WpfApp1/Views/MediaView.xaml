@@ -244,176 +244,183 @@
 
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
         <Grid Grid.Column="2" Background="#1A1A2E">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="240"/>
+            </Grid.RowDefinitions>
 
-            <!-- Empty-state placeholder -->
-            <StackPanel x:Name="PanelEmpty"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center">
-                <TextBlock Text="🎬"
-                           FontSize="52"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,12"/>
-                <TextBlock Text="Select a media file to preview"
-                           FontFamily="Segoe UI"
-                           FontSize="16"
-                           Foreground="#2D3748"
-                           HorizontalAlignment="Center"/>
-                <TextBlock Text="or click  ＋ Add  to import one"
-                           FontFamily="Segoe UI"
-                           FontSize="13"
-                           Foreground="#1E293B"
-                           HorizontalAlignment="Center"
-                           Margin="0,6,0,0"/>
-            </StackPanel>
+            <Grid Grid.Row="0">
+                <!-- Empty-state placeholder -->
+                <StackPanel x:Name="PanelEmpty"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <TextBlock Text="🎬"
+                               FontSize="52"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,12"/>
+                    <TextBlock Text="Select a media file to preview"
+                               FontFamily="Segoe UI"
+                               FontSize="16"
+                               Foreground="#2D3748"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="or click  ＋ Add  to import one"
+                               FontFamily="Segoe UI"
+                               FontSize="13"
+                               Foreground="#1E293B"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,0"/>
+                </StackPanel>
 
-            <!-- Detail panel (visible when an item is selected) -->
-            <Grid x:Name="PanelDetail" Visibility="Collapsed">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>   <!-- header     -->
-                    <RowDefinition Height="*"/>      <!-- content    -->
-                    <RowDefinition Height="Auto"/>   <!-- action bar -->
-                </Grid.RowDefinitions>
+                <!-- Detail panel (visible when an item is selected) -->
+                <Grid x:Name="PanelDetail" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>   <!-- header     -->
+                        <RowDefinition Height="*"/>      <!-- content    -->
+                        <RowDefinition Height="Auto"/>   <!-- action bar -->
+                    </Grid.RowDefinitions>
 
-                <!-- ── Header ── -->
-                <Border Grid.Row="0"
-                        Background="#131929"
-                        BorderBrush="#1E293B"
-                        BorderThickness="0,0,0,1"
-                        Padding="24,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                    <!-- ── Header ── -->
+                    <Border Grid.Row="0"
+                            Background="#131929"
+                            BorderBrush="#1E293B"
+                            BorderThickness="0,0,0,1"
+                            Padding="24,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                        <!-- Large type icon -->
-                        <TextBlock x:Name="TbDetailTypeIcon"
-                                   Grid.Column="0"
-                                   FontSize="40"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,16,0"/>
+                            <!-- Large type icon -->
+                            <TextBlock x:Name="TbDetailTypeIcon"
+                                       Grid.Column="0"
+                                       FontSize="40"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,16,0"/>
 
-                        <!-- Title + filename -->
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock x:Name="TbDetailLabel"
-                                       FontFamily="Segoe UI Semibold"
-                                       FontSize="20"
-                                       Foreground="#E2E8F0"
-                                       TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="TbDetailFileName"
-                                       FontFamily="Segoe UI"
-                                       FontSize="12"
-                                       Foreground="#4A5568"
-                                       Margin="0,3,0,0"
-                                       TextTrimming="CharacterEllipsis"/>
+                            <!-- Title + filename -->
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="TbDetailLabel"
+                                           FontFamily="Segoe UI Semibold"
+                                           FontSize="20"
+                                           Foreground="#E2E8F0"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TbDetailFileName"
+                                           FontFamily="Segoe UI"
+                                           FontSize="12"
+                                           Foreground="#4A5568"
+                                           Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <!-- Type badge -->
+                            <Border Grid.Column="2"
+                                    x:Name="BorderDetailType"
+                                    Background="#0F3460"
+                                    CornerRadius="12"
+                                    Padding="12,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="TbDetailType"
+                                           FontFamily="Segoe UI Semibold"
+                                           FontSize="12"
+                                           Foreground="#4A90D9"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- ── Content (image preview + file info) ── -->
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="20,16,20,16">
+
+                            <!-- Image preview (hidden for non-image types) -->
+                            <Image x:Name="ImgPreview"
+                                   MaxHeight="300"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Left"
+                                   Margin="0,0,0,16"
+                                   Visibility="Collapsed"/>
+
+                            <!-- Video Controls -->
+                            <StackPanel x:Name="VideoControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed">
+                                <Button x:Name="BtnRewind" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnRewind_Click" />
+                                <Button x:Name="BtnPlay" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="#276749" Foreground="White" BorderThickness="0" Click="BtnPlay_Click" />
+                                <Button x:Name="BtnPause" Content="⏸ Pause" Margin="0,0,8,0" Padding="8,4" Background="#B7791F" Foreground="White" BorderThickness="0" Click="BtnPause_Click" />
+                                <Button x:Name="BtnForward" Content="⏩ Forward" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnForward_Click" />
+                            </StackPanel>
+
+                            <!-- File info table -->
+                            <Border Background="#131929"
+                                    BorderBrush="#2D3748"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="16,12">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="10"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="10"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="10"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- PATH -->
+                                    <TextBlock Grid.Row="0" Grid.Column="0"
+                                               Text="PATH"
+                                               FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4A5568" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="TbInfoPath"
+                                               Grid.Row="0" Grid.Column="1"
+                                               FontFamily="Segoe UI" FontSize="13"
+                                               Foreground="#A0AEC0"
+                                               TextWrapping="Wrap"/>
+
+                                    <!-- SIZE -->
+                                    <TextBlock Grid.Row="2" Grid.Column="0"
+                                               Text="SIZE"
+                                               FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4A5568" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TbInfoSize"
+                                               Grid.Row="2" Grid.Column="1"
+                                               FontFamily="Segoe UI" FontSize="13"
+                                               Foreground="#A0AEC0" VerticalAlignment="Center"/>
+
+                                    <!-- TYPE -->
+                                    <TextBlock Grid.Row="4" Grid.Column="0"
+                                               Text="TYPE"
+                                               FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4A5568" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TbInfoType"
+                                               Grid.Row="4" Grid.Column="1"
+                                               FontFamily="Segoe UI" FontSize="13"
+                                               Foreground="#A0AEC0" VerticalAlignment="Center"/>
+
+                                    <!-- ADDED -->
+                                    <TextBlock Grid.Row="6" Grid.Column="0"
+                                               Text="ADDED"
+                                               FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#4A5568" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TbInfoAdded"
+                                               Grid.Row="6" Grid.Column="1"
+                                               FontFamily="Segoe UI" FontSize="13"
+                                               Foreground="#A0AEC0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
                         </StackPanel>
-
-                        <!-- Type badge -->
-                        <Border Grid.Column="2"
-                                x:Name="BorderDetailType"
-                                Background="#0F3460"
-                                CornerRadius="12"
-                                Padding="12,4"
-                                VerticalAlignment="Center">
-                            <TextBlock x:Name="TbDetailType"
-                                       FontFamily="Segoe UI Semibold"
-                                       FontSize="12"
-                                       Foreground="#4A90D9"/>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <!-- ── Content (image preview + file info) ── -->
-                <ScrollViewer Grid.Row="1"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="20,16,20,16">
-
-                        <!-- Image preview (hidden for non-image types) -->
-                        <Image x:Name="ImgPreview"
-                               MaxHeight="300"
-                               Stretch="Uniform"
-                               HorizontalAlignment="Left"
-                               Margin="0,0,0,16"
-                               Visibility="Collapsed"/>
-
-                        <!-- Video Controls -->
-                        <StackPanel x:Name="VideoControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed">
-                            <Button x:Name="BtnRewind" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnRewind_Click" />
-                            <Button x:Name="BtnPlay" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="#276749" Foreground="White" BorderThickness="0" Click="BtnPlay_Click" />
-                            <Button x:Name="BtnPause" Content="⏸ Pause" Margin="0,0,8,0" Padding="8,4" Background="#B7791F" Foreground="White" BorderThickness="0" Click="BtnPause_Click" />
-                            <Button x:Name="BtnForward" Content="⏩ Forward" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnForward_Click" />
-                        </StackPanel>
-
-                        <!-- File info table -->
-                        <Border Background="#131929"
-                                BorderBrush="#2D3748"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="16,12">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="10"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="70"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- PATH -->
-                                <TextBlock Grid.Row="0" Grid.Column="0"
-                                           Text="PATH"
-                                           FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="#4A5568" VerticalAlignment="Top" Margin="0,2,0,0"/>
-                                <TextBlock x:Name="TbInfoPath"
-                                           Grid.Row="0" Grid.Column="1"
-                                           FontFamily="Segoe UI" FontSize="13"
-                                           Foreground="#A0AEC0"
-                                           TextWrapping="Wrap"/>
-
-                                <!-- SIZE -->
-                                <TextBlock Grid.Row="2" Grid.Column="0"
-                                           Text="SIZE"
-                                           FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="#4A5568" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TbInfoSize"
-                                           Grid.Row="2" Grid.Column="1"
-                                           FontFamily="Segoe UI" FontSize="13"
-                                           Foreground="#A0AEC0" VerticalAlignment="Center"/>
-
-                                <!-- TYPE -->
-                                <TextBlock Grid.Row="4" Grid.Column="0"
-                                           Text="TYPE"
-                                           FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="#4A5568" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TbInfoType"
-                                           Grid.Row="4" Grid.Column="1"
-                                           FontFamily="Segoe UI" FontSize="13"
-                                           Foreground="#A0AEC0" VerticalAlignment="Center"/>
-
-                                <!-- ADDED -->
-                                <TextBlock Grid.Row="6" Grid.Column="0"
-                                           Text="ADDED"
-                                           FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="#4A5568" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TbInfoAdded"
-                                           Grid.Row="6" Grid.Column="1"
-                                           FontFamily="Segoe UI" FontSize="13"
-                                           Foreground="#A0AEC0" VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
 
-
+            <!-- Preview bar container -->
+            <ContentControl x:Name="PreviewContainer" Grid.Row="1"/>
         </Grid>
     </Grid>
 </UserControl>

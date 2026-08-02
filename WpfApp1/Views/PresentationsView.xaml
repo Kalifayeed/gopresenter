@@ -210,105 +210,116 @@
 
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
         <Grid Grid.Column="2" Background="#1A1A2E">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="240"/>
+            </Grid.RowDefinitions>
 
-            <!-- Empty-state placeholder -->
-            <StackPanel x:Name="PanelEmpty"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center">
-                <TextBlock Text="📊"
-                           FontSize="52"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,12"/>
-                <TextBlock Text="Select a presentation to preview"
-                           FontFamily="Segoe UI"
-                           FontSize="16"
-                           Foreground="#2D3748"
-                           HorizontalAlignment="Center"/>
-                <TextBlock Text="or click  ＋ Add  to import one"
-                           FontFamily="Segoe UI"
-                           FontSize="13"
-                           Foreground="#1E293B"
-                           HorizontalAlignment="Center"
-                           Margin="0,6,0,0"/>
-            </StackPanel>
+            <Grid Grid.Row="0">
+                <!-- Empty-state placeholder -->
+                <StackPanel x:Name="PanelEmpty"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <TextBlock Text="📊"
+                               FontSize="52"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,12"/>
+                    <TextBlock Text="Select a presentation to preview"
+                               FontFamily="Segoe UI"
+                               FontSize="16"
+                               Foreground="#2D3748"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="or click  ＋ Add  to import one"
+                               FontFamily="Segoe UI"
+                               FontSize="13"
+                               Foreground="#1E293B"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,0"/>
+                </StackPanel>
 
-            <!-- Detail panel (visible when an item is selected) -->
-            <Grid x:Name="PanelDetail" Visibility="Collapsed">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="0"/>   <!-- header removed -->
-                    <RowDefinition Height="*"/>      <!-- content    -->
-                </Grid.RowDefinitions>
+                <!-- Detail panel (visible when an item is selected) -->
+                <Grid x:Name="PanelDetail" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="0"/>   <!-- header removed -->
+                        <RowDefinition Height="*"/>      <!-- content    -->
+                    </Grid.RowDefinitions>
 
-                <!-- ── Header Removed ── -->
+                    <!-- ── Header Removed ── -->
 
-                <!-- ── Content (slides lists) ── -->
-                <Grid Grid.Row="1" Margin="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                    <!-- ── Content (slides lists) ── -->
+                    <Grid Grid.Row="1" Margin="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                    <!-- Primary List -->
-                    <Border Grid.Column="0" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <Border Background="#1E293B" CornerRadius="8,8,0,0" Padding="12,8">
-                                <TextBlock Text="Primary (Preview)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold"/>
-                            </Border>
-                            <ListBox x:Name="ListPrimarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     SelectionChanged="ListPrimarySlides_SelectionChanged"
-                                     PreviewMouseLeftButtonDown="ListPrimarySlides_PreviewMouseLeftButtonDown">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="8">
-                                            <Image Source="{Binding ImagePath}" Width="240" Height="135" Stretch="Uniform" Margin="0,0,0,8"/>
-                                            <TextBlock Text="{Binding SlideName}" Foreground="#A0AEC0" FontFamily="Segoe UI" HorizontalAlignment="Center" FontSize="14"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
-                    </Border>
+                        <!-- Primary List -->
+                        <Border Grid.Column="0" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Background="#1E293B" CornerRadius="8,8,0,0" Padding="12,8">
+                                    <TextBlock Text="Primary (Preview)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold"/>
+                                </Border>
+                                <ListBox x:Name="ListPrimarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         SelectionChanged="ListPrimarySlides_SelectionChanged"
+                                         PreviewMouseLeftButtonDown="ListPrimarySlides_PreviewMouseLeftButtonDown">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="8">
+                                                <Image Source="{Binding ImagePath}" Width="240" Height="135" Stretch="Uniform" Margin="0,0,0,8"/>
+                                                <TextBlock Text="{Binding SlideName}" Foreground="#A0AEC0" FontFamily="Segoe UI" HorizontalAlignment="Center" FontSize="14"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
 
-                    <!-- Secondary List -->
-                    <Border Grid.Column="2" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <Border Background="#1E293B" CornerRadius="8,8,0,0" Padding="12,8">
-                                <TextBlock Text="Secondary (Live)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold"/>
-                            </Border>
-                            <ListBox x:Name="ListSecondarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     SelectionChanged="ListSecondarySlides_SelectionChanged"
-                                     PreviewMouseLeftButtonDown="ListSecondarySlides_PreviewMouseLeftButtonDown">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="8">
-                                            <Image Source="{Binding ImagePath}" Width="240" Height="135" Stretch="Uniform" Margin="0,0,0,8"/>
-                                            <TextBlock Text="{Binding SlideName}" Foreground="#A0AEC0" FontFamily="Segoe UI" HorizontalAlignment="Center" FontSize="14"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
-                    </Border>
+                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
 
-                    <Border x:Name="LoadingOverlay" Grid.ColumnSpan="3" Background="#801A1A2E" Visibility="Collapsed" CornerRadius="8">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="Extracting slides..." Foreground="White" FontSize="18" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                            <TextBlock Text="This may take a moment if the presentation is large." Foreground="#A0AEC0" FontSize="13" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                        <!-- Secondary List -->
+                        <Border Grid.Column="2" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Background="#1E293B" CornerRadius="8,8,0,0" Padding="12,8">
+                                    <TextBlock Text="Secondary (Live)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold"/>
+                                </Border>
+                                <ListBox x:Name="ListSecondarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         SelectionChanged="ListSecondarySlides_SelectionChanged"
+                                         PreviewMouseLeftButtonDown="ListSecondarySlides_PreviewMouseLeftButtonDown">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="8">
+                                                <Image Source="{Binding ImagePath}" Width="240" Height="135" Stretch="Uniform" Margin="0,0,0,8"/>
+                                                <TextBlock Text="{Binding SlideName}" Foreground="#A0AEC0" FontFamily="Segoe UI" HorizontalAlignment="Center" FontSize="14"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="LoadingOverlay" Grid.ColumnSpan="3" Background="#801A1A2E" Visibility="Collapsed" CornerRadius="8">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="Extracting slides..." Foreground="White" FontSize="18" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock Text="This may take a moment if the presentation is large." Foreground="#A0AEC0" FontSize="13" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Grid>
             </Grid>
+
+            <!-- Preview bar container -->
+            <ContentControl x:Name="PreviewContainer" Grid.Row="1"/>
         </Grid>
 
         <Popup x:Name="ActionsPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide">

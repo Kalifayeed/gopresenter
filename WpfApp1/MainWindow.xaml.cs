@@ -41,11 +41,28 @@ namespace GoPresenter
         private MediaView?          _mediaView;
         private ThemesView?         _themesView;
         private PresentationsView?  _presentationsView;
+        private readonly PreviewBarView _previewBar = new PreviewBarView();
+
+        public Border PrimaryPreviewBorder => _previewBar.PrimaryPreviewBorder;
+        public MediaElement PrimaryVideoPreview => _previewBar.PrimaryVideoPreview;
+        public TextBlock TbPrimaryPreviewContent => _previewBar.TbPrimaryPreviewContent;
+        public Border SecondaryPreviewBorder => _previewBar.SecondaryPreviewBorder;
+        public MediaElement SecondaryVideoPreview => _previewBar.SecondaryVideoPreview;
+        public TextBlock TbSecondaryPreviewContent => _previewBar.TbSecondaryPreviewContent;
+        public Button BtnClearPrimary => _previewBar.BtnClearPrimary;
+        public Button BtnLivePrimary => _previewBar.BtnLivePrimary;
+        public Button BtnClearSecondary => _previewBar.BtnClearSecondary;
+        public Button BtnLiveSecondary => _previewBar.BtnLiveSecondary;
 
         public MainWindow(OutputWindow output)
         {
             InitializeComponent();
             _output = output;
+
+            _previewBar.ClearPrimaryClicked += BtnClearPrimary_Click;
+            _previewBar.LivePrimaryClicked += BtnLivePrimary_Click;
+            _previewBar.ClearSecondaryClicked += BtnClearSecondary_Click;
+            _previewBar.LiveSecondaryClicked += BtnLiveSecondary_Click;
 
             Closed += (_, _) => 
             {
@@ -132,6 +149,16 @@ namespace GoPresenter
             MonitorsPopup.IsOpen = true;
         }
 
+        private void AttachPreviewBar(ContentControl? container)
+        {
+            if (container == null) return;
+            if (_previewBar.Parent is ContentControl oldParent)
+            {
+                oldParent.Content = null;
+            }
+            container.Content = _previewBar;
+        }
+
         private void NavigateToSongs()
         {
             if (_songsView == null)
@@ -141,6 +168,7 @@ namespace GoPresenter
                 _songsView.PreviewNextRequested   += (text, color, size) => OnPreviewNext(text, color, size);
             }
 
+            AttachPreviewBar(_songsView.PreviewContainer);
             MainContentArea.Content = _songsView;
             _songsView.RefreshPreview();
         }
@@ -154,6 +182,7 @@ namespace GoPresenter
                 _scriptureView.PreviewNextOutputRequested += (text, color, size) => OnPreviewNext(text, color, size);
             }
 
+            AttachPreviewBar(_scriptureView.PreviewContainer);
             MainContentArea.Content = _scriptureView;
             _scriptureView.RefreshPreview();
         }
@@ -167,6 +196,7 @@ namespace GoPresenter
                 _announcementsView.PreviewOutputRequested += OnAnnouncementPreview;
             }
 
+            AttachPreviewBar(_announcementsView.PreviewContainer);
             MainContentArea.Content = _announcementsView;
             _announcementsView.RefreshPreview();
         }
@@ -184,6 +214,7 @@ namespace GoPresenter
                 _mediaView.ForwardVideoRequested += OnMediaForward;
             }
 
+            AttachPreviewBar(_mediaView.PreviewContainer);
             MainContentArea.Content = _mediaView;
             _mediaView.RefreshPreview();
         }
@@ -196,6 +227,7 @@ namespace GoPresenter
                 _themesView.ThemeSelectedForOutput += OnThemeOutput;
             }
 
+            AttachPreviewBar(_themesView.PreviewContainer);
             MainContentArea.Content = _themesView;
         }
 
@@ -208,6 +240,7 @@ namespace GoPresenter
                 _presentationsView.PreviewOutputRequested += OnPresentationPreview;
             }
 
+            AttachPreviewBar(_presentationsView.PreviewContainer);
             MainContentArea.Content = _presentationsView;
             _presentationsView.RefreshPreview();
         }

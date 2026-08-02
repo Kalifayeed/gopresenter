@@ -254,105 +254,113 @@
 
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
         <Grid Grid.Column="2" Background="#1A1A2E">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="240"/>
+            </Grid.RowDefinitions>
 
-            <!-- Empty-state placeholder -->
-            <StackPanel x:Name="PanelEmpty"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center">
-                <TextBlock Text="📢"
-                           FontSize="52"
-                           HorizontalAlignment="Center"
-                           Margin="0,0,0,12"/>
-                <TextBlock Text="Select an announcement to preview it"
-                           FontFamily="Segoe UI"
-                           FontSize="16"
-                           Foreground="#2D3748"
-                           HorizontalAlignment="Center"/>
-                <TextBlock Text="or click  ＋ Add  to create one"
-                           FontFamily="Segoe UI"
-                           FontSize="13"
-                           Foreground="#1E293B"
-                           HorizontalAlignment="Center"
-                           Margin="0,6,0,0"/>
-            </StackPanel>
+            <Grid Grid.Row="0">
+                <!-- Empty-state placeholder -->
+                <StackPanel x:Name="PanelEmpty"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <TextBlock Text="📢"
+                               FontSize="52"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,12"/>
+                    <TextBlock Text="Select an announcement to preview it"
+                               FontFamily="Segoe UI"
+                               FontSize="16"
+                               Foreground="#2D3748"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="or click  ＋ Add  to create one"
+                               FontFamily="Segoe UI"
+                               FontSize="13"
+                               Foreground="#1E293B"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,0"/>
+                </StackPanel>
 
-            <!-- Detail panel (visible when an announcement is selected) -->
-            <Grid x:Name="PanelDetail" Visibility="Collapsed">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>  <!-- header     -->
-                    <RowDefinition Height="*"/>     <!-- body       -->
-                    <RowDefinition Height="Auto"/>  <!-- action bar -->
-                </Grid.RowDefinitions>
+                <!-- Detail panel (visible when an announcement is selected) -->
+                <Grid x:Name="PanelDetail" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>  <!-- header     -->
+                        <RowDefinition Height="*"/>     <!-- body       -->
+                        <RowDefinition Height="Auto"/>  <!-- action bar -->
+                    </Grid.RowDefinitions>
 
-                <!-- Header -->
-                <Border Grid.Row="0"
-                        Background="#131929"
-                        BorderBrush="#1E293B"
-                        BorderThickness="0,0,0,1"
-                        Padding="24,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                    <!-- Header -->
+                    <Border Grid.Row="0"
+                            Background="#131929"
+                            BorderBrush="#1E293B"
+                            BorderThickness="0,0,0,1"
+                            Padding="24,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                        <TextBlock x:Name="TbDetailTitle"
-                                   Grid.Column="0"
-                                   Text=""
-                                   FontFamily="Segoe UI Semibold"
-                                   FontSize="22"
-                                   Foreground="#E2E8F0"
-                                   TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Center"/>
-
-                        <!-- Status badge -->
-                        <Border x:Name="TbDetailStatus"
-                                Grid.Column="1"
-                                CornerRadius="12"
-                                Padding="12,4"
-                                VerticalAlignment="Center"
-                                Margin="12,0,0,0"
-                                Background="#276749">
-                            <TextBlock x:Name="TbDetailStatusText"
+                            <TextBlock x:Name="TbDetailTitle"
+                                       Grid.Column="0"
+                                       Text=""
                                        FontFamily="Segoe UI Semibold"
-                                       FontSize="12"
-                                       Foreground="White"
-                                       Text="Active"/>
-                        </Border>
-                    </Grid>
-                </Border>
+                                       FontSize="22"
+                                       Foreground="#E2E8F0"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
 
-                <!-- Body + date range -->
-                <ScrollViewer Grid.Row="1"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              Padding="0,0,0,0">
-                    <StackPanel Margin="24,16,24,16">
-                        <!-- Image Preview -->
-                        <Image x:Name="ImgDetailPreview"
-                               MaxHeight="200"
-                               Margin="0,0,0,16"
-                               HorizontalAlignment="Left"
-                               Stretch="Uniform"
-                               Visibility="Collapsed" />
+                            <!-- Status badge -->
+                            <Border x:Name="TbDetailStatus"
+                                    Grid.Column="1"
+                                    CornerRadius="12"
+                                    Padding="12,4"
+                                    VerticalAlignment="Center"
+                                    Margin="12,0,0,0"
+                                    Background="#276749">
+                                <TextBlock x:Name="TbDetailStatusText"
+                                           FontFamily="Segoe UI Semibold"
+                                           FontSize="12"
+                                           Foreground="White"
+                                           Text="Active"/>
+                            </Border>
+                        </Grid>
+                    </Border>
 
-                        <TextBlock x:Name="TbDetailBody"
-                                   FontFamily="Segoe UI"
-                                   FontSize="16"
-                                   Foreground="#CBD5E0"
-                                   TextWrapping="Wrap"
-                                   LineHeight="26"/>
-                        <TextBlock x:Name="TbDetailDateRange"
-                                   FontFamily="Segoe UI"
-                                   FontSize="13"
-                                   Foreground="#4A5568"
-                                   Margin="0,12,0,0"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                </ScrollViewer>
+                    <!-- Body + date range -->
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0,0,0,0">
+                        <StackPanel Margin="24,16,24,16">
+                            <!-- Image Preview -->
+                            <Image x:Name="ImgDetailPreview"
+                                   MaxHeight="200"
+                                   Margin="0,0,0,16"
+                                   HorizontalAlignment="Left"
+                                   Stretch="Uniform"
+                                   Visibility="Collapsed" />
 
+                            <TextBlock x:Name="TbDetailBody"
+                                       FontFamily="Segoe UI"
+                                       FontSize="16"
+                                       Foreground="#CBD5E0"
+                                       TextWrapping="Wrap"
+                                       LineHeight="26"/>
+                            <TextBlock x:Name="TbDetailDateRange"
+                                       FontFamily="Segoe UI"
+                                       FontSize="13"
+                                       Foreground="#4A5568"
+                                       Margin="0,12,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ScrollViewer>
 
+                </Grid>
             </Grid>
+
+            <!-- Preview bar container -->
+            <ContentControl x:Name="PreviewContainer" Grid.Row="1"/>
         </Grid>
     </Grid>
 </UserControl>
