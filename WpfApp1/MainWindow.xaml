@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:GoPresenter"
         mc:Ignorable="d"
-        Title="GoPresenter – Control"
+        Title="GoPresenter v1.0.15"
         Height="720" Width="1280"
         MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"
@@ -200,7 +200,8 @@
 
                 <!-- App brand -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,32,0">
-                    <TextBlock Text="⛪ GoPresenter" FontFamily="Segoe UI Semibold" FontSize="17" Foreground="#E2E8F0" VerticalAlignment="Center"/>
+                    <Image Source="app_icon.ico" Width="24" Height="24" VerticalAlignment="Center" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="GoPresenter" FontFamily="Segoe UI Semibold" FontSize="17" Foreground="#E2E8F0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Navigation -->

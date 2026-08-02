@@ -59,6 +59,12 @@ namespace GoPresenter
             InitializeComponent();
             _output = output;
 
+            var ver = typeof(MainWindow).Assembly.GetName().Version;
+            string versionStr = ver != null 
+                ? (ver.Revision > 0 ? $"v{ver.Major}.{ver.Minor}.{ver.Build}.{ver.Revision}" : $"v{ver.Major}.{ver.Minor}.{ver.Build}") 
+                : "v1.0.15";
+            Title = $"GoPresenter {versionStr}";
+
             _previewBar.ClearPrimaryClicked += BtnClearPrimary_Click;
             _previewBar.LivePrimaryClicked += BtnLivePrimary_Click;
             _previewBar.ClearSecondaryClicked += BtnClearSecondary_Click;
