@@ -211,7 +211,7 @@
                     <Button x:Name="BtnAnnouncements" Content="📢  Announcements ▾"  Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnMedia"         Content="🎬  Media ▾"          Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnPresentations" Content="📊  PPT ▾"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnThemes"        Content="🎨  Themes"           Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnThemes"        Content="🎨  Themes ▾"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnSettings"      Content="🖥️  Monitors"        Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="16,0,0,0"/>
                 </StackPanel>
 

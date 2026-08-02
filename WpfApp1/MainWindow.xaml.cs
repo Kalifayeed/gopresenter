@@ -142,7 +142,10 @@ namespace GoPresenter
         }
 
         private void BtnThemes_Click(object sender, RoutedEventArgs e)
-            => NavigateToThemes();
+        {
+            NavigateToThemes();
+            _themesView?.OpenDropdown(BtnThemes);
+        }
 
         private void BtnSettings_Click(object sender, RoutedEventArgs e)
         {

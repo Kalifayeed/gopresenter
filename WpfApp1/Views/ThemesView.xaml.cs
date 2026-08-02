@@ -20,6 +20,15 @@ namespace GoPresenter.Views
             Loaded += (_, _) => RefreshList();
         }
 
+        public void OpenDropdown(UIElement target)
+        {
+            PopupDelete.IsEnabled = _selected != null;
+            PopupSetDefault.IsEnabled = _selected != null && !_selected.IsDefault;
+            PopupApplyTheme.IsEnabled = _selected != null;
+            ThemesPopup.PlacementTarget = target;
+            ThemesPopup.IsOpen = true;
+        }
+
         private void RefreshList(string? query = null)
         {
             var themes = string.IsNullOrWhiteSpace(query)
@@ -40,7 +49,9 @@ namespace GoPresenter.Views
             _selected = theme;
             bool hasSelection = theme != null;
 
-            BtnDelete.IsEnabled = hasSelection;
+            PopupDelete.IsEnabled = hasSelection;
+            PopupSetDefault.IsEnabled = hasSelection && !theme!.IsDefault;
+            PopupApplyTheme.IsEnabled = hasSelection;
 
             if (!hasSelection)
             {
@@ -73,13 +84,11 @@ namespace GoPresenter.Views
             DetailDefaultBadge.Visibility = theme.IsDefault ? Visibility.Visible : Visibility.Collapsed;
             
             DetailBgImage.Text = string.IsNullOrWhiteSpace(theme.BackgroundImagePath) ? "None" : theme.BackgroundImagePath;
-
-            BtnDetailDelete.IsEnabled = true;
-            BtnSetDefault.IsEnabled = !theme.IsDefault;
         }
 
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
         {
+            ThemesPopup.IsOpen = false;
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Title  = "Select Background Image",
@@ -109,6 +118,7 @@ namespace GoPresenter.Views
 
         private void BtnDelete_Click(object sender, RoutedEventArgs e)
         {
+            ThemesPopup.IsOpen = false;
             if (_selected == null) return;
             var confirm = MessageBox.Show($"Delete \"{_selected.Name}\"?\n\nThis action cannot be undone.", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes) return;
@@ -127,6 +137,7 @@ namespace GoPresenter.Views
 
         private void BtnSetDefault_Click(object sender, RoutedEventArgs e)
         {
+            ThemesPopup.IsOpen = false;
             if (_selected == null) return;
             try
             {
@@ -143,6 +154,7 @@ namespace GoPresenter.Views
 
         private void BtnApplyTheme_Click(object sender, RoutedEventArgs e)
         {
+            ThemesPopup.IsOpen = false;
             if (_selected == null) return;
             ThemeSelectedForOutput?.Invoke(_selected);
         }

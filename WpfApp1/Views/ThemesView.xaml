@@ -120,7 +120,6 @@
         <Grid Grid.Column="0" Background="#131929">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>  <!-- Nav Bar -->
-                <RowDefinition Height="Auto"/>  <!-- toolbar -->
                 <RowDefinition Height="Auto"/>  <!-- search  -->
                 <RowDefinition Height="*"/>     <!-- list    -->
                 <RowDefinition Height="Auto"/>  <!-- status  -->
@@ -129,28 +128,53 @@
             <!-- Section Nav Bar -->
             <views:SectionNavBar ActiveSection="Themes" Grid.Row="0"/>
 
-            <!-- Toolbar -->
-            <Border Grid.Row="1" Background="#16213E" Padding="10,8">
-                <StackPanel Orientation="Horizontal">
-                    <Button x:Name="BtnAdd"
-                            Content="Upload Image"
-                            Style="{StaticResource IconBtn}"
-                            Background="#276749"
-                            Foreground="White"
-                            Click="BtnAdd_Click"/>
-                    <Button x:Name="BtnDelete"
-                            Content="🗑 Delete"
-                            Style="{StaticResource IconBtn}"
-                            Background="#742A2A"
-                            Foreground="White"
-                            IsEnabled="False"
-                            Margin="6,0,0,0"
-                            Click="BtnDelete_Click"/>
-                </StackPanel>
-            </Border>
+            <!-- Themes Popup (Header dropdown) -->
+            <Popup x:Name="ThemesPopup"
+                   StaysOpen="False"
+                   Placement="Bottom">
+                <Border Background="#1A1A2E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
+                    <StackPanel MinWidth="140">
+                        <Button x:Name="PopupUploadImage"
+                                Content="🖼 Upload Image"
+                                Background="Transparent"
+                                Foreground="#E2E8F0"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                Click="BtnAdd_Click"/>
+                        <Button x:Name="PopupDelete"
+                                Content="🗑 Delete"
+                                Background="Transparent"
+                                Foreground="#FC8181"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                IsEnabled="False"
+                                Click="BtnDelete_Click"/>
+                        <Button x:Name="PopupSetDefault"
+                                Content="⭐ Set Default"
+                                Background="Transparent"
+                                Foreground="#ECC94B"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                IsEnabled="False"
+                                Click="BtnSetDefault_Click"/>
+                        <Button x:Name="PopupApplyTheme"
+                                Content="▶ Apply Theme"
+                                Background="Transparent"
+                                Foreground="#68D391"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                HorizontalContentAlignment="Left"
+                                IsEnabled="False"
+                                Click="BtnApplyTheme_Click"/>
+                    </StackPanel>
+                </Border>
+            </Popup>
 
             <!-- Search -->
-            <Border Grid.Row="2" Background="#16213E"
+            <Border Grid.Row="1" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,1"
                     Padding="12,5">
                 <DockPanel LastChildFill="True" VerticalAlignment="Center">
@@ -170,7 +194,7 @@
 
             <!-- Theme list -->
             <ListBox x:Name="ThemeList"
-                     Grid.Row="3"
+                     Grid.Row="2"
                      Background="Transparent"
                      BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -232,7 +256,7 @@
             </ListBox>
 
             <!-- Status bar -->
-            <Border Grid.Row="4" Background="#16213E"
+            <Border Grid.Row="3" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbThemeCount"
@@ -284,7 +308,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>  <!-- header     -->
                         <RowDefinition Height="*"/>     <!-- preview    -->
-                        <RowDefinition Height="Auto"/>  <!-- action bar -->
                     </Grid.RowDefinitions>
 
                     <!-- Theme header -->
@@ -368,36 +391,6 @@
                             </Border>
                         </StackPanel>
                     </ScrollViewer>
-
-                    <!-- Action bar -->
-                    <Border Grid.Row="2"
-                            Background="#131929"
-                            BorderBrush="#1E293B"
-                            BorderThickness="0,1,0,0"
-                            Padding="20,12">
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="BtnDetailDelete"
-                                    Content="🗑  Delete"
-                                    Style="{StaticResource IconBtn}"
-                                    Background="#742A2A"
-                                    Foreground="White"
-                                    Click="BtnDelete_Click"/>
-                            <Button x:Name="BtnSetDefault"
-                                    Content="⭐  Set Default"
-                                    Style="{StaticResource IconBtn}"
-                                    Background="#744210"
-                                    Foreground="White"
-                                    Margin="10,0,0,0"
-                                    Click="BtnSetDefault_Click"/>
-                            <Button x:Name="BtnApplyTheme"
-                                    Content="▶  Apply Theme"
-                                    Style="{StaticResource IconBtn}"
-                                    Background="#D69E2E"
-                                    Foreground="White"
-                                    Margin="10,0,0,0"
-                                    Click="BtnApplyTheme_Click"/>
-                        </StackPanel>
-                    </Border>
                 </Grid>
             </Grid>
 
