@@ -198,8 +198,8 @@ namespace GoPresenter
             {
                 DeviceName  = s.DeviceName,
                 DisplayName = s.Primary
-                    ? $"Screen {i + 1} (Primary)  {s.Bounds.Width}×{s.Bounds.Height}"
-                    : $"Screen {i + 1}  {s.Bounds.Width}×{s.Bounds.Height}"
+                    ? $"Screen {i + 1} (Primary)"
+                    : $"Screen {i + 1}"
             }).ToList();
 
             screenModels.Insert(0, new ScreenModel { DeviceName = "", DisplayName = "Default" });

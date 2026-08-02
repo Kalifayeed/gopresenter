@@ -26,7 +26,7 @@ namespace GoPresenter.Views
             var screenModels = screens.Select((s, index) => new ScreenModel
             {
                 DeviceName = s.DeviceName,
-                DisplayName = s.Primary ? $"Screen {index + 1} (Primary) - {s.Bounds.Width}x{s.Bounds.Height}" : $"Screen {index + 1} - {s.Bounds.Width}x{s.Bounds.Height}"
+                DisplayName = s.Primary ? $"Screen {index + 1} (Primary)" : $"Screen {index + 1}"
             }).ToList();
 
             screenModels.Insert(0, new ScreenModel { DeviceName = "", DisplayName = "Default" });
