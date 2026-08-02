@@ -27,7 +27,9 @@ namespace GoPresenter
             _mainWindow = new MainWindow(_outputWindow);
             
             var configuredControlMonitor = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName");
-            var controlScreen = screens.FirstOrDefault(s => s.DeviceName == configuredControlMonitor);
+            var controlScreen = (!string.IsNullOrEmpty(configuredControlMonitor) ? screens.FirstOrDefault(s => s.DeviceName == configuredControlMonitor) : null)
+                                ?? screens.FirstOrDefault(s => s.Primary)
+                                ?? screens.FirstOrDefault();
             
             if (controlScreen != null)
             {

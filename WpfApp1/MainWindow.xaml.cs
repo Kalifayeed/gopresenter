@@ -194,36 +194,169 @@ namespace GoPresenter
         private void LoadMonitorsIntoPopup()
         {
             var screens = WpfScreenHelper.Screen.AllScreens.ToList();
-            var screenModels = screens.Select((s, i) => new ScreenModel
+
+            var primaryModels = new List<ScreenModel>();
+            var secondaryModels = new List<ScreenModel>();
+
+            for (int i = 0; i < screens.Count; i++)
             {
-                DeviceName  = s.DeviceName,
-                DisplayName = s.Primary
-                    ? $"Screen {i + 1} (Primary)"
-                    : $"Screen {i + 1}"
-            }).ToList();
+                var s = screens[i];
+                var primaryTag = s.Primary ? " (Primary Display)" : "";
 
-            screenModels.Insert(0, new ScreenModel { DeviceName = "", DisplayName = "Default" });
+                var model = new ScreenModel
+                {
+                    DeviceName = s.DeviceName,
+                    DisplayName = $"Screen {i + 1}{primaryTag}",
+                    IsPrimary = s.Primary,
+                    Width = s.WpfBounds.Width,
+                    Height = s.WpfBounds.Height
+                };
 
-            CbPopupPrimary.ItemsSource   = screenModels;
-            CbPopupSecondary.ItemsSource = screenModels;
+                primaryModels.Add(model);
+                secondaryModels.Add(new ScreenModel
+                {
+                    DeviceName = s.DeviceName,
+                    DisplayName = $"Screen {i + 1}{primaryTag}",
+                    IsPrimary = s.Primary,
+                    Width = s.WpfBounds.Width,
+                    Height = s.WpfBounds.Height
+                });
+            }
 
-            var ctrl   = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
-            var output = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName")  ?? "";
+            // Also add Auto/Default option to primary and secondary
+            primaryModels.Insert(0, new ScreenModel
+            {
+                DeviceName = "",
+                DisplayName = "Auto (Default Primary Screen)"
+            });
 
-            CbPopupPrimary.SelectedItem   = screenModels.FirstOrDefault(m => m.DeviceName == ctrl)   ?? screenModels[0];
-            CbPopupSecondary.SelectedItem = screenModels.FirstOrDefault(m => m.DeviceName == output) ?? screenModels[0];
-            CbPopupSecondary.IsEnabled    = screens.Count >= 2;
+            secondaryModels.Insert(0, new ScreenModel
+            {
+                DeviceName = "",
+                DisplayName = "Auto (Default Secondary Screen)"
+            });
+
+            secondaryModels.Add(new ScreenModel
+            {
+                DeviceName = "NONE",
+                DisplayName = "Disabled (No Live Output)"
+            });
+
+            CbPopupPrimary.ItemsSource = primaryModels;
+            CbPopupSecondary.ItemsSource = secondaryModels;
+
+            var ctrlConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
+            var outputConfig = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName") ?? "";
+
+            // Find matching selection for Primary
+            var selectedPrimary = primaryModels.FirstOrDefault(m => !string.IsNullOrEmpty(ctrlConfig) && m.DeviceName == ctrlConfig);
+            if (selectedPrimary == null)
+            {
+                // Default: if screens exist, default to screen 1 / primary screen model or Auto
+                selectedPrimary = primaryModels.FirstOrDefault(m => m.IsPrimary) ?? primaryModels.FirstOrDefault(m => m.DeviceName != "") ?? primaryModels[0];
+            }
+            CbPopupPrimary.SelectedItem = selectedPrimary;
+
+            // Find matching selection for Secondary
+            var selectedSecondary = secondaryModels.FirstOrDefault(m => !string.IsNullOrEmpty(outputConfig) && m.DeviceName == outputConfig);
+            if (selectedSecondary == null)
+            {
+                // Default: if 2+ screens exist, default to screen 2 / non-primary screen
+                selectedSecondary = secondaryModels.FirstOrDefault(m => !m.IsPrimary && m.DeviceName != "" && m.DeviceName != "NONE")
+                                    ?? secondaryModels.FirstOrDefault(m => m.DeviceName == "")
+                                    ?? secondaryModels[0];
+            }
+            CbPopupSecondary.SelectedItem = selectedSecondary;
+
+            // Status message
+            if (screens.Count == 0)
+            {
+                TbPopupScreenInfo.Text = "⚠️ No active monitors detected.";
+            }
+            else if (screens.Count == 1)
+            {
+                TbPopupScreenInfo.Text = "💡 1 display detected. You can select Screen 1 for both control and output, or connect a second display/projector.";
+            }
+            else
+            {
+                TbPopupScreenInfo.Text = $"✓ {screens.Count} displays detected. Select your preferred display mapping above.";
+            }
+
+            BorderSaveFeedback.Visibility = Visibility.Collapsed;
+        }
+
+        private void BtnCloseMonitorsPopup_Click(object sender, RoutedEventArgs e)
+        {
+            MonitorsPopup.IsOpen = false;
+        }
+
+        private void BtnCancelMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            MonitorsPopup.IsOpen = false;
         }
 
         private void BtnSaveMonitors_Click(object sender, RoutedEventArgs e)
         {
             if (CbPopupPrimary.SelectedItem is ScreenModel primary)
+            {
                 GoPresenter.Repositories.SettingsRepository.SetValue("ControlMonitorName", primary.DeviceName);
+            }
 
             if (CbPopupSecondary.SelectedItem is ScreenModel secondary)
+            {
                 GoPresenter.Repositories.SettingsRepository.SetValue("OutputMonitorName", secondary.DeviceName);
+            }
 
-            MonitorsPopup.IsOpen = false;
+            // Immediately apply the new monitor configuration
+            ApplySavedMonitorConfiguration();
+
+            BorderSaveFeedback.Visibility = Visibility.Visible;
+
+            // Auto dismiss after a brief delay
+            var timer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(1000)
+            };
+            timer.Tick += (s, args) =>
+            {
+                timer.Stop();
+                MonitorsPopup.IsOpen = false;
+            };
+            timer.Start();
+        }
+
+        public void ApplySavedMonitorConfiguration()
+        {
+            var screens = WpfScreenHelper.Screen.AllScreens.ToList();
+            if (screens.Count == 0) return;
+
+            var ctrlConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
+
+            // Reposition MainWindow to selected primary monitor
+            WpfScreenHelper.Screen? targetControlScreen = null;
+            if (!string.IsNullOrEmpty(ctrlConfig))
+            {
+                targetControlScreen = screens.FirstOrDefault(s => s.DeviceName == ctrlConfig);
+            }
+            if (targetControlScreen == null)
+            {
+                targetControlScreen = screens.FirstOrDefault(s => s.Primary) ?? screens[0];
+            }
+
+            if (targetControlScreen != null)
+            {
+                this.WindowStartupLocation = WindowStartupLocation.Manual;
+                double newLeft = targetControlScreen.WpfBounds.Left + (targetControlScreen.WpfBounds.Width - this.ActualWidth) / 2;
+                double newTop = targetControlScreen.WpfBounds.Top + (targetControlScreen.WpfBounds.Height - this.ActualHeight) / 2;
+
+                if (newLeft < targetControlScreen.WpfBounds.Left) newLeft = targetControlScreen.WpfBounds.Left;
+                if (newTop < targetControlScreen.WpfBounds.Top) newTop = targetControlScreen.WpfBounds.Top;
+
+                this.Left = newLeft;
+                this.Top = newTop;
+            }
+
+            // Update secondary / live output
             UpdateOutputStatus();
         }
 
@@ -779,34 +912,48 @@ namespace GoPresenter
             Dispatcher.Invoke(() =>
             {
                 var screens = WpfScreenHelper.Screen.AllScreens.ToList();
-                bool isConnected = screens.Count > 1;
+                var outputConfig = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName") ?? "";
 
-                if (isConnected)
+                if (outputConfig == "NONE")
                 {
-                    // Reposition _output to the secondary screen
-                    var configuredMonitorName = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName");
-                    var selectedScreen = screens.FirstOrDefault(s => s.DeviceName == configuredMonitorName);
+                    _output.Hide();
+                    OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
+                    OutputStatusText.Text = "Disabled";
+                    return;
+                }
 
-                    if (selectedScreen == null)
-                    {
-                        selectedScreen = screens.FirstOrDefault(s => !s.Primary) ?? screens.Last();
-                    }
+                WpfScreenHelper.Screen? selectedScreen = null;
+                if (!string.IsNullOrEmpty(outputConfig))
+                {
+                    selectedScreen = screens.FirstOrDefault(s => s.DeviceName == outputConfig);
+                }
+                else
+                {
+                    // Auto: pick secondary display if multiple exist
+                    selectedScreen = screens.FirstOrDefault(s => !s.Primary) ?? (screens.Count > 1 ? screens.Last() : null);
+                }
 
+                if (selectedScreen != null)
+                {
+                    _output.WindowStartupLocation = WindowStartupLocation.Manual;
                     _output.Left = selectedScreen.WpfBounds.Left;
                     _output.Top = selectedScreen.WpfBounds.Top;
                     _output.Width = selectedScreen.WpfBounds.Width;
                     _output.Height = selectedScreen.WpfBounds.Height;
                     _output.Show();
 
+                    int screenIdx = screens.IndexOf(selectedScreen) + 1;
+                    string screenLabel = screenIdx > 0 ? $"Screen {screenIdx}" : "Display";
+
                     if (_isBlackout)
                     {
-                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E)); // Red
                         OutputStatusText.Text = "Blackout";
                     }
                     else
                     {
                         OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78)); // Green
-                        OutputStatusText.Text = "Connected";
+                        OutputStatusText.Text = $"Live ({screenLabel})";
                     }
                 }
                 else
