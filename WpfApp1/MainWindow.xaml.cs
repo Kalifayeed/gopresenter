@@ -1,7 +1,13 @@
+using System;
+using System.IO;
+using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
-using GoPresenter.Views;
+using System.Windows.Media.Imaging;
+using GoPresenter.Helpers;
 using GoPresenter.Models;
+using GoPresenter.Views;
 using Microsoft.Win32;
 
 namespace GoPresenter
@@ -16,6 +22,8 @@ namespace GoPresenter
         private readonly OutputWindow _output;
         private bool _isBlackout = false;
         private bool _isSecondaryCleared = false;
+        private string? _popupPendingImagePath;
+        private bool _isPopupInitializing = false;
 
         // Keep the full text/content for the primary preview so we don't send truncated strings to live
         private string? _primaryFullContent;
@@ -42,6 +50,7 @@ namespace GoPresenter
             Closed += (_, _) => 
             {
                 SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+                BlackScreenService.SettingsChanged -= OnGlobalBlackScreenSettingsChanged;
                 _output?.Close();
             };
 
@@ -58,6 +67,18 @@ namespace GoPresenter
             };
 
             SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+            BlackScreenService.SettingsChanged += OnGlobalBlackScreenSettingsChanged;
+        }
+
+        private void OnGlobalBlackScreenSettingsChanged()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (_isBlackout)
+                {
+                    UpdateSecondaryPreviewBlackout();
+                }
+            });
         }
 
         private void SystemEvents_DisplaySettingsChanged(object? sender, System.EventArgs e)
@@ -285,6 +306,216 @@ namespace GoPresenter
             BorderSaveFeedback.Visibility = Visibility.Collapsed;
         }
 
+        private void BtnTabMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            BtnTabMonitors.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+            BtnTabMonitors.Foreground = Brushes.White;
+            BtnTabBlackScreen.Background = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            BtnTabBlackScreen.Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+
+            PanelTabMonitors.Visibility = Visibility.Visible;
+            PanelTabBlackScreen.Visibility = Visibility.Collapsed;
+        }
+
+        private void BtnTabBlackScreen_Click(object sender, RoutedEventArgs e)
+        {
+            BtnTabBlackScreen.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+            BtnTabBlackScreen.Foreground = Brushes.White;
+            BtnTabMonitors.Background = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            BtnTabMonitors.Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+
+            PanelTabMonitors.Visibility = Visibility.Collapsed;
+            PanelTabBlackScreen.Visibility = Visibility.Visible;
+
+            LoadPopupBlackScreenSettings();
+        }
+
+        private void LoadPopupBlackScreenSettings()
+        {
+            _isPopupInitializing = true;
+            try
+            {
+                var mode = BlackScreenService.GetMode();
+                _popupPendingImagePath = BlackScreenService.GetImagePath();
+
+                if (mode == BlackScreenService.ModeImage && !string.IsNullOrEmpty(_popupPendingImagePath))
+                {
+                    RbPopupCustomImage.IsChecked = true;
+                }
+                else
+                {
+                    RbPopupSolidBlack.IsChecked = true;
+                }
+
+                UpdatePopupBlackScreenPreview();
+
+                var stretch = BlackScreenService.GetStretch();
+                foreach (ComboBoxItem item in CbPopupBlackStretch.Items)
+                {
+                    if (item.Tag?.ToString() == stretch.ToString())
+                    {
+                        CbPopupBlackStretch.SelectedItem = item;
+                        break;
+                    }
+                }
+
+                BorderPopupBlackSaved.Visibility = Visibility.Collapsed;
+            }
+            finally
+            {
+                _isPopupInitializing = false;
+            }
+        }
+
+        private void UpdatePopupBlackScreenPreview()
+        {
+            if (!string.IsNullOrEmpty(_popupPendingImagePath) && File.Exists(_popupPendingImagePath))
+            {
+                try
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(_popupPendingImagePath, UriKind.Absolute);
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    bmp.Freeze();
+
+                    ImgPopupBlackPreview.Source = bmp;
+                    ImgPopupBlackPreview.Visibility = Visibility.Visible;
+                    PanelPopupEmptyPrompt.Visibility = Visibility.Collapsed;
+                    return;
+                }
+                catch { }
+            }
+
+            ImgPopupBlackPreview.Source = null;
+            ImgPopupBlackPreview.Visibility = Visibility.Collapsed;
+            PanelPopupEmptyPrompt.Visibility = Visibility.Visible;
+        }
+
+        private void RbPopupBlackMode_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isPopupInitializing) return;
+            SavePopupBlackScreenConfig();
+        }
+
+        private void CbPopupBlackStretch_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isPopupInitializing) return;
+            SavePopupBlackScreenConfig();
+        }
+
+        private void BtnPopupUploadBlackImage_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Select Black Screen / Logo Image",
+                Filter = "Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All Files (*.*)|*.*"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                try
+                {
+                    string savedPath = BlackScreenService.SaveUploadedImage(dialog.FileName);
+                    _popupPendingImagePath = savedPath;
+                    RbPopupCustomImage.IsChecked = true;
+                    UpdatePopupBlackScreenPreview();
+                    SavePopupBlackScreenConfig();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to load image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private void BtnPopupClearBlackImage_Click(object sender, RoutedEventArgs e)
+        {
+            _popupPendingImagePath = string.Empty;
+            RbPopupSolidBlack.IsChecked = true;
+            UpdatePopupBlackScreenPreview();
+            SavePopupBlackScreenConfig();
+        }
+
+        private void BtnPopupSaveBlack_Click(object sender, RoutedEventArgs e)
+        {
+            SavePopupBlackScreenConfig();
+            BorderPopupBlackSaved.Visibility = Visibility.Visible;
+
+            var timer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(1200)
+            };
+            timer.Tick += (s, args) =>
+            {
+                timer.Stop();
+                BorderPopupBlackSaved.Visibility = Visibility.Collapsed;
+            };
+            timer.Start();
+        }
+
+        private void SavePopupBlackScreenConfig()
+        {
+            var mode = (RbPopupCustomImage.IsChecked == true && !string.IsNullOrEmpty(_popupPendingImagePath))
+                ? BlackScreenService.ModeImage
+                : BlackScreenService.ModeSolidColor;
+
+            string stretchStr = (CbPopupBlackStretch.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "UniformToFill";
+            Enum.TryParse(stretchStr, out Stretch stretch);
+
+            BlackScreenService.SaveConfig(mode, _popupPendingImagePath ?? string.Empty, stretch);
+        }
+
+        private void BtnBlackoutConfig_Click(object sender, RoutedEventArgs e)
+        {
+            LoadMonitorsIntoPopup();
+            BtnTabBlackScreen_Click(this, new RoutedEventArgs());
+            MonitorsPopup.IsOpen = true;
+        }
+
+        private void MenuItemBlackoutSolid_Click(object sender, RoutedEventArgs e)
+        {
+            var stretch = BlackScreenService.GetStretch();
+            var imgPath = BlackScreenService.GetImagePath();
+            BlackScreenService.SaveConfig(BlackScreenService.ModeSolidColor, imgPath, stretch);
+            if (!_isBlackout)
+            {
+                BtnBlackout_Click(this, new RoutedEventArgs());
+            }
+            else
+            {
+                UpdateSecondaryPreviewBlackout();
+            }
+        }
+
+        private void MenuItemBlackoutImage_Click(object sender, RoutedEventArgs e)
+        {
+            var imgPath = BlackScreenService.GetImagePath();
+            var stretch = BlackScreenService.GetStretch();
+
+            if (string.IsNullOrEmpty(imgPath) || !File.Exists(imgPath))
+            {
+                BtnBlackoutConfig_Click(sender, e);
+                return;
+            }
+
+            BlackScreenService.SaveConfig(BlackScreenService.ModeImage, imgPath, stretch);
+            if (!_isBlackout)
+            {
+                BtnBlackout_Click(this, new RoutedEventArgs());
+            }
+            else
+            {
+                UpdateSecondaryPreviewBlackout();
+            }
+        }
+
+        private void MenuItemBlackoutConfig_Click(object sender, RoutedEventArgs e)
+        {
+            BtnBlackoutConfig_Click(sender, e);
+        }
+
         private void BtnCloseMonitorsPopup_Click(object sender, RoutedEventArgs e)
         {
             MonitorsPopup.IsOpen = false;
@@ -424,6 +655,7 @@ namespace GoPresenter
 
         private void OnSendToOutput(string text, string colorHex = "#FFFFFF", double fontSize = 40)
         {
+            EnsureNotBlackout();
             _isSecondaryCleared = false;
             _secondaryFullContent = text;
             _secondaryColorHex = colorHex;
@@ -512,6 +744,7 @@ namespace GoPresenter
 
         private void OnAnnouncementOutput(Announcement ann)
         {
+            EnsureNotBlackout();
             _isSecondaryCleared = false;
             _secondaryFullContent = "ANN:" + ann.Id;
             _secondaryAnnouncement = ann;
@@ -578,6 +811,7 @@ namespace GoPresenter
 
         private void OnMediaOutput(string filePath)
         {
+            EnsureNotBlackout();
             _isSecondaryCleared = false;
             _secondaryFullContent = "MEDIA:" + filePath;
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
@@ -723,6 +957,7 @@ namespace GoPresenter
 
         private void OnPresentationOutput(string slidePath)
         {
+            EnsureNotBlackout();
             _isSecondaryCleared = false;
             _secondaryFullContent = "PPT:" + slidePath;
             try
@@ -784,6 +1019,14 @@ namespace GoPresenter
                     return;
 
                 BtnLivePrimary_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.B && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
+            {
+                if (e.OriginalSource is System.Windows.Controls.TextBox)
+                    return;
+
+                BtnBlackout_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
             else if (e.Key == System.Windows.Input.Key.C && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
@@ -897,14 +1140,99 @@ namespace GoPresenter
                 _output.Blackout();
                 BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0x27, 0xAE, 0x60));
                 BtnBlackout.Content    = "Resume";
+                UpdateSecondaryPreviewBlackout();
             }
             else
             {
                 _output.ResumeFromBlackout();
                 BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
                 BtnBlackout.Content    = "Blackout";
+                RestoreSecondaryPreviewState();
             }
             UpdateOutputStatus();
+        }
+
+        private void UpdateSecondaryPreviewBlackout()
+        {
+            try
+            {
+                var mode = BlackScreenService.GetMode();
+                var imgSource = BlackScreenService.GetBlackoutImageSource();
+
+                if (mode == BlackScreenService.ModeImage && imgSource != null)
+                {
+                    var brush = new ImageBrush(imgSource) { Stretch = BlackScreenService.GetStretch() };
+                    SecondaryPreviewBorder.Background = brush;
+                    TbSecondaryPreviewContent.Text = "⚫ BLACKOUT / LOGO ACTIVE";
+                }
+                else
+                {
+                    SecondaryPreviewBorder.Background = new SolidColorBrush(Colors.Black);
+                    TbSecondaryPreviewContent.Text = "⚫ BLACKOUT ACTIVE";
+                }
+
+                TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromArgb(190, 255, 255, 255));
+                TbSecondaryPreviewContent.FontSize = 13;
+                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+                SecondaryPreviewBorder.Visibility = Visibility.Visible;
+            }
+            catch { }
+        }
+
+        private void RestoreSecondaryPreviewState()
+        {
+            try
+            {
+                RestoreSecondaryPreviewBackground();
+
+                if (_isSecondaryCleared || string.IsNullOrEmpty(_secondaryFullContent))
+                {
+                    TbSecondaryPreviewContent.Text = string.Empty;
+                    TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+                    TbSecondaryPreviewContent.FontSize = 13;
+                }
+                else if (_secondaryFullContent.StartsWith("MEDIA:"))
+                {
+                    TbSecondaryPreviewContent.Text = "▶ " + System.IO.Path.GetFileName(_secondaryFullContent.Substring(6));
+                    TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x58, 0xA6, 0xFF));
+                }
+                else if (_secondaryFullContent.StartsWith("ANN:"))
+                {
+                    TbSecondaryPreviewContent.Text = _secondaryAnnouncement?.Title ?? "Announcement";
+                    TbSecondaryPreviewContent.Foreground = Brushes.White;
+                }
+                else if (_secondaryFullContent.StartsWith("PPT:"))
+                {
+                    TbSecondaryPreviewContent.Text = "📊 Presentation: Slide " + System.IO.Path.GetFileNameWithoutExtension(_secondaryFullContent.Substring(4));
+                    TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+                }
+                else
+                {
+                    TbSecondaryPreviewContent.Text = _secondaryFullContent;
+                    TbSecondaryPreviewContent.FontSize = Math.Max(10, Math.Min(32, _secondaryFontSize * 0.35));
+                    try
+                    {
+                        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(_secondaryColorHex));
+                        TbSecondaryPreviewContent.Foreground = brush;
+                    }
+                    catch
+                    {
+                        TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private void EnsureNotBlackout()
+        {
+            if (_isBlackout)
+            {
+                _isBlackout = false;
+                BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                BtnBlackout.Content    = "Blackout";
+                UpdateOutputStatus();
+            }
         }
 
         private void UpdateOutputStatus()

@@ -207,6 +207,116 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+
+            <!-- Black Screen / Logo Configuration Card -->
+            <Border Grid.Row="2" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="28" MaxWidth="640" HorizontalAlignment="Left" Margin="0,24,0,0">
+                <StackPanel>
+                    <TextBlock Text="⚫ BLACK SCREEN / LOGO CONFIGURATION" FontFamily="Segoe UI" FontWeight="Bold" FontSize="12" Foreground="#38BDF8" Margin="0,0,0,8"/>
+                    <TextBlock Text="Configure what is projected when Black Screen (Blackout) is active. Choose between a standard solid black screen or upload a custom church logo / graphic." FontFamily="Segoe UI" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+                    <!-- Mode Selection -->
+                    <TextBlock Text="Black Screen Display Mode" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Vertical" Margin="0,0,0,16">
+                        <RadioButton x:Name="RbSolidBlack" GroupName="BlackScreenMode" Content="⚫ Pure Black Screen (Standard blank output)" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13" Margin="0,0,0,10" Cursor="Hand" Checked="RbBlackScreenMode_Changed"/>
+                        <RadioButton x:Name="RbCustomImage" GroupName="BlackScreenMode" Content="🖼️ Custom Image / Logo Graphic" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13" Cursor="Hand" Checked="RbBlackScreenMode_Changed"/>
+                    </StackPanel>
+
+                    <!-- Custom Image Configuration Panel -->
+                    <Border x:Name="PanelImageConfig" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Logo / Graphic Preview" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Foreground="#E2E8F0" Margin="0,0,0,8"/>
+
+                            <!-- Preview Box -->
+                            <Border Height="180" Background="#050811" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Margin="0,0,0,12" ClipToBounds="True">
+                                <Grid>
+                                    <Image x:Name="ImgBlackScreenPreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    
+                                    <!-- Empty placeholder -->
+                                    <StackPanel x:Name="PanelEmptyImagePrompt" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="🖼️" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="No custom image configured" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Upload a PNG, JPG, BMP or WEBP logo/graphic" FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Current file path -->
+                            <TextBlock x:Name="TbBlackScreenImagePath" Text="No file selected" FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" Margin="0,0,0,12"/>
+
+                            <!-- Image Buttons -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Button x:Name="BtnUploadBlackScreenImage" Content="📁  Upload / Change Image" 
+                                        Background="#2563EB" Foreground="White" BorderThickness="0" Padding="14,8" Cursor="Hand" 
+                                        FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Click="BtnUploadBlackScreenImage_Click" Margin="0,0,10,0">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="UpBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="UpBd" Property="Background" Value="#1D4ED8"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+
+                                <Button x:Name="BtnClearBlackScreenImage" Content="🗑️  Remove Image" 
+                                        Background="#334155" Foreground="#EF4444" BorderThickness="0" Padding="14,8" Cursor="Hand" 
+                                        FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Click="BtnClearBlackScreenImage_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="ClrBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="ClrBd" Property="Background" Value="#475569"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Stretch Selection -->
+                            <TextBlock Text="Image Scaling / Aspect Ratio" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="Medium" FontSize="13" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="CbBlackScreenStretch" Style="{StaticResource SettingsComboBoxStyle}" SelectionChanged="CbBlackScreenStretch_SelectionChanged">
+                                <ComboBoxItem Content="Cover / Fill Screen (UniformToFill)" Tag="UniformToFill"/>
+                                <ComboBoxItem Content="Fit Screen Centered (Uniform)" Tag="Uniform"/>
+                                <ComboBoxItem Content="Original Size Centered (None)" Tag="None"/>
+                                <ComboBoxItem Content="Stretch to Fill (Fill)" Tag="Fill"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Feedback message -->
+                    <Border x:Name="BorderBlackScreenSaved" Background="#064E3B" CornerRadius="6" Padding="12,10" Margin="0,0,0,16" BorderBrush="#059669" BorderThickness="1" Visibility="Collapsed">
+                        <TextBlock Text="✓ Black screen configuration saved successfully!" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="#34D399"/>
+                    </Border>
+
+                    <!-- Save Button -->
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BtnSaveBlackScreen" Content="Save Black Screen Settings" 
+                                Background="#2563EB" Foreground="White" BorderThickness="0" Padding="20,10" Cursor="Hand" 
+                                FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14" Click="BtnSaveBlackScreen_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="SaveBsBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="SaveBsBd" Property="Background" Value="#1D4ED8"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </Grid>
     </ScrollViewer>
 </UserControl>

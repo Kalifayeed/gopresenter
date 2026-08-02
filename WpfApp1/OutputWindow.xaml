@@ -62,9 +62,14 @@
         </Grid>
 
         <!-- ④ Blackout overlay – sits on top of everything -->
-        <Border x:Name="BlackoutOverlay"
-                Background="Black"
-                Visibility="Collapsed"/>
+        <Grid x:Name="BlackoutOverlay" Visibility="Collapsed">
+            <Border x:Name="BlackoutBackground" Background="Black"/>
+            <Image x:Name="BlackoutImage"
+                   Stretch="UniformToFill"
+                   Visibility="Collapsed"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
+        </Grid>
 
     </Grid>
 </Window>

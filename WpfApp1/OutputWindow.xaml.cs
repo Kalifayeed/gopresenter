@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using GoPresenter.Helpers;
 using LibVLCSharp.Shared;
 
 namespace GoPresenter
@@ -14,6 +15,19 @@ namespace GoPresenter
         public OutputWindow()
         {
             InitializeComponent();
+            BlackScreenService.SettingsChanged += OnBlackScreenSettingsChanged;
+            Closed += (_, _) => BlackScreenService.SettingsChanged -= OnBlackScreenSettingsChanged;
+        }
+
+        private void OnBlackScreenSettingsChanged()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (BlackoutOverlay.Visibility == Visibility.Visible)
+                {
+                    ApplyBlackoutImage();
+                }
+            });
         }
 
         // ── Public API ────────────────────────────────────────────────────────
@@ -96,11 +110,14 @@ namespace GoPresenter
             BackgroundBrush.Color      = Colors.Black;
             VideoView.Visibility       = Visibility.Collapsed;
             BlackoutOverlay.Visibility = Visibility.Collapsed;
+            BlackoutImage.Source       = null;
+            BlackoutImage.Visibility   = Visibility.Collapsed;
         }
 
-        /// <summary>Activates the blackout overlay (instant blank screen).</summary>
+        /// <summary>Activates the blackout overlay (instant blank screen or custom image/logo).</summary>
         public void Blackout()
         {
+            ApplyBlackoutImage();
             BlackoutOverlay.Visibility = Visibility.Visible;
         }
 
@@ -108,6 +125,24 @@ namespace GoPresenter
         public void ResumeFromBlackout()
         {
             BlackoutOverlay.Visibility = Visibility.Collapsed;
+            BlackoutImage.Source       = null;
+            BlackoutImage.Visibility   = Visibility.Collapsed;
+        }
+
+        private void ApplyBlackoutImage()
+        {
+            var imageSource = BlackScreenService.GetBlackoutImageSource();
+            if (imageSource != null)
+            {
+                BlackoutImage.Source     = imageSource;
+                BlackoutImage.Stretch    = BlackScreenService.GetStretch();
+                BlackoutImage.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                BlackoutImage.Source     = null;
+                BlackoutImage.Visibility = Visibility.Collapsed;
+            }
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
@@ -121,7 +156,11 @@ namespace GoPresenter
         private void EnsureNotBlackout()
         {
             if (BlackoutOverlay.Visibility == Visibility.Visible)
+            {
                 BlackoutOverlay.Visibility = Visibility.Collapsed;
+                BlackoutImage.Source       = null;
+                BlackoutImage.Visibility   = Visibility.Collapsed;
+            }
         }
 
     }
