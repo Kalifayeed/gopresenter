@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:GoPresenter.Views"
              mc:Ignorable="d"
              Background="#1A1A2E"
              PreviewKeyDown="UserControl_PreviewKeyDown">
@@ -299,6 +300,8 @@
             <Grid.RowDefinitions>
                 <!-- Queue section -->
                 <RowDefinition Height="260" MinHeight="100"/>
+                <!-- Nav Bar -->
+                <RowDefinition Height="Auto"/>
                 <!-- Splitter between Queue and Song Library -->
                 <RowDefinition Height="4"/>
                 <!-- Search -->
@@ -523,8 +526,11 @@
                 </Border>
             </Grid>
 
+            <!-- Section Nav Bar (below Add to Queue section) -->
+            <views:SectionNavBar ActiveSection="Songs" Grid.Row="1"/>
+
             <!-- Splitter between Queue and Song Library -->
-            <GridSplitter Grid.Row="1"
+            <GridSplitter Grid.Row="2"
                           Height="4"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Center"
@@ -533,7 +539,7 @@
 
             <!-- ── Bottom: Search & Song Library ── -->
             <!-- Search -->
-            <Border Grid.Row="2" Background="#16213E"
+            <Border Grid.Row="3" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,1"
                     Padding="10,8">
                 <TextBox x:Name="TbSearch"
@@ -551,7 +557,7 @@
 
             <!-- Song list -->
             <ListBox x:Name="SongList"
-                     Grid.Row="3"
+                     Grid.Row="4"
                      Background="Transparent"
                      BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -585,7 +591,7 @@
             </ListBox>
 
             <!-- Status bar -->
-            <Border Grid.Row="4" Background="#16213E"
+            <Border Grid.Row="5" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbSongCount"

@@ -155,6 +155,42 @@ namespace GoPresenter
             MonitorsPopup.IsOpen = true;
         }
 
+        public void NavigateToSection(string section)
+        {
+            switch (section.ToLowerInvariant())
+            {
+                case "songs":
+                    NavigateToSongs();
+                    break;
+                case "scripture":
+                    NavigateToScripture();
+                    break;
+                case "announcements":
+                    NavigateToAnnouncements();
+                    break;
+                case "media":
+                    NavigateToMedia();
+                    break;
+                case "presentations":
+                case "ppt":
+                    NavigateToPresentations();
+                    break;
+                case "themes":
+                    NavigateToThemes();
+                    break;
+            }
+        }
+
+        private void UpdateHeaderNavButtons(string activeSection)
+        {
+            BtnSongs.Visibility         = activeSection == "Songs" ? Visibility.Visible : Visibility.Collapsed;
+            BtnScripture.Visibility     = activeSection == "Scripture" ? Visibility.Visible : Visibility.Collapsed;
+            BtnAnnouncements.Visibility = activeSection == "Announcements" ? Visibility.Visible : Visibility.Collapsed;
+            BtnMedia.Visibility         = activeSection == "Media" ? Visibility.Visible : Visibility.Collapsed;
+            BtnPresentations.Visibility = activeSection == "Presentations" ? Visibility.Visible : Visibility.Collapsed;
+            BtnThemes.Visibility        = activeSection == "Themes" ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void AttachPreviewBar(ContentControl? container)
         {
             if (container == null) return;
@@ -165,7 +201,7 @@ namespace GoPresenter
             container.Content = _previewBar;
         }
 
-        private void NavigateToSongs()
+        public void NavigateToSongs()
         {
             if (_songsView == null)
             {
@@ -177,9 +213,10 @@ namespace GoPresenter
             AttachPreviewBar(_songsView.PreviewContainer);
             MainContentArea.Content = _songsView;
             _songsView.RefreshPreview();
+            UpdateHeaderNavButtons("Songs");
         }
 
-        private void NavigateToScripture()
+        public void NavigateToScripture()
         {
             if (_scriptureView == null)
             {
@@ -191,9 +228,10 @@ namespace GoPresenter
             AttachPreviewBar(_scriptureView.PreviewContainer);
             MainContentArea.Content = _scriptureView;
             _scriptureView.RefreshPreview();
+            UpdateHeaderNavButtons("Scripture");
         }
 
-        private void NavigateToAnnouncements()
+        public void NavigateToAnnouncements()
         {
             if (_announcementsView == null)
             {
@@ -205,9 +243,10 @@ namespace GoPresenter
             AttachPreviewBar(_announcementsView.PreviewContainer);
             MainContentArea.Content = _announcementsView;
             _announcementsView.RefreshPreview();
+            UpdateHeaderNavButtons("Announcements");
         }
 
-        private void NavigateToMedia()
+        public void NavigateToMedia()
         {
             if (_mediaView == null)
             {
@@ -223,9 +262,10 @@ namespace GoPresenter
             AttachPreviewBar(_mediaView.PreviewContainer);
             MainContentArea.Content = _mediaView;
             _mediaView.RefreshPreview();
+            UpdateHeaderNavButtons("Media");
         }
 
-        private void NavigateToThemes()
+        public void NavigateToThemes()
         {
             if (_themesView == null)
             {
@@ -235,9 +275,10 @@ namespace GoPresenter
 
             AttachPreviewBar(_themesView.PreviewContainer);
             MainContentArea.Content = _themesView;
+            UpdateHeaderNavButtons("Themes");
         }
 
-        private void NavigateToPresentations()
+        public void NavigateToPresentations()
         {
             if (_presentationsView == null)
             {
@@ -249,6 +290,7 @@ namespace GoPresenter
             AttachPreviewBar(_presentationsView.PreviewContainer);
             MainContentArea.Content = _presentationsView;
             _presentationsView.RefreshPreview();
+            UpdateHeaderNavButtons("Presentations");
         }
 
         private void LoadMonitorsIntoPopup()

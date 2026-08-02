@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:GoPresenter.Views"
              mc:Ignorable="d"
              Background="#1A1A2E">
 
@@ -116,11 +117,14 @@
         <!-- ══════════════════  LEFT: media list  ══════════════════ -->
         <Grid Grid.Column="0" Background="#131929">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>   <!-- toolbar -->
+                <RowDefinition Height="Auto"/>   <!-- Nav Bar -->
                 <RowDefinition Height="Auto"/>   <!-- search  -->
                 <RowDefinition Height="*"/>      <!-- list    -->
                 <RowDefinition Height="Auto"/>   <!-- status  -->
             </Grid.RowDefinitions>
+
+            <!-- Section Nav Bar -->
+            <views:SectionNavBar ActiveSection="Media" Grid.Row="0"/>
 
             <!-- Media Popup -->
             <Popup x:Name="MediaPopup"
