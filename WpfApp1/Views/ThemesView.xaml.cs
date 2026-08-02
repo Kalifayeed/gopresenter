@@ -12,6 +12,8 @@ namespace GoPresenter.Views
     public partial class ThemesView : UserControl
     {
         public event Action<Theme>? ThemeSelectedForOutput;
+        public event Action<Theme?>? SelectionStateChanged;
+
         private Theme? _selected;
 
         public ThemesView()
@@ -28,6 +30,11 @@ namespace GoPresenter.Views
             ThemesPopup.PlacementTarget = target;
             ThemesPopup.IsOpen = true;
         }
+
+        public void UploadImage() => BtnAdd_Click(this, new RoutedEventArgs());
+        public void DeleteTheme() => BtnDelete_Click(this, new RoutedEventArgs());
+        public void SetDefaultTheme() => BtnSetDefault_Click(this, new RoutedEventArgs());
+        public void ApplyTheme() => BtnApplyTheme_Click(this, new RoutedEventArgs());
 
         private void RefreshList(string? query = null)
         {
@@ -52,6 +59,7 @@ namespace GoPresenter.Views
             PopupDelete.IsEnabled = hasSelection;
             PopupSetDefault.IsEnabled = hasSelection && !theme!.IsDefault;
             PopupApplyTheme.IsEnabled = hasSelection;
+            SelectionStateChanged?.Invoke(theme);
 
             if (!hasSelection)
             {

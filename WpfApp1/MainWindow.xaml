@@ -19,15 +19,15 @@
             <Setter Property="Foreground"     Value="#A0AEC0"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontFamily"     Value="Segoe UI"/>
-            <Setter Property="FontSize"       Value="13"/>
-            <Setter Property="Padding"        Value="12,10"/>
+            <Setter Property="FontSize"       Value="12"/>
+            <Setter Property="Padding"        Value="10,4"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Cursor"         Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="6" Margin="2,2">
+                                CornerRadius="4" Margin="2,1">
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="Center"/>
@@ -38,6 +38,153 @@
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#4A5568"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Options Bar Button Style -->
+        <Style x:Key="OptButtonStyle" TargetType="Button">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="9,3"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Options Bar Flat ComboBox Item Style -->
+        <Style x:Key="OptComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Background" Value="#16213E"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" 
+                                Padding="{TemplateBinding Padding}" 
+                                CornerRadius="3" Margin="1,1">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2563EB"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Options Bar Flat ComboBox Style (Transparent background, just text and arrow down) -->
+        <Style x:Key="OptComboStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource OptComboBoxItemStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <ContentPresenter Grid.Column="0"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left"
+                                              Margin="2,0,4,0">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
+                                        <Setter Property="FontFamily" Value="Segoe UI"/>
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                            
+                            <Path Grid.Column="1"
+                                  Data="M 0 0 L 3.5 3.5 L 7 0 Z"
+                                  Fill="#A0AEC0"
+                                  VerticalAlignment="Center"
+                                  HorizontalAlignment="Center"
+                                  IsHitTestVisible="False"
+                                  Margin="2,1,4,0"/>
+                                  
+                            <ToggleButton Grid.ColumnSpan="2"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Opacity="0"
+                                          Cursor="Hand"/>
+                                          
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Border Background="#16213E" 
+                                        BorderBrush="#2D3748" 
+                                        BorderThickness="1" 
+                                        CornerRadius="4"
+                                        Padding="2"
+                                        Margin="0,3,0,0"
+                                        MinWidth="{TemplateBinding ActualWidth}">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="2" Opacity="0.5"/>
+                                    </Border.Effect>
+                                    <ScrollViewer MaxHeight="220" SnapsToDevicePixels="True">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#63B3ED"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -180,8 +327,10 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <!-- Header -->
-            <RowDefinition Height="64"/>
+            <!-- Top Header (Height 32) -->
+            <RowDefinition Height="32"/>
+            <!-- Options / Sub-header Bar (Height 34) -->
+            <RowDefinition Height="34"/>
             <!-- Main content area -->
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -199,34 +348,35 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- App brand -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,32,0">
-                    <Image Source="app_icon.ico" Width="24" Height="24" VerticalAlignment="Center" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="GoPresenter" FontFamily="Segoe UI Semibold" FontSize="17" Foreground="#E2E8F0" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                    <Image Source="app_icon.ico" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="GoPresenter" FontFamily="Segoe UI Semibold" FontSize="14" Foreground="#E2E8F0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Navigation -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
-                    <Button x:Name="BtnSongs"         Content="🎵  Songs ▾"          Style="{StaticResource NavButtonStyle}" Click="BtnSongs_Click"/>
-                    <Button x:Name="BtnScripture"     Content="📖  Scripture ▾"      Style="{StaticResource NavButtonStyle}" Click="BtnScripture_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnAnnouncements" Content="📢  Announcements ▾"  Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnMedia"         Content="🎬  Media ▾"          Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnPresentations" Content="📊  PPT ▾"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnThemes"        Content="🎨  Themes ▾"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnSettings"      Content="🖥️  Monitors"        Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="16,0,0,0"/>
+                    <Button x:Name="BtnSongs"         Content="🎵  Songs"          Style="{StaticResource NavButtonStyle}" Click="BtnSongs_Click"/>
+                    <Button x:Name="BtnScripture"     Content="📖  Scripture"      Style="{StaticResource NavButtonStyle}" Click="BtnScripture_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnAnnouncements" Content="📢  Announcements"  Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnMedia"         Content="🎬  Media"          Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnPresentations" Content="📊  PPT"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnThemes"        Content="🎨  Themes"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnSettings"      Content="🖥️  Monitors"        Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="12,0,0,0"/>
                 </StackPanel>
 
                 <!-- Output status indicator -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="OUTPUT:" FontSize="11" Foreground="#4A5568" FontFamily="Segoe UI" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Ellipse x:Name="OutputStatusDot" Width="8" Height="8" Fill="#48BB78" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock x:Name="OutputStatusText" Text="Connected" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="OUTPUT:" FontSize="10" Foreground="#4A5568" FontFamily="Segoe UI" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Ellipse x:Name="OutputStatusDot" Width="7" Height="7" Fill="#48BB78" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock x:Name="OutputStatusText" Text="Connected" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="12" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="BtnBlackout"
                                 Content="Blackout"
-                                Padding="16,8"
-                                FontSize="13"
+                                Padding="12,3"
+                                FontSize="12"
+                                Height="24"
                                 Background="#E53E3E"
                                 Foreground="White"
                                 BorderThickness="0"
@@ -252,8 +402,9 @@
                         </Button>
                         <Button x:Name="BtnBlackoutConfig"
                                 Content="⚙"
-                                Padding="8,8"
-                                FontSize="13"
+                                Padding="6,3"
+                                FontSize="11"
+                                Height="24"
                                 Background="#B91C1C"
                                 Foreground="White"
                                 BorderThickness="0"
@@ -279,9 +430,111 @@
             </Grid>
         </Border>
 
+        <!-- ═══════════════════  OPTIONS BAR (Below Header)  ═══════════════════ -->
+        <Border Grid.Row="1" Background="#131929" BorderBrush="#2D3748" BorderThickness="0,0,0,1" Padding="16,0">
+            <Grid VerticalAlignment="Center">
+                <!-- 1. Songs Options -->
+                <StackPanel x:Name="OptionsSongsPanel" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="OptSongsAdd" Content="＋ Add Song" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptSongsAdd_Click"/>
+                    <Button x:Name="OptSongsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsEdit_Click"/>
+                    <Button x:Name="OptSongsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" Margin="0,0,14,0" IsEnabled="False" Click="OptSongsDelete_Click"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Size" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptSongsFontSize" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptSongsFontSize_SelectionChanged">
+                        <ComboBoxItem Content="16" Tag="16"/>
+                        <ComboBoxItem Content="20" Tag="20"/>
+                        <ComboBoxItem Content="24" Tag="24"/>
+                        <ComboBoxItem Content="28" Tag="28"/>
+                        <ComboBoxItem Content="32" Tag="32"/>
+                        <ComboBoxItem Content="36" Tag="36"/>
+                        <ComboBoxItem Content="40" Tag="40" IsSelected="True"/>
+                        <ComboBoxItem Content="44" Tag="44"/>
+                        <ComboBoxItem Content="48" Tag="48"/>
+                        <ComboBoxItem Content="54" Tag="54"/>
+                        <ComboBoxItem Content="60" Tag="60"/>
+                        <ComboBoxItem Content="72" Tag="72"/>
+                        <ComboBoxItem Content="84" Tag="84"/>
+                    </ComboBox>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptSongsFontColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptSongsFontColor_SelectionChanged">
+                        <ComboBoxItem Content="White" Tag="#FFFFFF" IsSelected="True"/>
+                        <ComboBoxItem Content="Black" Tag="#000000"/>
+                        <ComboBoxItem Content="Yellow" Tag="#FFFF00"/>
+                        <ComboBoxItem Content="Red" Tag="#FF0000"/>
+                        <ComboBoxItem Content="Green" Tag="#00FF00"/>
+                        <ComboBoxItem Content="Blue" Tag="#3182CE"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- 2. Scripture Options -->
+                <StackPanel x:Name="OptionsScripturePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock Text="Bible Version" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptScriptureTranslation" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureTranslation_SelectionChanged"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Size" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptScriptureFontSize" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureFontSize_SelectionChanged">
+                        <ComboBoxItem Content="16" Tag="16"/>
+                        <ComboBoxItem Content="20" Tag="20"/>
+                        <ComboBoxItem Content="24" Tag="24"/>
+                        <ComboBoxItem Content="28" Tag="28"/>
+                        <ComboBoxItem Content="32" Tag="32"/>
+                        <ComboBoxItem Content="36" Tag="36"/>
+                        <ComboBoxItem Content="40" Tag="40" IsSelected="True"/>
+                        <ComboBoxItem Content="44" Tag="44"/>
+                        <ComboBoxItem Content="48" Tag="48"/>
+                        <ComboBoxItem Content="54" Tag="54"/>
+                        <ComboBoxItem Content="60" Tag="60"/>
+                        <ComboBoxItem Content="72" Tag="72"/>
+                        <ComboBoxItem Content="84" Tag="84"/>
+                        <ComboBoxItem Content="96" Tag="96"/>
+                    </ComboBox>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptScriptureFontColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptScriptureFontColor_SelectionChanged">
+                        <ComboBoxItem Content="White" Tag="#FFFFFF" IsSelected="True"/>
+                        <ComboBoxItem Content="Black" Tag="#000000"/>
+                        <ComboBoxItem Content="Yellow" Tag="#FFFF00"/>
+                        <ComboBoxItem Content="Red" Tag="#FF0000"/>
+                        <ComboBoxItem Content="Green" Tag="#00FF00"/>
+                        <ComboBoxItem Content="Blue" Tag="#3182CE"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- 3. Announcements Options -->
+                <StackPanel x:Name="OptionsAnnouncementsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptAnnouncementsAdd" Content="＋ Add Announcement" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptAnnouncementsAdd_Click"/>
+                    <Button x:Name="OptAnnouncementsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsEdit_Click"/>
+                    <Button x:Name="OptAnnouncementsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptAnnouncementsDelete_Click"/>
+                </StackPanel>
+
+                <!-- 4. Media Options -->
+                <StackPanel x:Name="OptionsMediaPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptMediaAdd" Content="＋ Add Media" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptMediaAdd_Click"/>
+                    <Button x:Name="OptMediaEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaEdit_Click"/>
+                    <Button x:Name="OptMediaDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptMediaDelete_Click"/>
+                </StackPanel>
+
+                <!-- 5. Presentations (PPT) Options -->
+                <StackPanel x:Name="OptionsPresentationsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptPresentationsAdd" Content="＋ Add PPT" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptPresentationsAdd_Click"/>
+                    <Button x:Name="OptPresentationsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsEdit_Click"/>
+                    <Button x:Name="OptPresentationsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptPresentationsDelete_Click"/>
+                </StackPanel>
+
+                <!-- 6. Themes Options -->
+                <StackPanel x:Name="OptionsThemesPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptThemesUpload" Content="🖼 Upload Image" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptThemesUpload_Click"/>
+                    <Button x:Name="OptThemesDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" Margin="0,0,6,0" IsEnabled="False" Click="OptThemesDelete_Click"/>
+                    <Button x:Name="OptThemesSetDefault" Content="⭐ Set Default" Style="{StaticResource OptButtonStyle}" Background="#744210" Margin="0,0,6,0" IsEnabled="False" Click="OptThemesSetDefault_Click"/>
+                    <Button x:Name="OptThemesApply" Content="▶ Apply Theme" Style="{StaticResource OptButtonStyle}" Background="#D69E2E" IsEnabled="False" Click="OptThemesApply_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- ═══════════════════════  MAIN CONTENT  ═══════════════════════ -->
         <ContentControl x:Name="MainContentArea"
-                        Grid.Row="1"
+                        Grid.Row="2"
                         Background="#1A1A2E"/>
 
         <!-- ═══════════════════════  SETTINGS & MONITORS POPUP  ═══════════════════════ -->

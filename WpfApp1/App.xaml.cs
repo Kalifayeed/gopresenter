@@ -16,6 +16,28 @@ namespace GoPresenter
         {
             base.OnStartup(e);
 
+            DispatcherUnhandledException += (sender, args) =>
+            {
+                try
+                {
+                    System.IO.File.WriteAllText("crash.log", args.Exception.ToString());
+                    MessageBox.Show($"Unhandled Exception:\n\n{args.Exception.Message}\n\n{args.Exception.StackTrace}", "GoPresenter Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                catch { }
+            };
+
+            AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
+            {
+                try
+                {
+                    if (args.ExceptionObject is Exception ex)
+                    {
+                        System.IO.File.WriteAllText("crash.log", ex.ToString());
+                    }
+                }
+                catch { }
+            };
+
             // Initialize databases on startup
             DatabaseService.Initialize();
 

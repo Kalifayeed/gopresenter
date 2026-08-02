@@ -42,6 +42,48 @@ namespace GoPresenter.Views
             ScripturePopup.IsOpen = true;
         }
 
+        public IReadOnlyList<string> GetAvailableTranslations() => ScriptureRepository.Translations;
+
+        public void SetTranslation(string translation)
+        {
+            if (CbTranslation != null)
+            {
+                CbTranslation.SelectedItem = translation;
+            }
+        }
+
+        public void SetFontSize(double size)
+        {
+            if (CbFontSize != null)
+            {
+                foreach (ComboBoxItem item in CbFontSize.Items)
+                {
+                    if (item.Tag?.ToString() == size.ToString() || item.Content?.ToString() == size.ToString())
+                    {
+                        CbFontSize.SelectedItem = item;
+                        break;
+                    }
+                }
+            }
+            UpdateDisplays();
+        }
+
+        public void SetFontColor(string hex)
+        {
+            if (CbFontColor != null)
+            {
+                foreach (ComboBoxItem item in CbFontColor.Items)
+                {
+                    if (item.Tag?.ToString() == hex)
+                    {
+                        CbFontColor.SelectedItem = item;
+                        break;
+                    }
+                }
+            }
+            UpdateDisplays();
+        }
+
         // ── Initialisation ────────────────────────────────────────────────────
 
         private async Task InitAsync()

@@ -22,6 +22,8 @@ namespace GoPresenter.Views
 
         public event Action<Announcement>? PreviewOutputRequested;
 
+        public event Action<bool>? SelectionStateChanged;
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private Announcement? _selected;
@@ -40,6 +42,10 @@ namespace GoPresenter.Views
             AnnouncementsPopup.PlacementTarget = target;
             AnnouncementsPopup.IsOpen = true;
         }
+
+        public void AddAnnouncement() => BtnAdd_Click(this, new RoutedEventArgs());
+        public void EditAnnouncement() => BtnEdit_Click(this, new RoutedEventArgs());
+        public void DeleteAnnouncement() => BtnDelete_Click(this, new RoutedEventArgs());
 
         // ── List management ───────────────────────────────────────────────────
 
@@ -68,6 +74,7 @@ namespace GoPresenter.Views
 
             BtnEdit.IsEnabled   = ann != null;
             BtnDelete.IsEnabled = ann != null;
+            SelectionStateChanged?.Invoke(ann != null);
 
             if (ann == null)
             {

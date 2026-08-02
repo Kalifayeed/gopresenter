@@ -31,6 +31,7 @@ namespace GoPresenter.Views
         /// </summary>
         public event Action<string>? SendToOutputRequested;
         public event Action<string>? PreviewOutputRequested;
+        public event Action<bool>? SelectionStateChanged;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -43,6 +44,10 @@ namespace GoPresenter.Views
             ActionsPopup.PlacementTarget = target;
             ActionsPopup.IsOpen = true;
         }
+
+        public void AddPresentation() => BtnAdd_Click(this, new RoutedEventArgs());
+        public void EditPresentation() => BtnDetailEdit_Click(this, new RoutedEventArgs());
+        public void DeletePresentation() => BtnDelete_Click(this, new RoutedEventArgs());
 
 
         public ObservableCollection<SlideItem> Slides { get; set; } = new();
@@ -117,6 +122,7 @@ namespace GoPresenter.Views
         private async void ShowDetail(MediaItem? item)
         {
             _selected = item;
+            SelectionStateChanged?.Invoke(item != null);
 
             if (item == null)
             {

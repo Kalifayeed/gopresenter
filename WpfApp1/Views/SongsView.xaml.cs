@@ -30,6 +30,11 @@ namespace GoPresenter.Views
         /// </summary>
         public event Action<string?, string, double>? PreviewNextRequested;
 
+        /// <summary>
+        /// Raised when selection state changes.
+        /// </summary>
+        public event Action<bool>? SelectionStateChanged;
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private Song? _selected;
@@ -58,6 +63,42 @@ namespace GoPresenter.Views
             SongsPopup.IsOpen = true;
         }
 
+        public void AddSong() => BtnAdd_Click(this, new RoutedEventArgs());
+        public void EditSong() => BtnEdit_Click(this, new RoutedEventArgs());
+        public void DeleteSong() => BtnDelete_Click(this, new RoutedEventArgs());
+
+        public void SetFontSize(double size)
+        {
+            if (CbFontSize != null)
+            {
+                foreach (ComboBoxItem item in CbFontSize.Items)
+                {
+                    if (item.Tag?.ToString() == size.ToString() || item.Content?.ToString() == size.ToString())
+                    {
+                        CbFontSize.SelectedItem = item;
+                        break;
+                    }
+                }
+            }
+            UpdateDisplays();
+        }
+
+        public void SetFontColor(string hex)
+        {
+            if (CbFontColor != null)
+            {
+                foreach (ComboBoxItem item in CbFontColor.Items)
+                {
+                    if (item.Tag?.ToString() == hex)
+                    {
+                        CbFontColor.SelectedItem = item;
+                        break;
+                    }
+                }
+            }
+            UpdateDisplays();
+        }
+
         // ── Library management ────────────────────────────────────────────────
 
         private void RefreshList(string? query = null)
@@ -83,6 +124,7 @@ namespace GoPresenter.Views
             BtnEdit.IsEnabled        = song != null;
             BtnDelete.IsEnabled      = song != null;
             BtnAddToQueue.IsEnabled  = song != null;
+            SelectionStateChanged?.Invoke(song != null);
 
             if (song == null)
             {

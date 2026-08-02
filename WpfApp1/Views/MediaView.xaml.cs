@@ -29,6 +29,8 @@ namespace GoPresenter.Views
         public event Action? RewindVideoRequested;
         public event Action? ForwardVideoRequested;
 
+        public event Action<bool>? SelectionStateChanged;
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private MediaItem? _selected;
@@ -47,6 +49,14 @@ namespace GoPresenter.Views
             MediaPopup.PlacementTarget = target;
             MediaPopup.IsOpen = true;
         }
+
+        public void AddMedia() => BtnAdd_Click(this, new RoutedEventArgs());
+        public void EditMedia() => BtnDetailEdit_Click(this, new RoutedEventArgs());
+        public void DeleteMedia() => BtnDelete_Click(this, new RoutedEventArgs());
+        public void Play() => PlayVideoRequested?.Invoke();
+        public void Pause() => PauseVideoRequested?.Invoke();
+        public void Rewind() => RewindVideoRequested?.Invoke();
+        public void Forward() => ForwardVideoRequested?.Invoke();
 
         // ── List management ───────────────────────────────────────────────────
 
@@ -73,6 +83,7 @@ namespace GoPresenter.Views
 
             BtnDelete.IsEnabled = item != null;
             BtnDetailEdit.IsEnabled = item != null;
+            SelectionStateChanged?.Invoke(item != null);
 
             if (item == null)
             {

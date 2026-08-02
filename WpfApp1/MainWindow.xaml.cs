@@ -192,6 +192,14 @@ namespace GoPresenter
             BtnMedia.Visibility         = activeSection == "Media" ? Visibility.Visible : Visibility.Collapsed;
             BtnPresentations.Visibility = activeSection == "Presentations" ? Visibility.Visible : Visibility.Collapsed;
             BtnThemes.Visibility        = activeSection == "Themes" ? Visibility.Visible : Visibility.Collapsed;
+
+            // Options Bar Panels
+            if (OptionsSongsPanel != null) OptionsSongsPanel.Visibility                 = activeSection == "Songs" ? Visibility.Visible : Visibility.Collapsed;
+            if (OptionsScripturePanel != null) OptionsScripturePanel.Visibility         = activeSection == "Scripture" ? Visibility.Visible : Visibility.Collapsed;
+            if (OptionsAnnouncementsPanel != null) OptionsAnnouncementsPanel.Visibility = activeSection == "Announcements" ? Visibility.Visible : Visibility.Collapsed;
+            if (OptionsMediaPanel != null) OptionsMediaPanel.Visibility                 = activeSection == "Media" ? Visibility.Visible : Visibility.Collapsed;
+            if (OptionsPresentationsPanel != null) OptionsPresentationsPanel.Visibility = activeSection == "Presentations" ? Visibility.Visible : Visibility.Collapsed;
+            if (OptionsThemesPanel != null) OptionsThemesPanel.Visibility               = activeSection == "Themes" ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void AttachPreviewBar(ContentControl? container)
@@ -211,6 +219,11 @@ namespace GoPresenter
                 _songsView = new SongsView();
                 _songsView.SendToOutputRequested  += (text, color, size) => OnSendToOutput(text, color, size);
                 _songsView.PreviewNextRequested   += (text, color, size) => OnPreviewNext(text, color, size);
+                _songsView.SelectionStateChanged  += hasSelection =>
+                {
+                    OptSongsEdit.IsEnabled = hasSelection;
+                    OptSongsDelete.IsEnabled = hasSelection;
+                };
             }
 
             AttachPreviewBar(_songsView.PreviewContainer);
@@ -226,6 +239,13 @@ namespace GoPresenter
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += (text, color, size) => OnSendToOutput(text, color, size);
                 _scriptureView.PreviewNextOutputRequested += (text, color, size) => OnPreviewNext(text, color, size);
+
+                if (OptScriptureTranslation.Items.Count == 0)
+                {
+                    foreach (var t in _scriptureView.GetAvailableTranslations())
+                        OptScriptureTranslation.Items.Add(t);
+                    OptScriptureTranslation.SelectedIndex = 0;
+                }
             }
 
             AttachPreviewBar(_scriptureView.PreviewContainer);
@@ -241,6 +261,11 @@ namespace GoPresenter
                 _announcementsView = new AnnouncementsView();
                 _announcementsView.SendToOutputRequested += OnAnnouncementOutput;
                 _announcementsView.PreviewOutputRequested += OnAnnouncementPreview;
+                _announcementsView.SelectionStateChanged += hasSelection =>
+                {
+                    OptAnnouncementsEdit.IsEnabled = hasSelection;
+                    OptAnnouncementsDelete.IsEnabled = hasSelection;
+                };
             }
 
             AttachPreviewBar(_announcementsView.PreviewContainer);
@@ -260,6 +285,11 @@ namespace GoPresenter
                 _mediaView.PauseVideoRequested += OnMediaPause;
                 _mediaView.RewindVideoRequested += OnMediaRewind;
                 _mediaView.ForwardVideoRequested += OnMediaForward;
+                _mediaView.SelectionStateChanged += hasSelection =>
+                {
+                    OptMediaEdit.IsEnabled = hasSelection;
+                    OptMediaDelete.IsEnabled = hasSelection;
+                };
             }
 
             AttachPreviewBar(_mediaView.PreviewContainer);
@@ -274,6 +304,12 @@ namespace GoPresenter
             {
                 _themesView = new ThemesView();
                 _themesView.ThemeSelectedForOutput += OnThemeOutput;
+                _themesView.SelectionStateChanged += theme =>
+                {
+                    OptThemesDelete.IsEnabled = theme != null;
+                    OptThemesSetDefault.IsEnabled = theme != null && !theme.IsDefault;
+                    OptThemesApply.IsEnabled = theme != null;
+                };
             }
 
             AttachPreviewBar(_themesView.PreviewContainer);
@@ -288,6 +324,11 @@ namespace GoPresenter
                 _presentationsView = new PresentationsView();
                 _presentationsView.SendToOutputRequested += OnPresentationOutput;
                 _presentationsView.PreviewOutputRequested += OnPresentationPreview;
+                _presentationsView.SelectionStateChanged += hasSelection =>
+                {
+                    OptPresentationsEdit.IsEnabled = hasSelection;
+                    OptPresentationsDelete.IsEnabled = hasSelection;
+                };
             }
 
             AttachPreviewBar(_presentationsView.PreviewContainer);
@@ -295,6 +336,71 @@ namespace GoPresenter
             _presentationsView.RefreshPreview();
             UpdateHeaderNavButtons("Presentations");
         }
+
+        // ── Options Bar Handlers ──────────────────────────────────────────────
+
+        // Songs Options
+        private void OptSongsAdd_Click(object sender, RoutedEventArgs e) => _songsView?.AddSong();
+        private void OptSongsEdit_Click(object sender, RoutedEventArgs e) => _songsView?.EditSong();
+        private void OptSongsDelete_Click(object sender, RoutedEventArgs e) => _songsView?.DeleteSong();
+        private void OptSongsFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptSongsFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size))
+            {
+                _songsView?.SetFontSize(size);
+            }
+        }
+        private void OptSongsFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptSongsFontColor?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
+            {
+                _songsView?.SetFontColor(hex);
+            }
+        }
+
+        // Scripture Options
+        private void OptScriptureTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptScriptureTranslation?.SelectedItem is string translation)
+            {
+                _scriptureView?.SetTranslation(translation);
+            }
+        }
+        private void OptScriptureFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptScriptureFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size))
+            {
+                _scriptureView?.SetFontSize(size);
+            }
+        }
+        private void OptScriptureFontColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptScriptureFontColor?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
+            {
+                _scriptureView?.SetFontColor(hex);
+            }
+        }
+
+        // Announcements Options
+        private void OptAnnouncementsAdd_Click(object sender, RoutedEventArgs e) => _announcementsView?.AddAnnouncement();
+        private void OptAnnouncementsEdit_Click(object sender, RoutedEventArgs e) => _announcementsView?.EditAnnouncement();
+        private void OptAnnouncementsDelete_Click(object sender, RoutedEventArgs e) => _announcementsView?.DeleteAnnouncement();
+
+        // Media Options
+        private void OptMediaAdd_Click(object sender, RoutedEventArgs e) => _mediaView?.AddMedia();
+        private void OptMediaEdit_Click(object sender, RoutedEventArgs e) => _mediaView?.EditMedia();
+        private void OptMediaDelete_Click(object sender, RoutedEventArgs e) => _mediaView?.DeleteMedia();
+
+        // Presentations (PPT) Options
+        private void OptPresentationsAdd_Click(object sender, RoutedEventArgs e) => _presentationsView?.AddPresentation();
+        private void OptPresentationsEdit_Click(object sender, RoutedEventArgs e) => _presentationsView?.EditPresentation();
+        private void OptPresentationsDelete_Click(object sender, RoutedEventArgs e) => _presentationsView?.DeletePresentation();
+
+        // Themes Options
+        private void OptThemesUpload_Click(object sender, RoutedEventArgs e) => _themesView?.UploadImage();
+        private void OptThemesDelete_Click(object sender, RoutedEventArgs e) => _themesView?.DeleteTheme();
+        private void OptThemesSetDefault_Click(object sender, RoutedEventArgs e) => _themesView?.SetDefaultTheme();
+        private void OptThemesApply_Click(object sender, RoutedEventArgs e) => _themesView?.ApplyTheme();
 
         private void LoadMonitorsIntoPopup()
         {
