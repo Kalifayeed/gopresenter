@@ -143,6 +143,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource SongListItem}"
                      SelectionChanged="MediaList_SelectionChanged"
+                     PreviewMouseLeftButtonDown="MediaList_PreviewMouseLeftButtonDown"
                      MouseDoubleClick="MediaList_MouseDoubleClick"
                      PreviewKeyDown="MediaList_PreviewKeyDown">
                 <ListBox.ItemTemplate>
@@ -260,7 +261,8 @@
                             </Border>
                             <ListBox x:Name="ListPrimarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     SelectionChanged="ListPrimarySlides_SelectionChanged">
+                                     SelectionChanged="ListPrimarySlides_SelectionChanged"
+                                     PreviewMouseLeftButtonDown="ListPrimarySlides_PreviewMouseLeftButtonDown">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="8">
@@ -285,7 +287,8 @@
                             </Border>
                             <ListBox x:Name="ListSecondarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     SelectionChanged="ListSecondarySlides_SelectionChanged">
+                                     SelectionChanged="ListSecondarySlides_SelectionChanged"
+                                     PreviewMouseLeftButtonDown="ListSecondarySlides_PreviewMouseLeftButtonDown">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="8">

@@ -113,8 +113,6 @@ namespace GoPresenter
 
         private void NavigateToSongs()
         {
-
-
             if (_songsView == null)
             {
                 _songsView = new SongsView();
@@ -123,12 +121,11 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _songsView;
+            _songsView.RefreshPreview();
         }
 
         private void NavigateToScripture()
         {
-
-
             if (_scriptureView == null)
             {
                 _scriptureView = new ScriptureView();
@@ -137,12 +134,11 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _scriptureView;
+            _scriptureView.RefreshPreview();
         }
 
         private void NavigateToAnnouncements()
         {
-
-
             if (_announcementsView == null)
             {
                 _announcementsView = new AnnouncementsView();
@@ -151,12 +147,11 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _announcementsView;
+            _announcementsView.RefreshPreview();
         }
 
         private void NavigateToMedia()
         {
-
-
             if (_mediaView == null)
             {
                 _mediaView = new MediaView();
@@ -169,12 +164,11 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _mediaView;
+            _mediaView.RefreshPreview();
         }
 
         private void NavigateToThemes()
         {
-
-
             if (_themesView == null)
             {
                 _themesView = new ThemesView();
@@ -186,8 +180,6 @@ namespace GoPresenter
 
         private void NavigateToPresentations()
         {
-
-
             if (_presentationsView == null)
             {
                 _presentationsView = new PresentationsView();
@@ -196,6 +188,7 @@ namespace GoPresenter
             }
 
             MainContentArea.Content = _presentationsView;
+            _presentationsView.RefreshPreview();
         }
 
         private void LoadMonitorsIntoPopup()
@@ -332,25 +325,27 @@ namespace GoPresenter
             _primaryFullContent = nextLyrics;
             _primaryColorHex = colorHex;
             _primaryFontSize = fontSize;
-            if (nextLyrics == null)
+            _primaryAnnouncement = null;
+            if (string.IsNullOrEmpty(nextLyrics))
             {
-                TbPrimaryPreviewContent.Text = "End of queue";
+                TbPrimaryPreviewContent.Text = "No slide selected";
                 TbPrimaryPreviewContent.FontSize = 13;
+                TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
             }
             else
             {
                 TbPrimaryPreviewContent.Text = nextLyrics;
                 TbPrimaryPreviewContent.FontSize = Math.Max(10, Math.Min(32, fontSize * 0.35));
-            }
 
-            try 
-            {
-                var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
-                TbPrimaryPreviewContent.Foreground = brush;
-            } 
-            catch 
-            {
-                TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+                try 
+                {
+                    var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
+                    TbPrimaryPreviewContent.Foreground = brush;
+                } 
+                catch 
+                {
+                    TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+                }
             }
         }
 

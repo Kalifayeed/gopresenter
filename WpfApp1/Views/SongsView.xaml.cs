@@ -101,11 +101,41 @@ namespace GoPresenter.Views
             if (slidesList.Count > 0)
             {
                 SlidesListPrimary.SelectedIndex = 0;
+                var text = slidesList[0].Text;
+                PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
             }
             // Wait for Enter to load to secondary
 
             PanelEmpty.Visibility  = Visibility.Collapsed;
             PanelDetail.Visibility = Visibility.Visible;
+        }
+
+        public void RefreshPreview()
+        {
+            if (SlidesListPrimary?.SelectedItem is { } primarySlide)
+            {
+                var text = primarySlide.GetType().GetProperty("Text")?.GetValue(primarySlide) as string;
+                if (text != null)
+                {
+                    PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
+                    return;
+                }
+            }
+            else if (SlidesListPrimary?.Items.Count > 0)
+            {
+                SlidesListPrimary.SelectedIndex = 0;
+                if (SlidesListPrimary.SelectedItem is { } firstSlide)
+                {
+                    var text = firstSlide.GetType().GetProperty("Text")?.GetValue(firstSlide) as string;
+                    if (text != null)
+                    {
+                        PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
+                        return;
+                    }
+                }
+            }
+
+            PreviewNextRequested?.Invoke(null, GetSelectedColor(), GetSelectedFontSize());
         }
 
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -116,6 +146,22 @@ namespace GoPresenter.Views
                 PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
         }
 
+        private void SlidesListPrimary_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(SlidesListPrimary, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null)
+            {
+                var slide = item.DataContext;
+                if (slide != null)
+                {
+                    SlidesListPrimary.SelectedItem = slide;
+                    var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+                    if (text != null)
+                        PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
+                }
+            }
+        }
+
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isSyncing)
@@ -124,6 +170,22 @@ namespace GoPresenter.Views
                 var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                 if (text != null)
                     SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
+            }
+        }
+
+        private void SlidesListSecondary_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(SlidesListSecondary, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null)
+            {
+                var slide = item.DataContext;
+                if (slide != null)
+                {
+                    SlidesListSecondary.SelectedItem = slide;
+                    var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+                    if (text != null)
+                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize());
+                }
             }
         }
 
@@ -332,6 +394,15 @@ namespace GoPresenter.Views
             _dragStart  = e.GetPosition(null);
             _isDragging = false;
             _dragItem   = (QueueList.SelectedItem as QueueItem);
+
+            var item = ItemsControl.ContainerFromElement(QueueList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is QueueItem qi)
+            {
+                if (QueueList.SelectedItem == qi)
+                {
+                    ShowDetail(qi.Song);
+                }
+            }
         }
 
         private void QueueList_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -372,6 +443,18 @@ namespace GoPresenter.Views
         private void SongList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             ShowDetail(SongList.SelectedItem as Song);
+        }
+
+        private void SongList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(SongList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is Song s)
+            {
+                if (SongList.SelectedItem == s)
+                {
+                    ShowDetail(s);
+                }
+            }
         }
 
         private void SongList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

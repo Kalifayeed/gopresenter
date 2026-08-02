@@ -144,6 +144,7 @@ namespace GoPresenter.Views
                 if (Slides.Count > 0)
                 {
                     ListPrimarySlides.SelectedIndex = 0;
+                    PreviewOutputRequested?.Invoke(Slides[0].ImagePath);
                 }
             }
             catch (Exception ex)
@@ -198,10 +199,36 @@ namespace GoPresenter.Views
             return result;
         }
 
+        public void RefreshPreview()
+        {
+            if (ListPrimarySlides.SelectedItem is SlideItem slide)
+            {
+                PreviewOutputRequested?.Invoke(slide.ImagePath);
+            }
+            else if (ListPrimarySlides.Items.Count > 0)
+            {
+                ListPrimarySlides.SelectedIndex = 0;
+                if (ListPrimarySlides.SelectedItem is SlideItem firstSlide)
+                {
+                    PreviewOutputRequested?.Invoke(firstSlide.ImagePath);
+                }
+            }
+        }
+
         private void ListPrimarySlides_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (ListPrimarySlides.SelectedItem is SlideItem slide)
             {
+                PreviewOutputRequested?.Invoke(slide.ImagePath);
+            }
+        }
+
+        private void ListPrimarySlides_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(ListPrimarySlides, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is SlideItem slide)
+            {
+                ListPrimarySlides.SelectedItem = slide;
                 PreviewOutputRequested?.Invoke(slide.ImagePath);
             }
         }
@@ -211,6 +238,28 @@ namespace GoPresenter.Views
             if (ListSecondarySlides.SelectedItem is SlideItem slide)
             {
                 SendToOutputRequested?.Invoke(slide.ImagePath);
+            }
+        }
+
+        private void ListSecondarySlides_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(ListSecondarySlides, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is SlideItem slide)
+            {
+                ListSecondarySlides.SelectedItem = slide;
+                SendToOutputRequested?.Invoke(slide.ImagePath);
+            }
+        }
+
+        private void MediaList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(MediaList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is MediaItem m)
+            {
+                if (MediaList.SelectedItem == m)
+                {
+                    ShowDetail(m);
+                }
             }
         }
 

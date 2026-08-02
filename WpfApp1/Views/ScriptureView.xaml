@@ -522,7 +522,8 @@
                          Visibility="Collapsed"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ItemContainerStyle="{StaticResource ResultItem}"
-                         SelectionChanged="ResultsList_SelectionChanged">
+                         SelectionChanged="ResultsList_SelectionChanged"
+                         PreviewMouseLeftButtonDown="ResultsList_PreviewMouseLeftButtonDown">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -618,6 +619,7 @@
                              Background="Transparent" BorderThickness="0"
                              HorizontalContentAlignment="Stretch"
                              SelectionChanged="SlidesListPrimary_SelectionChanged"
+                             PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
                              SelectionMode="Single"
                              ItemContainerStyle="{StaticResource VerseListItemStyle}"
                              ItemTemplate="{StaticResource VerseListTemplate}"
@@ -639,6 +641,7 @@
                              Background="Transparent" BorderThickness="0"
                              HorizontalContentAlignment="Stretch"
                              SelectionChanged="SlidesListSecondary_SelectionChanged"
+                             PreviewMouseLeftButtonDown="SlidesListSecondary_PreviewMouseLeftButtonDown"
                              SelectionMode="Single"
                              ItemContainerStyle="{StaticResource VerseListItemStyle}"
                              ItemTemplate="{StaticResource VerseListTemplate}"

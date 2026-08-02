@@ -208,6 +208,20 @@ namespace GoPresenter.Views
             }
         }
 
+        public void RefreshPreview()
+        {
+            if (_selected != null)
+            {
+                PreviewOutputRequested?.Invoke(_selected);
+                _previewedId = _selected.Id;
+            }
+            else if (AnnList.Items.Count > 0 && AnnList.SelectedItem is Announcement ann)
+            {
+                PreviewOutputRequested?.Invoke(ann);
+                _previewedId = ann.Id;
+            }
+        }
+
         // ── List events ───────────────────────────────────────────────────────
 
         private void AnnList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -216,6 +230,18 @@ namespace GoPresenter.Views
             if (_selected != null)
             {
                 _previewedId = _selected.Id;
+            }
+        }
+
+        private void AnnList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(AnnList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is Announcement ann)
+            {
+                if (AnnList.SelectedItem == ann)
+                {
+                    ShowDetail(ann);
+                }
             }
         }
 

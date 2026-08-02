@@ -177,6 +177,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource SongListItem}"
                      SelectionChanged="MediaList_SelectionChanged"
+                     PreviewMouseLeftButtonDown="MediaList_PreviewMouseLeftButtonDown"
                      MouseDoubleClick="MediaList_MouseDoubleClick"
                      PreviewKeyDown="MediaList_PreviewKeyDown">
                 <ListBox.ItemTemplate>

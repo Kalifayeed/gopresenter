@@ -255,6 +255,7 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedItem = targetVerse;
                 SlidesListPrimary.ScrollIntoView(targetVerse);
+                PreviewNextOutputRequested?.Invoke(targetVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
 
                 Dispatcher.InvokeAsync(() => {
                     if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
@@ -407,10 +408,8 @@ namespace GoPresenter.Views
             }
         }
 
-        private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void LoadVerseFromSearchResult(ScriptureVerse v)
         {
-            if (ResultsList.SelectedItem is not ScriptureVerse v) return;
-
             // Show the full chapter around this verse
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
             
@@ -429,11 +428,30 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedItem = targetVerse;
                 SlidesListPrimary.ScrollIntoView(targetVerse);
+                PreviewNextOutputRequested?.Invoke(targetVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
 
                 Dispatcher.InvokeAsync(() => {
                     if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
                         item.Focus();
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+        }
+
+        private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ResultsList.SelectedItem is ScriptureVerse v)
+                LoadVerseFromSearchResult(v);
+        }
+
+        private void ResultsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(ResultsList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is ScriptureVerse v)
+            {
+                if (ResultsList.SelectedItem == v)
+                {
+                    LoadVerseFromSearchResult(v);
+                }
             }
         }
 
@@ -447,6 +465,7 @@ namespace GoPresenter.Views
             if (verses.Count > 0)
             {
                 SlidesListPrimary.SelectedIndex = 0;
+                PreviewNextOutputRequested?.Invoke(verses[0].FullText, GetSelectedColor(), GetSelectedFontSize());
             }
             // Wait for Enter to load to secondary
 
@@ -454,6 +473,26 @@ namespace GoPresenter.Views
             PanelLists.Visibility    = Visibility.Visible;
 
             TbStatus.Text = $"Loaded {verses.Count} verse(s)";
+        }
+
+        public void RefreshPreview()
+        {
+            if (SlidesListPrimary?.SelectedItem is ScriptureVerse primaryVerse)
+            {
+                PreviewNextOutputRequested?.Invoke(primaryVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
+                return;
+            }
+            else if (SlidesListPrimary?.Items.Count > 0)
+            {
+                SlidesListPrimary.SelectedIndex = 0;
+                if (SlidesListPrimary.SelectedItem is ScriptureVerse firstVerse)
+                {
+                    PreviewNextOutputRequested?.Invoke(firstVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
+                    return;
+                }
+            }
+
+            PreviewNextOutputRequested?.Invoke(null, GetSelectedColor(), GetSelectedFontSize());
         }
 
         // ── Send to screen ────────────────────────────────────────────────────
@@ -512,6 +551,16 @@ namespace GoPresenter.Views
             }
         }
 
+        private void SlidesListPrimary_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(SlidesListPrimary, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is ScriptureVerse verse)
+            {
+                SlidesListPrimary.SelectedItem = verse;
+                PreviewNextOutputRequested?.Invoke(verse.FullText, GetSelectedColor(), GetSelectedFontSize());
+            }
+        }
+
         private void SlidesListSecondary_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isSyncing)
@@ -520,6 +569,16 @@ namespace GoPresenter.Views
                 {
                     SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor(), GetSelectedFontSize());
                 }
+            }
+        }
+
+        private void SlidesListSecondary_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(SlidesListSecondary, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is ScriptureVerse verse)
+            {
+                SlidesListSecondary.SelectedItem = verse;
+                SendToOutputRequested?.Invoke(verse.FullText, GetSelectedColor(), GetSelectedFontSize());
             }
         }
         

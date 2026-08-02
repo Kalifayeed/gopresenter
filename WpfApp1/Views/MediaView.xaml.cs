@@ -226,6 +226,20 @@ namespace GoPresenter.Views
             }
         }
 
+        public void RefreshPreview()
+        {
+            if (_selected != null)
+            {
+                PreviewOutputRequested?.Invoke(_selected.FilePath);
+                _previewedPath = _selected.FilePath;
+            }
+            else if (MediaList.Items.Count > 0 && MediaList.SelectedItem is MediaItem item)
+            {
+                PreviewOutputRequested?.Invoke(item.FilePath);
+                _previewedPath = item.FilePath;
+            }
+        }
+
         // ── List events ───────────────────────────────────────────────────────
 
         private void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -236,6 +250,20 @@ namespace GoPresenter.Views
             {
                 PreviewOutputRequested?.Invoke(_selected.FilePath);
                 _previewedPath = _selected.FilePath;
+            }
+        }
+
+        private void MediaList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = ItemsControl.ContainerFromElement(MediaList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is MediaItem m)
+            {
+                if (MediaList.SelectedItem == m)
+                {
+                    ShowDetail(m);
+                    PreviewOutputRequested?.Invoke(m.FilePath);
+                    _previewedPath = m.FilePath;
+                }
             }
         }
 

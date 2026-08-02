@@ -180,6 +180,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource SongListItem}"
                      SelectionChanged="AnnList_SelectionChanged"
+                     PreviewMouseLeftButtonDown="AnnList_PreviewMouseLeftButtonDown"
                      MouseDoubleClick="AnnList_MouseDoubleClick"
                      PreviewKeyDown="AnnList_PreviewKeyDown">
                 <ListBox.ItemTemplate>

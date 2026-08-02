@@ -419,6 +419,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource SongListItem}"
                      SelectionChanged="SongList_SelectionChanged"
+                     PreviewMouseLeftButtonDown="SongList_PreviewMouseLeftButtonDown"
                      MouseDoubleClick="SongList_MouseDoubleClick">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -652,6 +653,7 @@
                                  Background="Transparent" BorderThickness="0"
                                  HorizontalContentAlignment="Stretch"
                                  SelectionChanged="SlidesListPrimary_SelectionChanged"
+                                 PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
                                  SelectionMode="Single"
                                  ItemContainerStyle="{StaticResource LyricListItemStyle}"
                                  ItemTemplate="{StaticResource LyricListTemplate}"
@@ -673,6 +675,7 @@
                                  Background="Transparent" BorderThickness="0"
                                  HorizontalContentAlignment="Stretch"
                                  SelectionChanged="SlidesListSecondary_SelectionChanged"
+                                 PreviewMouseLeftButtonDown="SlidesListSecondary_PreviewMouseLeftButtonDown"
                                  SelectionMode="Single"
                                  ItemContainerStyle="{StaticResource LyricListItemStyle}"
                                  ItemTemplate="{StaticResource LyricListTemplate}"
