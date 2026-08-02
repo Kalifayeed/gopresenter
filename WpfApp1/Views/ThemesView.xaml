@@ -109,7 +109,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <!-- Theme list panel -->
-            <ColumnDefinition Width="300" MinWidth="200"/>
+            <ColumnDefinition Width="380" MinWidth="260"/>
             <!-- Resizable splitter -->
             <ColumnDefinition Width="4"/>
             <!-- Detail / preview panel -->

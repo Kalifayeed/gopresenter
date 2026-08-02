@@ -109,7 +109,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <!-- Announcement list panel -->
-            <ColumnDefinition Width="320" MinWidth="220"/>
+            <ColumnDefinition Width="380" MinWidth="260"/>
             <!-- Resizable splitter -->
             <ColumnDefinition Width="4"/>
             <!-- Detail panel -->

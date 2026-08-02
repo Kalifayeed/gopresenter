@@ -287,7 +287,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <!-- Left: Songs & Queue -->
-            <ColumnDefinition Width="320" MinWidth="240"/>
+            <ColumnDefinition Width="380" MinWidth="260"/>
             <!-- Splitter -->
             <ColumnDefinition Width="4"/>
             <!-- Right: Detail / slides -->
