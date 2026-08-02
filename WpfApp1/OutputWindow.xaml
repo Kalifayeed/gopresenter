@@ -39,15 +39,11 @@
 
         <!-- ③ Text / lyrics / scripture layer -->
         <Grid x:Name="TextLayer" Visibility="Collapsed">
-            <!-- Optional shadow box for readability -->
             <Border x:Name="TextBox"
-                    VerticalAlignment="Bottom"
+                    VerticalAlignment="Center"
                     HorizontalAlignment="Stretch"
-                    Padding="60,30"
-                    Margin="0,0,0,60">
-                <Border.Background>
-                    <SolidColorBrush Color="Black" Opacity="0.55"/>
-                </Border.Background>
+                    Padding="60,40"
+                    Margin="40,20">
                 <TextBlock x:Name="MainTextBlock"
                            Text=""
                            FontFamily="Segoe UI"
@@ -56,7 +52,12 @@
                            Foreground="White"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
-                           HorizontalAlignment="Center"/>
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center">
+                    <TextBlock.Effect>
+                        <DropShadowEffect Color="Black" BlurRadius="12" Direction="315" ShadowDepth="3" Opacity="0.9"/>
+                    </TextBlock.Effect>
+                </TextBlock>
             </Border>
         </Grid>
 
