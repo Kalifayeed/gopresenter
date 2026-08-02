@@ -41,24 +41,23 @@
             </Setter>
         </Style>
 
-        <!-- Search box -->
+        <!-- Search box (Underline style) -->
         <Style x:Key="SearchBox" TargetType="TextBox">
-            <Setter Property="Background"      Value="#16213E"/>
+            <Setter Property="Background"      Value="Transparent"/>
             <Setter Property="Foreground"      Value="#E2E8F0"/>
             <Setter Property="CaretBrush"      Value="#E2E8F0"/>
-            <Setter Property="BorderBrush"     Value="#2D3748"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding"         Value="10,7"/>
+            <Setter Property="BorderBrush"     Value="#4A5568"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding"         Value="4,2"/>
             <Setter Property="FontFamily"      Value="Segoe UI"/>
-            <Setter Property="FontSize"        Value="13"/>
+            <Setter Property="FontSize"        Value="12"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
+                                BorderThickness="{TemplateBinding BorderThickness}">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="Center"/>
@@ -165,12 +164,20 @@
             <!-- Search -->
             <Border Grid.Row="1" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,1"
-                    Padding="10,8">
-                <TextBox x:Name="TbSearch"
-                         Style="{StaticResource SearchBox}"
-                         Text=""
-                         ToolTip="Search by name or path"
-                         TextChanged="TbSearch_TextChanged"/>
+                    Padding="12,5">
+                <DockPanel LastChildFill="True" VerticalAlignment="Center">
+                    <TextBlock Text="Name"
+                               FontFamily="Segoe UI Semibold"
+                               FontSize="12"
+                               Foreground="#A0AEC0"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+                    <TextBox x:Name="TbSearch"
+                             Style="{StaticResource SearchBox}"
+                             Text=""
+                             ToolTip="Search media by name or path"
+                             TextChanged="TbSearch_TextChanged"/>
+                </DockPanel>
             </Border>
 
             <!-- Media list -->

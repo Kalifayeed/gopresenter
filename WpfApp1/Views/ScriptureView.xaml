@@ -114,12 +114,12 @@
         </Style>
 
         <Style x:Key="DarkSpinner" TargetType="TextBox">
-            <Setter Property="Background"      Value="#16213E"/>
+            <Setter Property="Background"      Value="Transparent"/>
             <Setter Property="Foreground"      Value="#E2E8F0"/>
             <Setter Property="CaretBrush"      Value="#E2E8F0"/>
-            <Setter Property="BorderBrush"     Value="#2D3748"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding"         Value="10,6"/>
+            <Setter Property="BorderBrush"     Value="#4A5568"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding"         Value="4,2"/>
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -128,8 +128,7 @@
                     <ControlTemplate TargetType="TextBox">
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
+                                BorderThickness="{TemplateBinding BorderThickness}">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="Center"/>
@@ -368,29 +367,29 @@
             </Border>
 
             <!-- ── BROWSE panel (Smart Input) ── -->
-            <Border x:Name="PanelBrowse" Grid.Row="2" Background="#131929" Padding="12,12"
+            <Border x:Name="PanelBrowse" Grid.Row="2" Background="#131929" Padding="12,6"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1">
                 <StackPanel>
                     <TextBlock Text="QUICK REFERENCE" FontFamily="Segoe UI Semibold" FontSize="10"
-                               Foreground="#4A5568" Margin="0,0,0,8" FontWeight="Bold"/>
+                               Foreground="#4A5568" Margin="0,0,0,4" FontWeight="Bold"/>
                     
                     <Grid>
                         <TextBox x:Name="TbBrowseInput" 
                                  Style="{StaticResource DarkSpinner}"
                                  Background="Transparent"
-                                 FontSize="15"
-                                 Padding="10,6"
+                                 FontSize="13"
+                                 Padding="4,2"
                                  TextChanged="TbBrowseInput_TextChanged"
                                  PreviewKeyDown="TbBrowseInput_PreviewKeyDown"/>
                                  
                         <!-- Placeholder -->
                         <TextBlock x:Name="TbBrowsePlaceholder"
                                    Text="e.g. John 3:16 or gen 1 1-5"
-                                   FontFamily="Segoe UI" FontSize="13"
+                                   FontFamily="Segoe UI" FontSize="12"
                                    Foreground="#4A5568"
                                    IsHitTestVisible="False"
                                    VerticalAlignment="Center"
-                                   Margin="12,0,0,0">
+                                   Margin="4,0,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -443,16 +442,16 @@
             </Border>
 
             <!-- ── SEARCH panel (keyword / random text) ── -->
-            <Border x:Name="PanelSearch" Grid.Row="2" Background="#131929" Padding="12,14"
+            <Border x:Name="PanelSearch" Grid.Row="2" Background="#131929" Padding="12,6"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1"
                     Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock Text="SEARCH ALL VERSES" FontFamily="Segoe UI Semibold"
                                FontSize="10" Foreground="#4A5568" FontWeight="Bold"
-                               Margin="0,0,0,8"/>
+                               Margin="0,0,0,4"/>
 
                     <!-- Search box -->
-                    <Grid Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,4">
                         <TextBox x:Name="TbSearch"
                                  Style="{StaticResource DarkSpinner}"
                                  KeyDown="TbSearch_KeyDown"
@@ -460,11 +459,11 @@
                         <!-- Placeholder overlay -->
                         <TextBlock x:Name="TbSearchPlaceholder"
                                    Text="e.g. faith, hope, love…"
-                                   FontFamily="Segoe UI" FontSize="13"
+                                   FontFamily="Segoe UI" FontSize="12"
                                    Foreground="#4A5568"
                                    IsHitTestVisible="False"
                                    VerticalAlignment="Center"
-                                   Margin="12,0,0,0">
+                                   Margin="4,0,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
