@@ -40,7 +40,7 @@ namespace GoPresenter.Repositories
 
         public static readonly IReadOnlyList<string> Translations = new[] 
         { 
-            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB"
+            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG", "TPT"
         };
 
         public static string GetTranslationName(string code) => code switch
@@ -52,6 +52,8 @@ namespace GoPresenter.Repositories
             "NKJV" => "NKJV — New King James Version",
             "ESV" => "ESV — English Standard Version",
             "NASB" => "NASB — New American Standard Bible",
+            "MSG" => "MSG — The Message",
+            "TPT" => "TPT — The Passion Translation",
             _ => code
         };
 
@@ -66,12 +68,112 @@ namespace GoPresenter.Repositories
             return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
         }
 
+        private class BollsVerseItem
+        {
+            public int book { get; set; }
+            public int chapter { get; set; }
+            public int verse { get; set; }
+            public string text { get; set; } = string.Empty;
+        }
+
+        private static string CleanVerseText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+            string cleaned = System.Text.RegularExpressions.Regex.Replace(text, @"<br\s*/?>", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"<[^>]+>", "");
+            cleaned = System.Net.WebUtility.HtmlDecode(cleaned);
+            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"[ \t]+", " ");
+            return cleaned.Trim();
+        }
+
+        public static async Task SeedJsonVersesAsync(Stream stream, string version, IProgress<(int done, int total)>? progress = null)
+        {
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var list = await JsonSerializer.DeserializeAsync<List<BollsVerseItem>>(stream, options);
+            if (list == null || list.Count == 0) return;
+
+            using var tx = DatabaseService.Sqlite.BeginTransaction();
+            using var insertCmd = DatabaseService.Sqlite.CreateCommand();
+            insertCmd.Transaction = tx;
+            insertCmd.CommandText = """
+                INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
+                VALUES (@book, @chapter, @verse, @text, @translation)
+                """;
+
+            var pBook = insertCmd.Parameters.Add("@book", SqliteType.Text);
+            var pChap = insertCmd.Parameters.Add("@chapter", SqliteType.Integer);
+            var pVerse = insertCmd.Parameters.Add("@verse", SqliteType.Integer);
+            var pText = insertCmd.Parameters.Add("@text", SqliteType.Text);
+            var pTrans = insertCmd.Parameters.Add("@translation", SqliteType.Text);
+            pTrans.Value = version;
+
+            int count = 0;
+            int total = list.Count;
+            foreach (var item in list)
+            {
+                string bookName = (item.book >= 1 && item.book <= AllBooks.Count) 
+                    ? AllBooks[item.book - 1] 
+                    : item.book.ToString();
+
+                pBook.Value = bookName;
+                pChap.Value = item.chapter;
+                pVerse.Value = item.verse;
+                pText.Value = CleanVerseText(item.text);
+                insertCmd.ExecuteNonQuery();
+
+                count++;
+                if (count % 1000 == 0)
+                    progress?.Report((count, total));
+            }
+
+            tx.Commit();
+            progress?.Report((total, total));
+
+            // Ensure indices exist
+            using var idxCmd = DatabaseService.Sqlite.CreateCommand();
+            idxCmd.CommandText = """
+                CREATE INDEX IF NOT EXISTS idx_scripture_book_ch ON ScriptureVerses(Book, Chapter);
+                CREATE INDEX IF NOT EXISTS idx_scripture_text    ON ScriptureVerses(Text);
+                """;
+            idxCmd.ExecuteNonQuery();
+        }
+
         /// <summary>
-        /// Downloads the specified SQL from the SQLite-Databases repo and bulk-inserts all verses.
+        /// Downloads the specified SQL from the SQLite-Databases repo or JSON CDN and bulk-inserts all verses.
         /// </summary>
         public static async Task SeedVersionAsync(string version, IProgress<(int done, int total)>? progress = null)
         {
             if (IsVersionSeeded(version)) return;
+
+            if (version.Equals("MSG", StringComparison.OrdinalIgnoreCase))
+            {
+                progress?.Report((0, 100));
+                using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+                using var response = await http.GetAsync("https://bolls.life/static/translations/MSG.json", HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
+                using var stream = await response.Content.ReadAsStreamAsync();
+                await SeedJsonVersesAsync(stream, "MSG", progress);
+                return;
+            }
+
+            if (version.Equals("TPT", StringComparison.OrdinalIgnoreCase))
+            {
+                string appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GoPresenter");
+                string appDataPath = Path.Combine(appDataDir, "tpt.json");
+                string localPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tpt.json");
+                string targetPath = File.Exists(appDataPath) ? appDataPath : (File.Exists(localPath) ? localPath : string.Empty);
+
+                if (!string.IsNullOrEmpty(targetPath))
+                {
+                    progress?.Report((0, 100));
+                    using var stream = File.OpenRead(targetPath);
+                    await SeedJsonVersesAsync(stream, "TPT", progress);
+                    return;
+                }
+
+                throw new FileNotFoundException(
+                    "The Passion Translation (TPT) is a proprietary copyrighted translation. To enable TPT, please place a valid 'tpt.json' file into '%APPDATA%\\GoPresenter\\tpt.json'.");
+            }
 
             var bibles = new Dictionary<string, (string url, string tableName, string chapterCol)> 
             {
@@ -87,11 +189,11 @@ namespace GoPresenter.Repositories
             if (!bibles.TryGetValue(version, out var bibleInfo))
                 throw new Exception($"Unknown translation {version}");
 
-            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            using var sqlHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
 
             progress?.Report((0, 100)); // Reporting start
 
-            var sqlContent = await http.GetStringAsync(bibleInfo.url);
+            var sqlContent = await sqlHttp.GetStringAsync(bibleInfo.url);
 
             // Execute the raw SQL dump to create and populate the translation table
             using (var cmd = DatabaseService.Sqlite.CreateCommand())

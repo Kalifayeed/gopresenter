@@ -89,7 +89,7 @@ namespace GoPresenter.Data
             // Ensure Bible versions are seeded on startup
             Task.Run(async () =>
             {
-                var versions = new[] { "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB" };
+                var versions = new[] { "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG" };
                 foreach (var version in versions)
                 {
                     try
