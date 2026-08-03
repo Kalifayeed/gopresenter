@@ -375,9 +375,25 @@ namespace GoPresenter.Views
             RefreshList(TbSearch.Text);
         }
 
-        private void MediaList_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            // Enter key on MediaList does nothing for presentations; users must select a slide.
+            if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
+            {
+                if (Slides.Count > 0)
+                {
+                    if (ListPrimarySlides.SelectedIndex < 0)
+                    {
+                        ListPrimarySlides.SelectedIndex = 0;
+                    }
+
+                    if (ListPrimarySlides.SelectedItem is SlideItem selectedSlide)
+                    {
+                        MakeLive(selectedSlide.ImagePath);
+                        SendToOutputRequested?.Invoke(selectedSlide.ImagePath);
+                        e.Handled = true;
+                    }
+                }
+            }
         }
     }
 }

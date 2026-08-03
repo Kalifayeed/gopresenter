@@ -289,22 +289,38 @@ namespace GoPresenter.Views
             RefreshList(TbSearch.Text);
         }
 
-        private void MediaList_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && _selected != null)
+            if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
             {
-                if (_previewedPath != _selected.FilePath)
+                if (_selected != null)
                 {
-                    // First enter: display to primary monitor
-                    PreviewOutputRequested?.Invoke(_selected.FilePath);
-                    _previewedPath = _selected.FilePath;
+                    if (_previewedPath != _selected.FilePath)
+                    {
+                        // First enter: display to primary monitor
+                        PreviewOutputRequested?.Invoke(_selected.FilePath);
+                        _previewedPath = _selected.FilePath;
+                    }
+                    else
+                    {
+                        // Second enter: display to secondary monitor
+                        SendToOutputRequested?.Invoke(_selected.FilePath);
+                    }
+                    e.Handled = true;
                 }
-                else
+                else if (MediaList.SelectedItem is MediaItem item)
                 {
-                    // Second enter: display to secondary monitor
-                    SendToOutputRequested?.Invoke(_selected.FilePath);
+                    if (_previewedPath != item.FilePath)
+                    {
+                        PreviewOutputRequested?.Invoke(item.FilePath);
+                        _previewedPath = item.FilePath;
+                    }
+                    else
+                    {
+                        SendToOutputRequested?.Invoke(item.FilePath);
+                    }
+                    e.Handled = true;
                 }
-                e.Handled = true;
             }
         }
 

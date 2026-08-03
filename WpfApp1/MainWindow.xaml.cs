@@ -841,11 +841,38 @@ namespace GoPresenter
             RestoreSecondaryPreviewBackground();
         }
 
+        private void StopSecondaryVideo()
+        {
+            try
+            {
+                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+                SecondaryVideoPreview.Stop();
+                SecondaryVideoPreview.Close();
+                SecondaryVideoPreview.Source = null;
+                SecondaryPreviewBorder.Visibility = Visibility.Visible;
+            }
+            catch { }
+        }
+
+        private void StopPrimaryVideo()
+        {
+            try
+            {
+                PrimaryVideoPreview.Visibility = Visibility.Collapsed;
+                PrimaryVideoPreview.Stop();
+                PrimaryVideoPreview.Close();
+                PrimaryVideoPreview.Source = null;
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
+            }
+            catch { }
+        }
+
         private double _secondaryFontSize = 40;
 
         private void OnSendToOutput(string text, string colorHex = "#FFFFFF", double fontSize = 40)
         {
             EnsureNotBlackout();
+            StopSecondaryVideo();
             _isSecondaryCleared = false;
             _secondaryFullContent = text;
             _secondaryColorHex = colorHex;
@@ -876,6 +903,7 @@ namespace GoPresenter
 
         private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF", double fontSize = 40)
         {
+            StopPrimaryVideo();
             RestorePrimaryPreviewBackground();
             _primaryFullContent = nextLyrics;
             _primaryColorHex = colorHex;
@@ -906,13 +934,9 @@ namespace GoPresenter
 
         private void OnAnnouncementPreview(Announcement ann)
         {
+            StopPrimaryVideo();
             _primaryFullContent = "ANN:" + ann.Id;
             _primaryAnnouncement = ann;
-            PrimaryVideoPreview.Visibility = Visibility.Collapsed;
-            PrimaryVideoPreview.Stop();
-            PrimaryVideoPreview.Close();
-            PrimaryVideoPreview.Source = null;
-            PrimaryPreviewBorder.Visibility = Visibility.Visible;
             TbPrimaryPreviewContent.Text = "";
             TbPrimaryPreviewContent.Foreground = Brushes.White;
 
@@ -935,6 +959,7 @@ namespace GoPresenter
         private void OnAnnouncementOutput(Announcement ann)
         {
             EnsureNotBlackout();
+            StopSecondaryVideo();
             _isSecondaryCleared = false;
             _secondaryFullContent = "ANN:" + ann.Id;
             _secondaryAnnouncement = ann;
@@ -968,11 +993,7 @@ namespace GoPresenter
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
-                PrimaryVideoPreview.Visibility = Visibility.Collapsed;
-                PrimaryVideoPreview.Stop();
-                PrimaryVideoPreview.Close();
-                PrimaryVideoPreview.Source = null;
-                PrimaryPreviewBorder.Visibility = Visibility.Visible;
+                StopPrimaryVideo();
                 try
                 {
                     var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute))) { Stretch = Stretch.Uniform };
@@ -990,11 +1011,7 @@ namespace GoPresenter
             }
             else
             {
-                PrimaryVideoPreview.Visibility = Visibility.Collapsed;
-                PrimaryVideoPreview.Stop();
-                PrimaryVideoPreview.Close();
-                PrimaryVideoPreview.Source = null;
-                PrimaryPreviewBorder.Visibility = Visibility.Visible;
+                StopPrimaryVideo();
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
             }
         }
@@ -1007,9 +1024,7 @@ namespace GoPresenter
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
-                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
-                SecondaryVideoPreview.Stop();
-                SecondaryPreviewBorder.Visibility = Visibility.Visible;
+                StopSecondaryVideo();
                 // Background image
                 try
                 {
@@ -1029,9 +1044,7 @@ namespace GoPresenter
             }
             else if (ext is ".ppt" or ".pptx")
             {
-                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
-                SecondaryVideoPreview.Stop();
-                SecondaryPreviewBorder.Visibility = Visibility.Visible;
+                StopSecondaryVideo();
                 // Launch PowerPoint presentation
                 try
                 {
@@ -1065,9 +1078,7 @@ namespace GoPresenter
             }
             else
             {
-                SecondaryVideoPreview.Visibility = Visibility.Collapsed;
-                SecondaryVideoPreview.Stop();
-                SecondaryPreviewBorder.Visibility = Visibility.Visible;
+                StopSecondaryVideo();
                 SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                 TbSecondaryPreviewContent.Text = "";
             }
@@ -1129,12 +1140,8 @@ namespace GoPresenter
 
         private void OnPresentationPreview(string slidePath)
         {
+            StopPrimaryVideo();
             _primaryFullContent = "PPT:" + slidePath;
-            PrimaryVideoPreview.Visibility = Visibility.Collapsed;
-            PrimaryVideoPreview.Stop();
-            PrimaryVideoPreview.Close();
-            PrimaryVideoPreview.Source = null;
-            PrimaryPreviewBorder.Visibility = Visibility.Visible;
             TbPrimaryPreviewContent.Text = "";
             
             try
@@ -1148,6 +1155,7 @@ namespace GoPresenter
         private void OnPresentationOutput(string slidePath)
         {
             EnsureNotBlackout();
+            StopSecondaryVideo();
             _isSecondaryCleared = false;
             _secondaryFullContent = "PPT:" + slidePath;
             try
@@ -1169,6 +1177,7 @@ namespace GoPresenter
 
         private void OnThemeOutput(Theme theme)
         {
+            StopSecondaryVideo();
             // Set the output window styling based on the theme
             try
             {
@@ -1205,7 +1214,8 @@ namespace GoPresenter
                 if (MainContentArea.Content is MediaView || 
                     MainContentArea.Content is AnnouncementsView || 
                     MainContentArea.Content is SongsView ||
-                    MainContentArea.Content is ScriptureView)
+                    MainContentArea.Content is ScriptureView ||
+                    MainContentArea.Content is PresentationsView)
                     return;
 
                 BtnLivePrimary_Click(this, new RoutedEventArgs());

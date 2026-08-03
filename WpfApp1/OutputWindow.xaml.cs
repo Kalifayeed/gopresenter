@@ -56,8 +56,8 @@ namespace GoPresenter
                 MainTextBlock.Foreground = Brushes.White;
             }
 
-            TextLayer.Visibility      = Visibility.Visible;
             BackgroundLayer.Visibility = Visibility.Visible;
+            TextLayer.Visibility       = Visibility.Visible;
             VideoView.Visibility       = Visibility.Collapsed;
         }
 
@@ -87,6 +87,10 @@ namespace GoPresenter
         /// <summary>Sets the background image behind the text layer.</summary>
         public void SetBackground(ImageSource? source, Stretch stretch = Stretch.UniformToFill)
         {
+            StopVideo();
+            VideoView.Visibility = Visibility.Collapsed;
+            BackgroundLayer.Visibility = Visibility.Visible;
+
             if (source is null)
             {
                 BackgroundImage.Visibility = Visibility.Collapsed;
@@ -148,9 +152,14 @@ namespace GoPresenter
         // ── Helpers ───────────────────────────────────────────────────────────
         private void StopVideo()
         {
-            VideoView.Stop();
-            VideoView.Close();
-            VideoView.Source = null;
+            try
+            {
+                VideoView.Stop();
+                VideoView.Close();
+                VideoView.Source = null;
+                VideoView.Visibility = Visibility.Collapsed;
+            }
+            catch { }
         }
 
         private void EnsureNotBlackout()

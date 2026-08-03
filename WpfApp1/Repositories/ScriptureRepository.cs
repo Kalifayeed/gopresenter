@@ -40,7 +40,7 @@ namespace GoPresenter.Repositories
 
         public static readonly IReadOnlyList<string> Translations = new[] 
         { 
-            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG", "TPT"
+            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG"
         };
 
         public static string GetTranslationName(string code) => code switch
@@ -53,7 +53,6 @@ namespace GoPresenter.Repositories
             "ESV" => "ESV — English Standard Version",
             "NASB" => "NASB — New American Standard Bible",
             "MSG" => "MSG — The Message",
-            "TPT" => "TPT — The Passion Translation",
             _ => code
         };
 
@@ -154,25 +153,6 @@ namespace GoPresenter.Repositories
                 using var stream = await response.Content.ReadAsStreamAsync();
                 await SeedJsonVersesAsync(stream, "MSG", progress);
                 return;
-            }
-
-            if (version.Equals("TPT", StringComparison.OrdinalIgnoreCase))
-            {
-                string appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GoPresenter");
-                string appDataPath = Path.Combine(appDataDir, "tpt.json");
-                string localPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tpt.json");
-                string targetPath = File.Exists(appDataPath) ? appDataPath : (File.Exists(localPath) ? localPath : string.Empty);
-
-                if (!string.IsNullOrEmpty(targetPath))
-                {
-                    progress?.Report((0, 100));
-                    using var stream = File.OpenRead(targetPath);
-                    await SeedJsonVersesAsync(stream, "TPT", progress);
-                    return;
-                }
-
-                throw new FileNotFoundException(
-                    "The Passion Translation (TPT) is a proprietary copyrighted translation. To enable TPT, please place a valid 'tpt.json' file into '%APPDATA%\\GoPresenter\\tpt.json'.");
             }
 
             var bibles = new Dictionary<string, (string url, string tableName, string chapterCol)> 

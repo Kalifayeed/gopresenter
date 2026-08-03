@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:GoPresenter.Views"
              mc:Ignorable="d"
+             PreviewKeyDown="UserControl_PreviewKeyDown"
              Background="#1A1A2E">
 
     <UserControl.Resources>
@@ -155,8 +156,7 @@
                      ItemContainerStyle="{StaticResource SongListItem}"
                      SelectionChanged="MediaList_SelectionChanged"
                      PreviewMouseLeftButtonDown="MediaList_PreviewMouseLeftButtonDown"
-                     MouseDoubleClick="MediaList_MouseDoubleClick"
-                     PreviewKeyDown="MediaList_PreviewKeyDown">
+                     MouseDoubleClick="MediaList_MouseDoubleClick">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Grid>

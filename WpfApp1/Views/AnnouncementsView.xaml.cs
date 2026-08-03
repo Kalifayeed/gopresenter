@@ -252,20 +252,29 @@ namespace GoPresenter.Views
             }
         }
 
-        private void AnnList_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && _selected != null)
+            if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
             {
-                if (_previewedId != _selected.Id)
-                {
-                    PreviewOutputRequested?.Invoke(_selected);
-                    _previewedId = _selected.Id;
-                }
-                else
+                if (_selected != null)
                 {
                     SendToOutputRequested?.Invoke(_selected);
+                    e.Handled = true;
                 }
-                e.Handled = true;
+                else if (AnnList.SelectedItem is Announcement ann)
+                {
+                    SendToOutputRequested?.Invoke(ann);
+                    e.Handled = true;
+                }
+                else if (AnnList.Items.Count > 0)
+                {
+                    AnnList.SelectedIndex = 0;
+                    if (AnnList.SelectedItem is Announcement firstAnn)
+                    {
+                        SendToOutputRequested?.Invoke(firstAnn);
+                        e.Handled = true;
+                    }
+                }
             }
         }
 
