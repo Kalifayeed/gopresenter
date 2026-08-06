@@ -40,7 +40,7 @@ namespace GoPresenter.Repositories
 
         public static readonly IReadOnlyList<string> Translations = new[] 
         { 
-            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG"
+            "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG", "TPT"
         };
 
         public static string GetTranslationName(string code) => code switch
@@ -53,6 +53,7 @@ namespace GoPresenter.Repositories
             "ESV" => "ESV — English Standard Version",
             "NASB" => "NASB — New American Standard Bible",
             "MSG" => "MSG — The Message",
+            "TPT" => "TPT — The Passion Translation",
             _ => code
         };
 
@@ -152,6 +153,43 @@ namespace GoPresenter.Repositories
                 response.EnsureSuccessStatusCode();
                 using var stream = await response.Content.ReadAsStreamAsync();
                 await SeedJsonVersesAsync(stream, "MSG", progress);
+                return;
+            }
+
+            if (version.Equals("TPT", StringComparison.OrdinalIgnoreCase))
+            {
+                progress?.Report((0, 100));
+
+                // 1. Try embedded resource
+                var asm = typeof(ScriptureRepository).Assembly;
+                using (var resStream = asm.GetManifestResourceStream("GoPresenter.TPT.json"))
+                {
+                    if (resStream != null)
+                    {
+                        await SeedJsonVersesAsync(resStream, "TPT", progress);
+                        return;
+                    }
+                }
+
+                // 2. Try local file in AppContext or base directory
+                string localPath = Path.Combine(AppContext.BaseDirectory, "TPT.json");
+                if (File.Exists(localPath))
+                {
+                    using var fileStream = File.OpenRead(localPath);
+                    await SeedJsonVersesAsync(fileStream, "TPT", progress);
+                    return;
+                }
+
+                // 3. Fallback to remote CDN/GitHub if ever needed
+                using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+                using var response = await http.GetAsync("https://raw.githubusercontent.com/hargarpay/bible-translations/main/json/TPT.json", HttpCompletionOption.ResponseHeadersRead);
+                if (response.IsSuccessStatusCode)
+                {
+                    using var stream = await response.Content.ReadAsStreamAsync();
+                    await SeedJsonVersesAsync(stream, "TPT", progress);
+                    return;
+                }
+
                 return;
             }
 

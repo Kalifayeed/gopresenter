@@ -3,9 +3,9 @@ using System.IO;
 
 namespace PptTest
 {
-    class Program
+    class PptRunner
     {
-        static void Main(string[] args)
+        public static void RunPptTest(string[] args)
         {
             try
             {

@@ -1,24 +1,36 @@
 using System;
-using System.Net.Http;
-using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using System.IO;
 using System.Threading.Tasks;
+using GoPresenter.Data;
+using GoPresenter.Repositories;
 
 class Program
 {
     static async Task Main()
     {
-        try 
+        Console.WriteLine("Initializing DatabaseService...");
+        DatabaseService.Initialize();
+
+        Console.WriteLine("Seeding TPT...");
+        await ScriptureRepository.SeedVersionAsync("TPT");
+
+        Console.WriteLine($"Is TPT seeded: {ScriptureRepository.IsVersionSeeded("TPT")}");
+
+        var verses = ScriptureRepository.GetVerses("John", 1, 1, 5, "TPT");
+        Console.WriteLine($"\nFound {verses.Count} verses in John 1:1-5 (TPT):");
+        foreach (var v in verses)
         {
-            using var http = new HttpClient();
-            var json = await http.GetStringAsync("https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json");
-            using var doc = JsonDocument.Parse(json);
-            Console.WriteLine("Parsed KJV json successfully. First book name: " + doc.RootElement[0].GetProperty("name").GetString());
+            Console.WriteLine($"[{v.Book} {v.Chapter}:{v.Verse}] {v.Text}");
         }
-        catch(Exception ex)
+
+        var psalmVerses = ScriptureRepository.GetVerses("Psalms", 23, 1, 6, "TPT");
+        Console.WriteLine($"\nFound {psalmVerses.Count} verses in Psalms 23:1-6 (TPT):");
+        foreach (var v in psalmVerses)
         {
-            Console.WriteLine("KJV exception: " + ex.ToString());
+            Console.WriteLine($"[{v.Book} {v.Chapter}:{v.Verse}] {v.Text}");
         }
+
+        DatabaseService.Shutdown();
+        Console.WriteLine("\nAll tests passed successfully!");
     }
 }

@@ -89,7 +89,7 @@ namespace GoPresenter.Data
             // Ensure Bible versions are seeded on startup
             Task.Run(async () =>
             {
-                var versions = new[] { "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG" };
+                var versions = new[] { "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG", "TPT" };
                 foreach (var version in versions)
                 {
                     try
@@ -108,11 +108,11 @@ namespace GoPresenter.Data
         /// <summary>Cleanly closes both databases. Call on application exit.</summary>
         public static void Shutdown()
         {
-            _sqlite?.Close();
-            _sqlite?.Dispose();
+            try { _sqlite?.Close(); } catch { }
+            try { _sqlite?.Dispose(); } catch { }
             _sqlite = null;
 
-            _liteDb?.Dispose();
+            try { _liteDb?.Dispose(); } catch { }
             _liteDb = null;
         }
 
