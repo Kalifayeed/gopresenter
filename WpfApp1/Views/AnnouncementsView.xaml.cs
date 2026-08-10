@@ -133,6 +133,37 @@ namespace GoPresenter.Views
             PreviewOutputRequested?.Invoke(ann);
         }
 
+        private void ShowLiveDetail(Announcement? ann)
+        {
+            if (ann == null)
+            {
+                TbDetailBodySecondary.Text = "";
+                TbDetailDateRangeSecondary.Text = "";
+                ImgDetailPreviewSecondary.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            TbDetailBodySecondary.Text = ann.Body;
+            TbDetailDateRangeSecondary.Text = ann.DateRangeDisplay;
+
+            if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
+            {
+                try
+                {
+                    ImgDetailPreviewSecondary.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath));
+                    ImgDetailPreviewSecondary.Visibility = Visibility.Visible;
+                }
+                catch
+                {
+                    ImgDetailPreviewSecondary.Visibility = Visibility.Collapsed;
+                }
+            }
+            else
+            {
+                ImgDetailPreviewSecondary.Visibility = Visibility.Collapsed;
+            }
+        }
+
         // ── CRUD handlers ─────────────────────────────────────────────────────
 
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
@@ -258,11 +289,13 @@ namespace GoPresenter.Views
             {
                 if (_selected != null)
                 {
+                    ShowLiveDetail(_selected);
                     SendToOutputRequested?.Invoke(_selected);
                     e.Handled = true;
                 }
                 else if (AnnList.SelectedItem is Announcement ann)
                 {
+                    ShowLiveDetail(ann);
                     SendToOutputRequested?.Invoke(ann);
                     e.Handled = true;
                 }
@@ -271,6 +304,7 @@ namespace GoPresenter.Views
                     AnnList.SelectedIndex = 0;
                     if (AnnList.SelectedItem is Announcement firstAnn)
                     {
+                        ShowLiveDetail(firstAnn);
                         SendToOutputRequested?.Invoke(firstAnn);
                         e.Handled = true;
                     }

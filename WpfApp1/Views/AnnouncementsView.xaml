@@ -339,33 +339,85 @@
                     </Border>
 
                     <!-- Body + date range -->
-                    <ScrollViewer Grid.Row="1"
-                                  VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  Padding="0,0,0,0">
-                        <StackPanel Margin="24,16,24,16">
-                            <!-- Image Preview -->
-                            <Image x:Name="ImgDetailPreview"
-                                   MaxHeight="200"
-                                   Margin="0,0,0,16"
-                                   HorizontalAlignment="Left"
-                                   Stretch="Uniform"
-                                   Visibility="Collapsed" />
+                    <Grid Grid.Row="1" Margin="24,16,24,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                            <TextBlock x:Name="TbDetailBody"
-                                       FontFamily="Segoe UI"
-                                       FontSize="16"
-                                       Foreground="#CBD5E0"
-                                       TextWrapping="Wrap"
-                                       LineHeight="26"/>
-                            <TextBlock x:Name="TbDetailDateRange"
-                                       FontFamily="Segoe UI"
-                                       FontSize="13"
-                                       Foreground="#4A5568"
-                                       Margin="0,12,0,0"
-                                       TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </ScrollViewer>
+                        <!-- Primary Column -->
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                            </Border>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,0">
+                                <StackPanel>
+                                    <!-- Image Preview -->
+                                    <Image x:Name="ImgDetailPreview"
+                                           MaxHeight="200"
+                                           Margin="0,0,0,16"
+                                           HorizontalAlignment="Left"
+                                           Stretch="Uniform"
+                                           Visibility="Collapsed" />
+
+                                    <TextBlock x:Name="TbDetailBody"
+                                               FontFamily="Segoe UI"
+                                               FontSize="16"
+                                               Foreground="#CBD5E0"
+                                               TextWrapping="Wrap"
+                                               LineHeight="26"/>
+                                    <TextBlock x:Name="TbDetailDateRange"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#4A5568"
+                                               Margin="0,12,0,0"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+
+                        <!-- Secondary Column -->
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                                <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                            </Border>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,0">
+                                <StackPanel>
+                                    <!-- Image Preview -->
+                                    <Image x:Name="ImgDetailPreviewSecondary"
+                                           MaxHeight="200"
+                                           Margin="0,0,0,16"
+                                           HorizontalAlignment="Left"
+                                           Stretch="Uniform"
+                                           Visibility="Collapsed" />
+
+                                    <TextBlock x:Name="TbDetailBodySecondary"
+                                               FontFamily="Segoe UI"
+                                               FontSize="16"
+                                               Foreground="#CBD5E0"
+                                               TextWrapping="Wrap"
+                                               LineHeight="26"/>
+                                    <TextBlock x:Name="TbDetailDateRangeSecondary"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#4A5568"
+                                               Margin="0,12,0,0"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
 
                 </Grid>
             </Grid>

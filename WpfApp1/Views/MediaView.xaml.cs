@@ -149,6 +149,48 @@ namespace GoPresenter.Views
             PanelDetail.Visibility = Visibility.Visible;
         }
 
+        private void ShowLiveDetail(MediaItem? item)
+        {
+            if (item == null)
+            {
+                TbInfoPathSecondary.Text = "";
+                TbInfoTypeSecondary.Text = "";
+                ImgLiveSecondary.Visibility = Visibility.Collapsed;
+                VideoControlsPanelSecondary.Visibility = Visibility.Collapsed;
+                BorderInfoSecondary.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            TbInfoPathSecondary.Text = item.FilePath;
+            TbInfoTypeSecondary.Text = item.MediaType;
+
+            if (item.MediaType == "image")
+            {
+                try
+                {
+                    ImgLiveSecondary.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(item.FilePath, UriKind.Absolute));
+                    ImgLiveSecondary.Visibility = Visibility.Visible;
+                    VideoControlsPanelSecondary.Visibility = Visibility.Collapsed;
+                }
+                catch
+                {
+                    ImgLiveSecondary.Visibility = Visibility.Collapsed;
+                    VideoControlsPanelSecondary.Visibility = Visibility.Collapsed;
+                }
+            }
+            else if (item.MediaType == "video" || item.MediaType == "audio")
+            {
+                ImgLiveSecondary.Visibility = Visibility.Collapsed;
+                VideoControlsPanelSecondary.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ImgLiveSecondary.Visibility = Visibility.Collapsed;
+                VideoControlsPanelSecondary.Visibility = Visibility.Collapsed;
+            }
+            BorderInfoSecondary.Visibility = Visibility.Visible;
+        }
+
         // ── CRUD handlers ─────────────────────────────────────────────────────
 
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
@@ -304,6 +346,7 @@ namespace GoPresenter.Views
                     else
                     {
                         // Second enter: display to secondary monitor
+                        ShowLiveDetail(_selected);
                         SendToOutputRequested?.Invoke(_selected.FilePath);
                     }
                     e.Handled = true;
@@ -317,6 +360,7 @@ namespace GoPresenter.Views
                     }
                     else
                     {
+                        ShowLiveDetail(item);
                         SendToOutputRequested?.Invoke(item.FilePath);
                     }
                     e.Handled = true;
@@ -328,5 +372,10 @@ namespace GoPresenter.Views
         private void BtnPlay_Click(object sender, RoutedEventArgs e) => PlayVideoRequested?.Invoke();
         private void BtnPause_Click(object sender, RoutedEventArgs e) => PauseVideoRequested?.Invoke();
         private void BtnForward_Click(object sender, RoutedEventArgs e) => ForwardVideoRequested?.Invoke();
+
+        private void BtnRewindSecondary_Click(object sender, RoutedEventArgs e) => RewindVideoRequested?.Invoke();
+        private void BtnPlaySecondary_Click(object sender, RoutedEventArgs e) => PlayVideoRequested?.Invoke();
+        private void BtnPauseSecondary_Click(object sender, RoutedEventArgs e) => PauseVideoRequested?.Invoke();
+        private void BtnForwardSecondary_Click(object sender, RoutedEventArgs e) => ForwardVideoRequested?.Invoke();
     }
 }
