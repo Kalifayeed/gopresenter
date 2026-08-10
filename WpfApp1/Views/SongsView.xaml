@@ -237,19 +237,19 @@
 
         <Style x:Key="LyricListItemStyle" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Background="#131929"
-                                BorderBrush="#1E293B" BorderThickness="1"
-                                CornerRadius="8" Padding="16,12">
+                        <Border x:Name="Bd" Background="Transparent"
+                                BorderThickness="3,0,0,0" BorderBrush="Transparent"
+                                CornerRadius="0,4,4,0" Padding="8,4">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0F3460"/>
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
-                                <Setter TargetName="Bd" Property="Background" Value="#1A202C"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
@@ -262,23 +262,11 @@
 
         <DataTemplate x:Key="LyricListTemplate">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="#0F3460"
-                        CornerRadius="4" Padding="8,3"
-                        Margin="0,0,12,0" VerticalAlignment="Top">
-                    <TextBlock Text="{Binding Number}"
-                               FontFamily="Segoe UI Semibold"
-                               FontSize="11" Foreground="#4A90D9"/>
-                </Border>
-                <TextBlock Grid.Column="1"
-                           Text="{Binding Text}"
-                           FontFamily="Segoe UI" FontSize="14"
+                <TextBlock Text="{Binding Text}"
+                           FontFamily="Segoe UI" FontSize="12"
                            Foreground="#CBD5E0"
                            TextWrapping="Wrap"
-                           LineHeight="22"/>
+                           LineHeight="16"/>
             </Grid>
         </DataTemplate>
 
