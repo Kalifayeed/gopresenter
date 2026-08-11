@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Version>1.0.23</Version>
+    <Version>1.0.27</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -17,7 +17,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="app_icon.ico" />
+    <Content Include="app_icon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="TPT.json" />
     <None Update="TPT.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

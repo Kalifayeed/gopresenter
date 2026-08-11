@@ -21,13 +21,19 @@
         }
         "Entry"
         {
-        "MsmKey" = "8:_3DE8D53E10EB4806AD78DD3075349453"
+        "MsmKey" = "8:_65658156B0AA4D5CAADF29798C46758C"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
         "Entry"
         {
-        "MsmKey" = "8:_9DDB3B442D6D4856BB685A032727B83D"
+        "MsmKey" = "8:_9F8A285BFD0A425499E27F591333E1B0"
+        "OwnerKey" = "8:_UNDEFINED"
+        "MsmSig" = "8:_UNDEFINED"
+        }
+        "Entry"
+        {
+        "MsmKey" = "8:_D88EE96717F644FA8DF8ED4A3BEB39A7"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
@@ -56,6 +62,14 @@
             "PrerequisitesLocation" = "2:1"
             "Url" = "8:"
             "ComponentsUrl" = "8:"
+                "Items"
+                {
+                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:.NETFramework,Version=v4.7.2"
+                    {
+                    "Name" = "8:Microsoft .NET Framework 4.7.2 (x86 and x64)"
+                    "ProductCode" = "8:.NETFramework,Version=v4.7.2"
+                    }
+                }
             }
         }
         "Release"
@@ -80,6 +94,14 @@
             "PrerequisitesLocation" = "2:1"
             "Url" = "8:"
             "ComponentsUrl" = "8:"
+                "Items"
+                {
+                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:.NETFramework,Version=v4.7.2"
+                    {
+                    "Name" = "8:Microsoft .NET Framework 4.7.2 (x86 and x64)"
+                    "ProductCode" = "8:.NETFramework,Version=v4.7.2"
+                    }
+                }
             }
         }
     }
@@ -112,7 +134,7 @@
         }
         "File"
         {
-            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_3DE8D53E10EB4806AD78DD3075349453"
+            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_65658156B0AA4D5CAADF29798C46758C"
             {
             "SourcePath" = "8:..\\..\\..\\..\\Downloads\\app_icon.ico"
             "TargetName" = "8:app_icon.ico"
@@ -132,7 +154,27 @@
             "IsDependency" = "11:FALSE"
             "IsolateTo" = "8:"
             }
-            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_9DDB3B442D6D4856BB685A032727B83D"
+            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_9F8A285BFD0A425499E27F591333E1B0"
+            {
+            "SourcePath" = "8:..\\..\\..\\..\\Downloads\\app_icon.ico"
+            "TargetName" = "8:app_icon.ico"
+            "Tag" = "8:"
+            "Folder" = "8:_14B737FE975941F88496887A8BBC37B8"
+            "Condition" = "8:"
+            "Transitive" = "11:FALSE"
+            "Vital" = "11:TRUE"
+            "ReadOnly" = "11:FALSE"
+            "Hidden" = "11:FALSE"
+            "System" = "11:FALSE"
+            "Permanent" = "11:FALSE"
+            "SharedLegacy" = "11:FALSE"
+            "PackageAs" = "3:1"
+            "Register" = "3:1"
+            "Exclude" = "11:FALSE"
+            "IsDependency" = "11:FALSE"
+            "IsolateTo" = "8:"
+            }
+            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_D88EE96717F644FA8DF8ED4A3BEB39A7"
             {
             "SourcePath" = "8:..\\..\\..\\..\\Downloads\\app_icon.ico"
             "TargetName" = "8:app_icon.ico"
@@ -208,15 +250,15 @@
         {
         "Name" = "8:Microsoft Visual Studio"
         "ProductName" = "8:GoPresenterSetup"
-        "ProductCode" = "8:{4F55070C-A7C8-4A14-8144-626E21CAE138}"
-        "PackageCode" = "8:{1CF307DF-9A35-4007-A1A2-207DB3629E7B}"
+        "ProductCode" = "8:{F5DC923C-325A-4C17-8859-1DDEB69E68CC}"
+        "PackageCode" = "8:{A382549D-F7B1-4026-B60D-3F2EE3017218}"
         "UpgradeCode" = "8:{C21422B5-3F3F-4D9D-9D0C-5B1A1DD4E8A1}"
         "AspNetVersion" = "8:"
         "RestartWWWService" = "11:FALSE"
         "RemovePreviousVersions" = "11:TRUE"
         "DetectNewerInstalledVersion" = "11:TRUE"
         "InstallAllUsers" = "11:FALSE"
-        "ProductVersion" = "8:1.0.23"
+        "ProductVersion" = "8:1.0.27"
         "Manufacturer" = "8:Default Company Name"
         "ARPHELPTELEPHONE" = "8:"
         "ARPHELPLINK" = "8:"
@@ -329,20 +371,6 @@
         }
         "Shortcut"
         {
-            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_0C183B2E65884BCE974627B44DBEEB95"
-            {
-            "Name" = "8:GoPresenter"
-            "Arguments" = "8:"
-            "Description" = "8:"
-            "ShowCmd" = "3:1"
-            "IconIndex" = "3:0"
-            "Transitive" = "11:FALSE"
-            "Target" = "8:_0B3168F9C1244AA8A384F7C5E61DFD14"
-            "Folder" = "8:_7D6CA2523D4B4A3F99729DEA1DA607FE"
-            "WorkingFolder" = "8:_14B737FE975941F88496887A8BBC37B8"
-            "Icon" = "8:_9DDB3B442D6D4856BB685A032727B83D"
-            "Feature" = "8:"
-            }
             "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_E3BFFCA7F28D480499777DEAA1D65033"
             {
             "Name" = "8:GoPresenter"
@@ -354,7 +382,21 @@
             "Target" = "8:_0B3168F9C1244AA8A384F7C5E61DFD14"
             "Folder" = "8:_8E276F027A3144CE9A2F281F7A260DE9"
             "WorkingFolder" = "8:_14B737FE975941F88496887A8BBC37B8"
-            "Icon" = "8:_3DE8D53E10EB4806AD78DD3075349453"
+            "Icon" = "8:_D88EE96717F644FA8DF8ED4A3BEB39A7"
+            "Feature" = "8:"
+            }
+            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_F8DACF76664740BD9F97EE6AE23F9BBA"
+            {
+            "Name" = "8:GoPresenter"
+            "Arguments" = "8:"
+            "Description" = "8:"
+            "ShowCmd" = "3:1"
+            "IconIndex" = "3:0"
+            "Transitive" = "11:FALSE"
+            "Target" = "8:_0B3168F9C1244AA8A384F7C5E61DFD14"
+            "Folder" = "8:_7D6CA2523D4B4A3F99729DEA1DA607FE"
+            "WorkingFolder" = "8:_14B737FE975941F88496887A8BBC37B8"
+            "Icon" = "8:_9F8A285BFD0A425499E27F591333E1B0"
             "Feature" = "8:"
             }
         }
