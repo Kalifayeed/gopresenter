@@ -95,7 +95,8 @@ namespace GoPresenter.Views
             _loading = true;
             foreach (var t in ScriptureRepository.Translations)
                 CbTranslation.Items.Add(t);
-            CbTranslation.SelectedIndex = 0;
+            // Default to KJV
+            CbTranslation.SelectedItem = CbTranslation.Items.Contains("KJV") ? "KJV" : CbTranslation.Items[0];
             _loading = false;
 
             if (!ScriptureRepository.IsVersionSeeded("KJV"))
@@ -345,7 +346,28 @@ namespace GoPresenter.Views
             var passage = ScriptureRepository.GetPassage(first.Book, first.Chapter, first.Verse, last.Verse, translation);
             
             string refStr = $"{first.Book} {first.Chapter}:{first.Verse}" + (last.Verse > first.Verse ? $"–{last.Verse}" : "");
+
+            // Remember which verse index was live on the secondary monitor before reloading
+            int secondaryIdx = SlidesListSecondary.SelectedIndex;
+            bool secondaryWasVisible = SlidesListSecondary.ItemsSource != null && secondaryIdx >= 0;
+
             ShowPassage(passage.Verses, refStr);
+
+            // If the secondary monitor was already showing a verse, update it to the new translation
+            if (secondaryWasVisible && passage.Verses.Count > 0)
+            {
+                int newIdx = Math.Min(secondaryIdx, passage.Verses.Count - 1);
+                SlidesListSecondary.ItemsSource = passage.Verses;
+                _isSyncing = true;
+                SlidesListSecondary.SelectedIndex = newIdx;
+                _isSyncing = false;
+                if (SlidesListSecondary.SelectedItem is ScriptureVerse liveVerse)
+                {
+                    if (SlidesListSecondary.SelectedItem != null)
+                        SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                    SendToOutputRequested?.Invoke(liveVerse.FullText, GetSelectedColor(), GetSelectedFontSize());
+                }
+            }
         }
 
         // ── Tab switching ─────────────────────────────────────────────────────
