@@ -99,26 +99,6 @@ namespace GoPresenter.Views
                 return;
             }
 
-            // Header
-            TbDetailTypeIcon.Text = item.TypeIcon;
-            TbDetailLabel.Text    = item.Label;
-            TbDetailFileName.Text = item.FileName;
-            TbDetailType.Text     = item.MediaType.ToUpper();
-
-            // Type badge background
-            BorderDetailType.Background = item.MediaType switch
-            {
-                "image" => new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(0x27, 0x67, 0x49)),
-                "audio" => new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(0x1A, 0x36, 0x5D)),
-                "presentation" => new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(0x7B, 0x2C, 0xBF)),
-                _       => new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(0x0F, 0x34, 0x60))
-            };
-            TbDetailType.Foreground = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Colors.White);
 
             // Info rows
             TbInfoPath.Text  = item.FilePath;

@@ -290,55 +290,7 @@
                         <RowDefinition Height="Auto"/>   <!-- action bar -->
                     </Grid.RowDefinitions>
 
-                    <!-- ── Header ── -->
-                    <Border Grid.Row="0"
-                            Background="#131929"
-                            BorderBrush="#1E293B"
-                            BorderThickness="0,0,0,1"
-                            Padding="24,16">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
 
-                            <!-- Large type icon -->
-                            <TextBlock x:Name="TbDetailTypeIcon"
-                                       Grid.Column="0"
-                                       FontSize="40"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,16,0"/>
-
-                            <!-- Title + filename -->
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock x:Name="TbDetailLabel"
-                                           FontFamily="Segoe UI Semibold"
-                                           FontSize="20"
-                                           Foreground="#E2E8F0"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="TbDetailFileName"
-                                           FontFamily="Segoe UI"
-                                           FontSize="12"
-                                           Foreground="#4A5568"
-                                           Margin="0,3,0,0"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-
-                            <!-- Type badge -->
-                            <Border Grid.Column="2"
-                                    x:Name="BorderDetailType"
-                                    Background="#0F3460"
-                                    CornerRadius="12"
-                                    Padding="12,4"
-                                    VerticalAlignment="Center">
-                                <TextBlock x:Name="TbDetailType"
-                                           FontFamily="Segoe UI Semibold"
-                                           FontSize="12"
-                                           Foreground="#4A90D9"/>
-                            </Border>
-                        </Grid>
-                    </Border>
 
                     <!-- ── Content (image preview + file info) ── -->
                     <Grid Grid.Row="1" Margin="20,16,20,16">

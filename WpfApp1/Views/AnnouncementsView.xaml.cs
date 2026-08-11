@@ -83,22 +83,6 @@ namespace GoPresenter.Views
                 return;
             }
 
-            // Header
-            TbDetailTitle.Text = ann.Title;
-
-            // Status badge colour + text
-            if (ann.IsActive)
-            {
-                TbDetailStatus.Background      = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#276749"));
-                TbDetailStatusText.Text = "Active";
-            }
-            else
-            {
-                TbDetailStatus.Background      = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#742A2A"));
-                TbDetailStatusText.Text = "Inactive";
-            }
 
             // Toggle-active button label
             //BtnToggleActive.Content = ann.IsActive ? "⏸  Deactivate" : "▶  Activate";
