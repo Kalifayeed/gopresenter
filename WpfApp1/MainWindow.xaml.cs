@@ -285,6 +285,10 @@ namespace GoPresenter
                 _mediaView.PauseVideoRequested += OnMediaPause;
                 _mediaView.RewindVideoRequested += OnMediaRewind;
                 _mediaView.ForwardVideoRequested += OnMediaForward;
+                _mediaView.PlaySecondaryVideoRequested += OnMediaPlaySecondary;
+                _mediaView.PauseSecondaryVideoRequested += OnMediaPauseSecondary;
+                _mediaView.RewindSecondaryVideoRequested += OnMediaRewindSecondary;
+                _mediaView.ForwardSecondaryVideoRequested += OnMediaForwardSecondary;
                 _mediaView.SelectionStateChanged += hasSelection =>
                 {
                     OptMediaEdit.IsEnabled = hasSelection;
@@ -1084,56 +1088,84 @@ namespace GoPresenter
             }
         }
 
+        // ── Primary monitor transport controls ────────────────────────────────
+
         private void OnMediaPlay()
         {
+            // Only affects the primary (preview) monitor
             PrimaryVideoPreview.Play();
-            SecondaryVideoPreview.Play();
-            _output.ResumeVideo();
         }
 
         private void OnMediaPause()
         {
+            // Only affects the primary (preview) monitor
             PrimaryVideoPreview.Pause();
-            SecondaryVideoPreview.Pause();
-            _output.PauseVideo();
         }
 
         private void OnMediaRewind()
         {
-            var currentPos = _output.VideoPosition;
-            if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
-            {
-                currentPos = SecondaryVideoPreview.Position;
-            }
-            else if (currentPos == TimeSpan.Zero && PrimaryVideoPreview.Visibility == Visibility.Visible)
-            {
-                currentPos = PrimaryVideoPreview.Position;
-            }
+            // Only affects the primary (preview) monitor
+            var currentPos = PrimaryVideoPreview.Visibility == Visibility.Visible
+                ? PrimaryVideoPreview.Position
+                : TimeSpan.Zero;
 
             var targetPos = currentPos > TimeSpan.FromSeconds(10)
                 ? currentPos - TimeSpan.FromSeconds(10)
                 : TimeSpan.Zero;
 
             PrimaryVideoPreview.Position = targetPos;
-            SecondaryVideoPreview.Position = targetPos;
-            _output.SetVideoPosition(targetPos);
         }
 
         private void OnMediaForward()
         {
+            // Only affects the primary (preview) monitor
+            var currentPos = PrimaryVideoPreview.Visibility == Visibility.Visible
+                ? PrimaryVideoPreview.Position
+                : TimeSpan.Zero;
+
+            PrimaryVideoPreview.Position = currentPos + TimeSpan.FromSeconds(10);
+        }
+
+        // ── Secondary monitor transport controls ──────────────────────────────
+
+        private void OnMediaPlaySecondary()
+        {
+            // Only affects the secondary (live/output) monitor
+            SecondaryVideoPreview.Play();
+            _output.ResumeVideo();
+        }
+
+        private void OnMediaPauseSecondary()
+        {
+            // Only affects the secondary (live/output) monitor
+            SecondaryVideoPreview.Pause();
+            _output.PauseVideo();
+        }
+
+        private void OnMediaRewindSecondary()
+        {
+            // Only affects the secondary (live/output) monitor
             var currentPos = _output.VideoPosition;
             if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
-            {
                 currentPos = SecondaryVideoPreview.Position;
-            }
-            else if (currentPos == TimeSpan.Zero && PrimaryVideoPreview.Visibility == Visibility.Visible)
-            {
-                currentPos = PrimaryVideoPreview.Position;
-            }
+
+            var targetPos = currentPos > TimeSpan.FromSeconds(10)
+                ? currentPos - TimeSpan.FromSeconds(10)
+                : TimeSpan.Zero;
+
+            SecondaryVideoPreview.Position = targetPos;
+            _output.SetVideoPosition(targetPos);
+        }
+
+        private void OnMediaForwardSecondary()
+        {
+            // Only affects the secondary (live/output) monitor
+            var currentPos = _output.VideoPosition;
+            if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
+                currentPos = SecondaryVideoPreview.Position;
 
             var targetPos = currentPos + TimeSpan.FromSeconds(10);
 
-            PrimaryVideoPreview.Position = targetPos;
             SecondaryVideoPreview.Position = targetPos;
             _output.SetVideoPosition(targetPos);
         }

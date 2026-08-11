@@ -24,10 +24,17 @@ namespace GoPresenter.Views
         public event Action<string>? SendToOutputRequested;
         public event Action<string>? PreviewOutputRequested;
         
+        // Primary monitor transport controls
         public event Action? PlayVideoRequested;
         public event Action? PauseVideoRequested;
         public event Action? RewindVideoRequested;
         public event Action? ForwardVideoRequested;
+
+        // Secondary monitor transport controls (independent)
+        public event Action? PlaySecondaryVideoRequested;
+        public event Action? PauseSecondaryVideoRequested;
+        public event Action? RewindSecondaryVideoRequested;
+        public event Action? ForwardSecondaryVideoRequested;
 
         public event Action<bool>? SelectionStateChanged;
 
@@ -373,9 +380,9 @@ namespace GoPresenter.Views
         private void BtnPause_Click(object sender, RoutedEventArgs e) => PauseVideoRequested?.Invoke();
         private void BtnForward_Click(object sender, RoutedEventArgs e) => ForwardVideoRequested?.Invoke();
 
-        private void BtnRewindSecondary_Click(object sender, RoutedEventArgs e) => RewindVideoRequested?.Invoke();
-        private void BtnPlaySecondary_Click(object sender, RoutedEventArgs e) => PlayVideoRequested?.Invoke();
-        private void BtnPauseSecondary_Click(object sender, RoutedEventArgs e) => PauseVideoRequested?.Invoke();
-        private void BtnForwardSecondary_Click(object sender, RoutedEventArgs e) => ForwardVideoRequested?.Invoke();
+        private void BtnRewindSecondary_Click(object sender, RoutedEventArgs e) => RewindSecondaryVideoRequested?.Invoke();
+        private void BtnPlaySecondary_Click(object sender, RoutedEventArgs e) => PlaySecondaryVideoRequested?.Invoke();
+        private void BtnPauseSecondary_Click(object sender, RoutedEventArgs e) => PauseSecondaryVideoRequested?.Invoke();
+        private void BtnForwardSecondary_Click(object sender, RoutedEventArgs e) => ForwardSecondaryVideoRequested?.Invoke();
     }
 }
