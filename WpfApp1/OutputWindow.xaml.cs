@@ -32,28 +32,46 @@ namespace GoPresenter
 
         // ── Public API ────────────────────────────────────────────────────────
 
-        public void ShowText(string text, string? colorHex = null, double fontSize = 40)
+        public void ShowText(string? text, string? colorHex = null, double fontSize = 40, string? referenceText = null, string? referenceColorHex = null)
         {
             EnsureNotBlackout();
             StopVideo();
 
-            MainTextBlock.Text = text;
+            MainTextBlock.Inlines.Clear();
+            MainTextBlock.Text = string.Empty;
             MainTextBlock.FontSize = fontSize;
 
-            if (!string.IsNullOrEmpty(colorHex))
+            SolidColorBrush mainBrush;
+            try
             {
-                try
-                {
-                    MainTextBlock.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
-                }
-                catch
-                {
-                    MainTextBlock.Foreground = Brushes.White;
-                }
+                mainBrush = !string.IsNullOrEmpty(colorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex)) : Brushes.White;
+            }
+            catch
+            {
+                mainBrush = Brushes.White;
+            }
+
+            if (string.IsNullOrEmpty(referenceText))
+            {
+                MainTextBlock.Foreground = mainBrush;
+                MainTextBlock.Text = text ?? string.Empty;
             }
             else
             {
-                MainTextBlock.Foreground = Brushes.White;
+                MainTextBlock.Foreground = mainBrush;
+                if (!string.IsNullOrEmpty(text))
+                    MainTextBlock.Inlines.Add(new System.Windows.Documents.Run(text));
+
+                SolidColorBrush refBrush;
+                try
+                {
+                    refBrush = !string.IsNullOrEmpty(referenceColorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(referenceColorHex)) : Brushes.White;
+                }
+                catch
+                {
+                    refBrush = Brushes.White;
+                }
+                MainTextBlock.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush });
             }
 
             BackgroundLayer.Visibility = Visibility.Visible;

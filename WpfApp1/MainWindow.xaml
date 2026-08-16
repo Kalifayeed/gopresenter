@@ -460,10 +460,20 @@
                     </ComboBox>
                     <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
                     <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <ComboBox x:Name="OptSongsFontColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptSongsFontColor_SelectionChanged">
+                    <ComboBox x:Name="OptSongsFontColor" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptSongsFontColor_SelectionChanged">
                         <ComboBoxItem Content="White" Tag="#FFFFFF" IsSelected="True"/>
                         <ComboBoxItem Content="Black" Tag="#000000"/>
                         <ComboBoxItem Content="Yellow" Tag="#FFFF00"/>
+                        <ComboBoxItem Content="Red" Tag="#FF0000"/>
+                        <ComboBoxItem Content="Green" Tag="#00FF00"/>
+                        <ComboBoxItem Content="Blue" Tag="#3182CE"/>
+                    </ComboBox>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
+                    <TextBlock Text="Reference Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptSongsReferenceColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptSongsReferenceColor_SelectionChanged">
+                        <ComboBoxItem Content="White" Tag="#FFFFFF"/>
+                        <ComboBoxItem Content="Black" Tag="#000000"/>
+                        <ComboBoxItem Content="Yellow" Tag="#FFFF00" IsSelected="True"/>
                         <ComboBoxItem Content="Red" Tag="#FF0000"/>
                         <ComboBoxItem Content="Green" Tag="#00FF00"/>
                         <ComboBoxItem Content="Blue" Tag="#3182CE"/>
@@ -494,10 +504,20 @@
                     </ComboBox>
                     <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
                     <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <ComboBox x:Name="OptScriptureFontColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptScriptureFontColor_SelectionChanged">
+                    <ComboBox x:Name="OptScriptureFontColor" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureFontColor_SelectionChanged">
                         <ComboBoxItem Content="White" Tag="#FFFFFF" IsSelected="True"/>
                         <ComboBoxItem Content="Black" Tag="#000000"/>
                         <ComboBoxItem Content="Yellow" Tag="#FFFF00"/>
+                        <ComboBoxItem Content="Red" Tag="#FF0000"/>
+                        <ComboBoxItem Content="Green" Tag="#00FF00"/>
+                        <ComboBoxItem Content="Blue" Tag="#3182CE"/>
+                    </ComboBox>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
+                    <TextBlock Text="Reference Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="OptScriptureReferenceColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptScriptureReferenceColor_SelectionChanged">
+                        <ComboBoxItem Content="White" Tag="#FFFFFF"/>
+                        <ComboBoxItem Content="Black" Tag="#000000"/>
+                        <ComboBoxItem Content="Yellow" Tag="#FFFF00" IsSelected="True"/>
                         <ComboBoxItem Content="Red" Tag="#FF0000"/>
                         <ComboBoxItem Content="Green" Tag="#00FF00"/>
                         <ComboBoxItem Content="Blue" Tag="#3182CE"/>

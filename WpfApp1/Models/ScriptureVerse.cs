@@ -37,8 +37,14 @@ namespace GoPresenter.Models
             return sb.ToString().TrimEnd();
         }
 
+        /// <summary>Wrapped text without citation.</summary>
+        public string MainText => WrapText(Text);
+
+        /// <summary>Citation text.</summary>
+        public string ReferenceText => $"— {Reference} ({Translation})";
+
         /// <summary>Full citation + text for display / output.</summary>
-        public string FullText => $"{WrapText(Text)}\n\n— {Reference} ({Translation})";
+        public string FullText => $"{MainText}\n\n{ReferenceText}";
 
         public override string ToString() => Reference;
     }

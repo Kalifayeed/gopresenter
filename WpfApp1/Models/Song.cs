@@ -31,6 +31,17 @@ namespace GoPresenter.Models
                 .ToList();
         }
 
+        public string GetReferenceText()
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (!string.IsNullOrWhiteSpace(Title)) parts.Add(Title);
+            if (!string.IsNullOrWhiteSpace(Artist)) parts.Add(Artist);
+            if (!string.IsNullOrWhiteSpace(Tags)) parts.Add($"[{Tags}]");
+            
+            if (parts.Count == 0) return string.Empty;
+            return "— " + string.Join(" • ", parts);
+        }
+
         public override string ToString() => Title;
     }
 }
