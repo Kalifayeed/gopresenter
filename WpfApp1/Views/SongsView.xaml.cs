@@ -22,13 +22,13 @@ namespace GoPresenter.Views
         /// Raised when a song should go live on the secondary (audience) monitor.
         /// Argument: full lyrics text, font color, font size, reference text, reference color.
         /// </summary>
-        public event Action<string, string, double, string?, string?>? SendToOutputRequested;
+        public event Action<string, string, double, string?, string?, double>? SendToOutputRequested;
 
         /// <summary>
         /// Raised to preview the *next* song on the primary (operator) monitor.
         /// Argument: full lyrics text, or null when schedule is exhausted, font color, font size, reference text, reference color.
         /// </summary>
-        public event Action<string?, string, double, string?, string?>? PreviewNextRequested;
+        public event Action<string?, string, double, string?, string?, double>? PreviewNextRequested;
 
         /// <summary>
         /// Raised when selection state changes.
@@ -145,7 +145,7 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedIndex = 0;
                 var text = slidesList[0].Text;
-                PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
             // Wait for Enter to load to secondary
 
@@ -160,7 +160,7 @@ namespace GoPresenter.Views
                 var text = primarySlide.GetType().GetProperty("Text")?.GetValue(primarySlide) as string;
                 if (text != null)
                 {
-                    PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                    PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                     return;
                 }
             }
@@ -172,13 +172,13 @@ namespace GoPresenter.Views
                     var text = firstSlide.GetType().GetProperty("Text")?.GetValue(firstSlide) as string;
                     if (text != null)
                     {
-                        PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                        PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                         return;
                     }
                 }
             }
 
-            PreviewNextRequested?.Invoke(null, GetSelectedColor(), GetSelectedFontSize(), null, GetSelectedReferenceColor());
+            PreviewNextRequested?.Invoke(null, GetSelectedColor(), GetSelectedFontSize(), null, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
         }
 
         private void SlidesListPrimary_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -186,7 +186,7 @@ namespace GoPresenter.Views
             if (SlidesListPrimary.SelectedItem is not { } slide) return;
             var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
             if (text != null)
-                PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
         }
 
         private void SlidesListPrimary_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -200,7 +200,7 @@ namespace GoPresenter.Views
                     SlidesListPrimary.SelectedItem = slide;
                     var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                     if (text != null)
-                        PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                        PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                 }
             }
         }
@@ -212,7 +212,7 @@ namespace GoPresenter.Views
                 if (SlidesListSecondary.SelectedItem is not { } slide) return;
                 var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -227,12 +227,14 @@ namespace GoPresenter.Views
                     SlidesListSecondary.SelectedItem = slide;
                     var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                     if (text != null)
-                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                 }
             }
         }
 
         // ── Output Helpers ────────────────────────────────────────────────────
+
+        private double GetSelectedReferenceFontSize() { if (CbReferenceFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size)) return size; return 40; }
 
         private string GetSelectedReferenceColor()
         {
@@ -240,6 +242,8 @@ namespace GoPresenter.Views
                 return hex;
             return "#FFFF00";
         }
+
+        public void SetReferenceFontSize(double size) { if (CbReferenceFontSize != null) { foreach (ComboBoxItem item in CbReferenceFontSize.Items) { if (item.Tag?.ToString() == size.ToString() || item.Content?.ToString() == size.ToString()) { CbReferenceFontSize.SelectedItem = item; break; } } } UpdateDisplays(); }
 
         public void SetReferenceColor(string hex)
         {
@@ -256,6 +260,8 @@ namespace GoPresenter.Views
             }
             UpdateDisplays();
         }
+
+        private void CbReferenceFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e) { UpdateDisplays(); }
 
         private void CbReferenceColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -301,14 +307,14 @@ namespace GoPresenter.Views
             {
                 var text = primarySlide.GetType().GetProperty("Text")?.GetValue(primarySlide) as string;
                 if (text != null)
-                    PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                    PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
 
             if (SlidesListSecondary?.SelectedItem is { } secondarySlide)
             {
                 var text = secondarySlide.GetType().GetProperty("Text")?.GetValue(secondarySlide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -448,7 +454,7 @@ namespace GoPresenter.Views
                         var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                         if (text != null)
                         {
-                            SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor());
+                            SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
                             if (isNewSongLive)
                             {
@@ -462,3 +468,5 @@ namespace GoPresenter.Views
         }
     }
 }
+
+

@@ -15,10 +15,10 @@ namespace GoPresenter.Views
         // ── Events ────────────────────────────────────────────────────────────
 
         /// <summary>Raised to push text to the secondary (audience) monitor.</summary>
-        public event Action<string, string, double, string?, string?>? SendToOutputRequested;
+        public event Action<string?, string, double, string?, string?, double>? SendToOutputRequested;
 
         /// <summary>Raised to push text to the primary (preview) monitor.</summary>
-        public event Action<string?, string, double, string?, string?>? PreviewNextOutputRequested;
+        public event Action<string?, string, double, string?, string?, double>? PreviewNextOutputRequested;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -398,7 +398,7 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedItem = targetVerse;
                 SlidesListPrimary.ScrollIntoView(targetVerse);
-                PreviewNextOutputRequested?.Invoke(targetVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), targetVerse.ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(targetVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), targetVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
                 Dispatcher.InvokeAsync(() => {
                     if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
@@ -465,7 +465,7 @@ namespace GoPresenter.Views
                 {
                     if (SlidesListSecondary.SelectedItem != null)
                         SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
-                    SendToOutputRequested?.Invoke(liveVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), liveVerse.ReferenceText, GetSelectedReferenceColor());
+                    SendToOutputRequested?.Invoke(liveVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), liveVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                 }
             }
         }
@@ -592,7 +592,7 @@ namespace GoPresenter.Views
             {
                 SlidesListPrimary.SelectedItem = targetVerse;
                 SlidesListPrimary.ScrollIntoView(targetVerse);
-                PreviewNextOutputRequested?.Invoke(targetVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), targetVerse.ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(targetVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), targetVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
                 Dispatcher.InvokeAsync(() => {
                     if (SlidesListPrimary.ItemContainerGenerator.ContainerFromItem(targetVerse) is System.Windows.Controls.ListBoxItem item)
@@ -629,7 +629,7 @@ namespace GoPresenter.Views
             if (verses.Count > 0)
             {
                 SlidesListPrimary.SelectedIndex = 0;
-                PreviewNextOutputRequested?.Invoke(verses[0].MainText, GetSelectedColor(), GetSelectedFontSize(), verses[0].ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(verses[0].MainText, GetSelectedColor(), GetSelectedFontSize(), verses[0].ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
             // Wait for Enter to load to secondary
 
@@ -643,7 +643,7 @@ namespace GoPresenter.Views
         {
             if (SlidesListPrimary?.SelectedItem is ScriptureVerse primaryVerse)
             {
-                PreviewNextOutputRequested?.Invoke(primaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), primaryVerse.ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(primaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), primaryVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                 return;
             }
             else if (SlidesListPrimary?.Items.Count > 0)
@@ -651,12 +651,12 @@ namespace GoPresenter.Views
                 SlidesListPrimary.SelectedIndex = 0;
                 if (SlidesListPrimary.SelectedItem is ScriptureVerse firstVerse)
                 {
-                    PreviewNextOutputRequested?.Invoke(firstVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), firstVerse.ReferenceText, GetSelectedReferenceColor());
+                    PreviewNextOutputRequested?.Invoke(firstVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), firstVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                     return;
                 }
             }
 
-            PreviewNextOutputRequested?.Invoke(null, GetSelectedColor(), GetSelectedFontSize(), null, GetSelectedReferenceColor());
+            PreviewNextOutputRequested?.Invoke(null, GetSelectedColor(), GetSelectedFontSize(), null, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
         }
 
         // ── Send to screen ────────────────────────────────────────────────────
@@ -682,6 +682,34 @@ namespace GoPresenter.Views
                 }
             }
             UpdateDisplays();
+        }
+
+        public void SetReferenceFontSize(double size)
+        {
+            if (CbReferenceFontSize != null)
+            {
+                foreach (ComboBoxItem item in CbReferenceFontSize.Items)
+                {
+                    if (item.Tag?.ToString() == size.ToString() || item.Content?.ToString() == size.ToString())
+                    {
+                        CbReferenceFontSize.SelectedItem = item;
+                        break;
+                    }
+                }
+            }
+            UpdateDisplays();
+        }
+
+        private void CbReferenceFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateDisplays();
+        }
+
+        private double GetSelectedReferenceFontSize()
+        {
+            if (CbReferenceFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size))
+                return size;
+            return 40;
         }
 
         private void CbReferenceColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -726,12 +754,12 @@ namespace GoPresenter.Views
         {
             if (SlidesListPrimary?.SelectedItem is ScriptureVerse primaryVerse)
             {
-                PreviewNextOutputRequested?.Invoke(primaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), primaryVerse.ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(primaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), primaryVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
 
             if (SlidesListSecondary?.SelectedItem is ScriptureVerse secondaryVerse)
             {
-                SendToOutputRequested?.Invoke(secondaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), secondaryVerse.ReferenceText, GetSelectedReferenceColor());
+                SendToOutputRequested?.Invoke(secondaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), secondaryVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -739,7 +767,7 @@ namespace GoPresenter.Views
         {
             if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
             {
-                PreviewNextOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -749,7 +777,7 @@ namespace GoPresenter.Views
             if (item != null && item.DataContext is ScriptureVerse verse)
             {
                 SlidesListPrimary.SelectedItem = verse;
-                PreviewNextOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor());
+                PreviewNextOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -759,7 +787,7 @@ namespace GoPresenter.Views
             {
                 if (SlidesListSecondary.SelectedItem is ScriptureVerse verse)
                 {
-                    SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor());
+                    SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                 }
             }
         }
@@ -770,7 +798,7 @@ namespace GoPresenter.Views
             if (item != null && item.DataContext is ScriptureVerse verse)
             {
                 SlidesListSecondary.SelectedItem = verse;
-                SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor());
+                SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
         
@@ -800,7 +828,7 @@ namespace GoPresenter.Views
                         
                         if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
                         {
-                            SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor());
+                            SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                         }
                     }
                     e.Handled = true;

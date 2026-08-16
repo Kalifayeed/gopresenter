@@ -32,7 +32,7 @@ namespace GoPresenter
 
         // ── Public API ────────────────────────────────────────────────────────
 
-        public void ShowText(string? text, string? colorHex = null, double fontSize = 40, string? referenceText = null, string? referenceColorHex = null)
+        public void ShowText(string? text, string? colorHex = null, double fontSize = 40, string? referenceText = null, string? referenceColorHex = null, double referenceFontSize = 40)
         {
             EnsureNotBlackout();
             StopVideo();
@@ -71,7 +71,7 @@ namespace GoPresenter
                 {
                     refBrush = Brushes.White;
                 }
-                MainTextBlock.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush });
+                MainTextBlock.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = referenceFontSize });
             }
 
             BackgroundLayer.Visibility = Visibility.Visible;

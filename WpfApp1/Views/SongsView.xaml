@@ -329,6 +329,38 @@
                             <ComboBoxItem Content="Green" Tag="#00FF00"/>
                             <ComboBoxItem Content="Blue" Tag="#3182CE"/>
                         </ComboBox>
+                        <TextBlock Text="Reference Font" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
+                        <ComboBox x:Name="CbReferenceFontSize"
+                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Margin="10,2,10,8"
+                                  SelectionChanged="CbReferenceFontSize_SelectionChanged">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem">
+                                    <Setter Property="Foreground" Value="#E2E8F0"/>
+                                    <Setter Property="Background" Value="#131929"/>
+                                    <Setter Property="Padding"    Value="10,6"/>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
+                            <ComboBoxItem Content="16" Tag="16"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="24" Tag="24"/>
+                            <ComboBoxItem Content="28" Tag="28"/>
+                            <ComboBoxItem Content="32" Tag="32"/>
+                            <ComboBoxItem Content="36" Tag="36"/>
+                            <ComboBoxItem Content="40" Tag="40" IsSelected="True"/>
+                            <ComboBoxItem Content="44" Tag="44"/>
+                            <ComboBoxItem Content="48" Tag="48"/>
+                            <ComboBoxItem Content="54" Tag="54"/>
+                            <ComboBoxItem Content="60" Tag="60"/>
+                            <ComboBoxItem Content="72" Tag="72"/>
+                            <ComboBoxItem Content="84" Tag="84"/>
+                            <ComboBoxItem Content="96" Tag="96"/>
+                            <ComboBoxItem Content="108" Tag="108"/>
+                            <ComboBoxItem Content="120" Tag="120"/>
+                            <ComboBoxItem Content="132" Tag="132"/>
+                            <ComboBoxItem Content="144" Tag="144"/>
+                            <ComboBoxItem Content="156" Tag="156"/>
+                        </ComboBox>
                         <TextBlock Text="Reference Color" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbReferenceColor"
                                   Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"

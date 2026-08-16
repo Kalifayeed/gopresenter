@@ -240,8 +240,8 @@ namespace GoPresenter
             if (_songsView == null)
             {
                 _songsView = new SongsView();
-                _songsView.SendToOutputRequested  += (text, color, size, refText, refColor) => OnSendToOutput(text, color, size, refText, refColor);
-                _songsView.PreviewNextRequested   += (text, color, size, refText, refColor) => OnPreviewNext(text, color, size, refText, refColor);
+                _songsView.SendToOutputRequested  += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
+                _songsView.PreviewNextRequested   += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
                 _songsView.SelectionStateChanged  += hasSelection =>
                 {
                     OptSongsAddToSchedule.IsEnabled = hasSelection;
@@ -262,8 +262,8 @@ namespace GoPresenter
             if (_scriptureView == null)
             {
                 _scriptureView = new ScriptureView();
-                _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor) => OnSendToOutput(text, color, size, refText, refColor);
-                _scriptureView.PreviewNextOutputRequested += (text, color, size, refText, refColor) => OnPreviewNext(text, color, size, refText, refColor);
+                _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
+                _scriptureView.PreviewNextOutputRequested += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
 
                 if (OptScriptureTranslation.Items.Count == 0)
                 {
@@ -403,6 +403,13 @@ namespace GoPresenter
                 _songsView?.SetReferenceColor(hex);
             }
         }
+        private void OptSongsReferenceFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptSongsReferenceFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size))
+            {
+                _songsView?.SetReferenceFontSize(size);
+            }
+        }
 
         // Scripture Options
         private void OptScriptureTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -431,6 +438,13 @@ namespace GoPresenter
             if (OptScriptureReferenceColor?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
             {
                 _scriptureView?.SetReferenceColor(hex);
+            }
+        }
+        private void OptScriptureReferenceFontSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (OptScriptureReferenceFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size))
+            {
+                _scriptureView?.SetReferenceFontSize(size);
             }
         }
 
@@ -923,8 +937,9 @@ namespace GoPresenter
         private double _secondaryFontSize = 40;
         private string? _secondaryReferenceText;
         private string _secondaryReferenceColorHex = "#FFFFFF";
+        private double _secondaryReferenceFontSize = 40;
 
-        private void OnSendToOutput(string? text, string colorHex = "#FFFFFF", double fontSize = 40, string? referenceText = null, string? referenceColorHex = null)
+        private void OnSendToOutput(string? text, string colorHex = "#FFFFFF", double fontSize = 40, string? referenceText = null, string? referenceColorHex = null, double referenceFontSize = 40)
         {
             EnsureNotBlackout();
             StopSecondaryVideo();
@@ -934,9 +949,10 @@ namespace GoPresenter
             _secondaryFontSize = fontSize;
             _secondaryReferenceText = referenceText;
             _secondaryReferenceColorHex = referenceColorHex ?? "#FFFFFF";
+            _secondaryReferenceFontSize = referenceFontSize;
             RestoreDefaultBackground();
 
-            _output.ShowText(text, colorHex, fontSize, referenceText, referenceColorHex);
+            _output.ShowText(text, colorHex, fontSize, referenceText, referenceColorHex, referenceFontSize);
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Inlines.Clear();
             TbSecondaryPreviewContent.Text = string.Empty;
@@ -972,7 +988,7 @@ namespace GoPresenter
                 {
                     refBrush = Brushes.White;
                 }
-                TbSecondaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush });
+                TbSecondaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = Math.Max(10, Math.Min(32, referenceFontSize * 0.35)) });
             }
         }
 
@@ -983,8 +999,9 @@ namespace GoPresenter
         private double _primaryFontSize = 40;
         private string? _primaryReferenceText;
         private string _primaryReferenceColorHex = "#FFFFFF";
+        private double _primaryReferenceFontSize = 40;
 
-        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF", double fontSize = 40, string? referenceText = null, string? referenceColorHex = null)
+        private void OnPreviewNext(string? nextLyrics, string colorHex = "#FFFFFF", double fontSize = 40, string? referenceText = null, string? referenceColorHex = null, double referenceFontSize = 40)
         {
             StopPrimaryVideo();
             RestorePrimaryPreviewBackground();
@@ -993,6 +1010,7 @@ namespace GoPresenter
             _primaryFontSize = fontSize;
             _primaryReferenceText = referenceText;
             _primaryReferenceColorHex = referenceColorHex ?? "#FFFFFF";
+            _primaryReferenceFontSize = referenceFontSize;
             _primaryAnnouncement = null;
             if (string.IsNullOrEmpty(nextLyrics))
             {
@@ -1036,7 +1054,7 @@ namespace GoPresenter
                     {
                         refBrush = Brushes.White;
                     }
-                    TbPrimaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush });
+                    TbPrimaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = Math.Max(10, Math.Min(32, referenceFontSize * 0.35)) });
                 }
             }
         }
@@ -1406,7 +1424,7 @@ namespace GoPresenter
             }
             else
             {
-                OnSendToOutput(_primaryFullContent, _primaryColorHex, _primaryFontSize, _primaryReferenceText, _primaryReferenceColorHex);
+                OnSendToOutput(_primaryFullContent, _primaryColorHex, _primaryFontSize, _primaryReferenceText, _primaryReferenceColorHex, _primaryReferenceFontSize);
             }
         }
 
@@ -1447,7 +1465,7 @@ namespace GoPresenter
             }
             else
             {
-                OnSendToOutput(_secondaryFullContent, _secondaryColorHex, _secondaryFontSize, _secondaryReferenceText, _secondaryReferenceColorHex);
+                OnSendToOutput(_secondaryFullContent, _secondaryColorHex, _secondaryFontSize, _secondaryReferenceText, _secondaryReferenceColorHex, _secondaryReferenceFontSize);
             }
         }
 
