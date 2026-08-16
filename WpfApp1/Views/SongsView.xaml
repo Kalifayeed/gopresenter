@@ -42,7 +42,7 @@
             </Setter>
         </Style>
 
-        <!-- ── Small icon button (queue row actions) ── -->
+        <!-- ── Small icon button (schedule row actions) ── -->
         <Style x:Key="SmallIconBtn" TargetType="Button">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="12"/>
@@ -201,8 +201,8 @@
             </Setter>
         </Style>
 
-        <!-- ── Queue list item ── -->
-        <Style x:Key="QueueListItem" TargetType="ListBoxItem">
+        <!-- ── Schedule list item ── -->
+        <Style x:Key="ScheduleListItem" TargetType="ListBoxItem">
             <Setter Property="Background"   Value="Transparent"/>
             <Setter Property="Foreground"   Value="#CBD5E0"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -274,7 +274,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <!-- Left: Songs & Queue -->
+            <!-- Left: Songs & Schedule -->
             <ColumnDefinition Width="380" MinWidth="260"/>
             <!-- Splitter -->
             <ColumnDefinition Width="4"/>
@@ -282,14 +282,14 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ══════════════════  LEFT: queue & song library  ══════════════════ -->
+        <!-- ══════════════════  LEFT: schedule & song library  ══════════════════ -->
         <Grid Grid.Column="0" Background="#131929">
             <Grid.RowDefinitions>
-                <!-- Queue section -->
+                <!-- Schedule section -->
                 <RowDefinition Height="260" MinHeight="100"/>
                 <!-- Nav Bar -->
                 <RowDefinition Height="Auto"/>
-                <!-- Splitter between Queue and Song Library -->
+                <!-- Splitter between Schedule and Song Library -->
                 <RowDefinition Height="4"/>
                 <!-- Search -->
                 <RowDefinition Height="Auto"/>
@@ -386,47 +386,47 @@
                 </Border>
             </Popup>
 
-            <!-- ── Top: Queue Section ── -->
+            <!-- ── Top: Schedule Section ── -->
             <Grid Grid.Row="0" Background="#0F1623">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>  <!-- header -->
-                    <RowDefinition Height="*"/>     <!-- queue list -->
+                    <RowDefinition Height="*"/>     <!-- schedule list -->
                     <RowDefinition Height="Auto"/>  <!-- action bar -->
                 </Grid.RowDefinitions>
 
-                <!-- Queue header -->
+                <!-- Schedule header -->
                 <Border Grid.Row="0" Background="#16213E" Padding="12,10"
                         BorderBrush="#1E293B" BorderThickness="0,0,0,1">
                     <DockPanel LastChildFill="False">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="QUEUE" FontFamily="Segoe UI Semibold" FontSize="12"
+                            <TextBlock Text="SCHEDULE" FontFamily="Segoe UI Semibold" FontSize="12"
                                        Foreground="#A0AEC0" VerticalAlignment="Center" FontWeight="Bold"/>
-                            <Border x:Name="QueueCountBadge" Background="#0F3460" CornerRadius="8"
+                            <Border x:Name="ScheduleCountBadge" Background="#0F3460" CornerRadius="8"
                                     Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="TbQueueCount" Text="0" FontFamily="Segoe UI Semibold"
+                                <TextBlock x:Name="TbScheduleCount" Text="0" FontFamily="Segoe UI Semibold"
                                            FontSize="11" Foreground="#4A90D9"/>
                             </Border>
                         </StackPanel>
                         <Button DockPanel.Dock="Right" Content="Clear All"
                                 Style="{StaticResource SmallIconBtn}"
                                 Background="#2D3748" Foreground="#A0AEC0"
-                                Click="BtnClearQueue_Click"/>
+                                Click="BtnClearSchedule_Click"/>
                     </DockPanel>
                 </Border>
 
-                <!-- Queue list -->
-                <ListBox x:Name="QueueList"
+                <!-- Schedule list -->
+                <ListBox x:Name="ScheduleList"
                          Grid.Row="1"
                          Background="Transparent"
                          BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         ItemContainerStyle="{StaticResource QueueListItem}"
-                         SelectionChanged="QueueList_SelectionChanged"
+                         ItemContainerStyle="{StaticResource ScheduleListItem}"
+                         SelectionChanged="ScheduleList_SelectionChanged"
                          AllowDrop="True"
-                         Drop="QueueList_Drop"
-                         PreviewMouseMove="QueueList_PreviewMouseMove"
-                         PreviewMouseLeftButtonDown="QueueList_PreviewMouseLeftButtonDown">
+                         Drop="ScheduleList_Drop"
+                         PreviewMouseMove="ScheduleList_PreviewMouseMove"
+                         PreviewMouseLeftButtonDown="ScheduleList_PreviewMouseLeftButtonDown">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -479,44 +479,44 @@
                                             Background="#2D3748" Foreground="#A0AEC0"
                                             Margin="0,0,0,2"
                                             Tag="{Binding}"
-                                            Click="BtnQueueMoveUp_Click"/>
+                                            Click="BtnScheduleMoveUp_Click"/>
                                     <Button Content="▼" Style="{StaticResource SmallIconBtn}"
                                             Background="#2D3748" Foreground="#A0AEC0"
                                             Margin="0,0,0,2"
                                             Tag="{Binding}"
-                                            Click="BtnQueueMoveDown_Click"/>
+                                            Click="BtnScheduleMoveDown_Click"/>
                                     <Button Content="✕" Style="{StaticResource SmallIconBtn}"
                                             Background="#742A2A" Foreground="White"
                                             Tag="{Binding}"
-                                            Click="BtnQueueRemove_Click"/>
+                                            Click="BtnScheduleRemove_Click"/>
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <!-- Queue action bar -->
+                <!-- Schedule action bar -->
                 <Border Grid.Row="2" Background="#16213E"
                         BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                         Padding="10,6">
                     <StackPanel>
-                        <!-- Add selected song to queue -->
-                        <Button x:Name="BtnAddToQueue"
-                                Content="＋ Add to Queue"
+                        <!-- Add selected song to schedule -->
+                        <Button x:Name="BtnAddToSchedule"
+                                Content="＋ Add to Schedule"
                                 Style="{StaticResource IconBtn}"
                                 Background="#2C5282"
                                 Foreground="White"
                                 IsEnabled="False"
                                 HorizontalAlignment="Stretch"
-                                Click="BtnAddToQueue_Click"/>
+                                Click="BtnAddToSchedule_Click"/>
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <!-- Section Nav Bar (below Add to Queue section) -->
+            <!-- Section Nav Bar (below Add to Schedule section) -->
             <views:SectionNavBar ActiveSection="Songs" Grid.Row="1"/>
 
-            <!-- Splitter between Queue and Song Library -->
+            <!-- Splitter between Schedule and Song Library -->
             <GridSplitter Grid.Row="2"
                           Height="4"
                           HorizontalAlignment="Stretch"

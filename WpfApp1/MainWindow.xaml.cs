@@ -900,7 +900,7 @@ namespace GoPresenter
         }
 
         /// <summary>
-        /// Called by SongsView when the queue advances; shows the next song
+        /// Called by SongsView when the schedule advances; shows the next song
         /// on the primary (operator) monitor preview bar.
         /// </summary>
         private double _primaryFontSize = 40;

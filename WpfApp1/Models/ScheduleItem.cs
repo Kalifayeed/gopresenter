@@ -4,10 +4,10 @@ using System.Runtime.CompilerServices;
 namespace GoPresenter.Models
 {
     /// <summary>
-    /// A live queue entry wrapping a <see cref="Song"/>.
+    /// A live schedule entry wrapping a <see cref="Song"/>.
     /// Implements <see cref="INotifyPropertyChanged"/> so the UI stays in sync.
     /// </summary>
-    public class QueueItem : INotifyPropertyChanged
+    public class ScheduleItem : INotifyPropertyChanged
     {
         private bool _isActive;
         private bool _isNext;
@@ -37,7 +37,7 @@ namespace GoPresenter.Models
             IsNext   ? "NEXT" :
             string.Empty;
 
-        public QueueItem(Song song)
+        public ScheduleItem(Song song)
         {
             Song = song;
         }

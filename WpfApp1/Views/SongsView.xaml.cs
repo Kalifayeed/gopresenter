@@ -8,11 +8,11 @@ using GoPresenter.Repositories;
 namespace GoPresenter.Views
 {
     /// <summary>
-    /// Two-pane Songs view: library (left) + queue (center) + slide preview (right).
+    /// Two-pane Songs view: library (left) + schedule (center) + slide preview (right).
     ///
-    /// Queue behaviour:
-    ///   • Songs can be added to the queue from the library or detail panel.
-    ///   • Queue order is adjustable via ▲/▼ buttons or drag-and-drop.
+    /// Schedule behaviour:
+    ///   • Songs can be added to the schedule from the library or detail panel.
+    ///   • Schedule order is adjustable via ▲/▼ buttons or drag-and-drop.
     /// </summary>
     public partial class SongsView : UserControl
     {
@@ -26,7 +26,7 @@ namespace GoPresenter.Views
 
         /// <summary>
         /// Raised to preview the *next* song on the primary (operator) monitor.
-        /// Argument: full lyrics text, or null when queue is exhausted, font color, font size.
+        /// Argument: full lyrics text, or null when schedule is exhausted, font color, font size.
         /// </summary>
         public event Action<string?, string, double>? PreviewNextRequested;
 
@@ -40,20 +40,20 @@ namespace GoPresenter.Views
         private Song? _selected;
         private bool  _isSyncing = false;
 
-        /// <summary>The live song queue, bound to <see cref="QueueList"/>.</summary>
-        public ObservableCollection<QueueItem> Queue { get; } = new();
+        /// <summary>The live song schedule, bound to <see cref="ScheduleList"/>.</summary>
+        public ObservableCollection<ScheduleItem> Schedule { get; } = new();
 
         // Drag-and-drop state
         private Point   _dragStart;
         private bool    _isDragging;
-        private QueueItem? _dragItem;
+        private ScheduleItem? _dragItem;
 
         // ── Construction ──────────────────────────────────────────────────────
 
         public SongsView()
         {
             InitializeComponent();
-            QueueList.ItemsSource = Queue;
+            ScheduleList.ItemsSource = Schedule;
             Loaded += (_, _) => RefreshList();
         }
 
@@ -123,7 +123,7 @@ namespace GoPresenter.Views
 
             BtnEdit.IsEnabled        = song != null;
             BtnDelete.IsEnabled      = song != null;
-            BtnAddToQueue.IsEnabled  = song != null;
+            BtnAddToSchedule.IsEnabled  = song != null;
             SelectionStateChanged?.Invoke(song != null);
 
             if (song == null)
@@ -324,15 +324,15 @@ namespace GoPresenter.Views
 
             try
             {
-                // Also remove from queue if present
-                var queueMatch = Queue.FirstOrDefault(q => q.Song.Id == _selected.Id);
-                if (queueMatch != null) Queue.Remove(queueMatch);
+                // Also remove from schedule if present
+                var scheduleMatch = Schedule.FirstOrDefault(q => q.Song.Id == _selected.Id);
+                if (scheduleMatch != null) Schedule.Remove(scheduleMatch);
 
                 SongRepository.Delete(_selected.Id);
                 _selected = null;
                 ShowDetail(null);
                 RefreshList(TbSearch.Text);
-                UpdateQueueUI();
+                UpdateScheduleUI();
             }
             catch (Exception ex)
             {
@@ -362,92 +362,92 @@ namespace GoPresenter.Views
         }
 
 
-        // ── Queue management ──────────────────────────────────────────────────
+        // ── Schedule management ──────────────────────────────────────────────────
 
-        private void BtnAddToQueue_Click(object sender, RoutedEventArgs e)
+        private void BtnAddToSchedule_Click(object sender, RoutedEventArgs e)
         {
             if (_selected == null) return;
-            Queue.Add(new QueueItem(_selected));
-            UpdateQueueUI();
+            Schedule.Add(new ScheduleItem(_selected));
+            UpdateScheduleUI();
         }
 
-        private void BtnClearQueue_Click(object sender, RoutedEventArgs e)
+        private void BtnClearSchedule_Click(object sender, RoutedEventArgs e)
         {
-            Queue.Clear();
-            UpdateQueueUI();
+            Schedule.Clear();
+            UpdateScheduleUI();
         }
 
-        private void BtnQueueMoveUp_Click(object sender, RoutedEventArgs e)
+        private void BtnScheduleMoveUp_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as Button)?.Tag is not QueueItem item) return;
-            int idx = Queue.IndexOf(item);
+            if ((sender as Button)?.Tag is not ScheduleItem item) return;
+            int idx = Schedule.IndexOf(item);
             if (idx <= 0) return;
-            Queue.Move(idx, idx - 1);
-            UpdateQueueMarkers();
+            Schedule.Move(idx, idx - 1);
+            UpdateScheduleMarkers();
         }
 
-        private void BtnQueueMoveDown_Click(object sender, RoutedEventArgs e)
+        private void BtnScheduleMoveDown_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as Button)?.Tag is not QueueItem item) return;
-            int idx = Queue.IndexOf(item);
-            if (idx < 0 || idx >= Queue.Count - 1) return;
-            Queue.Move(idx, idx + 1);
-            UpdateQueueMarkers();
+            if ((sender as Button)?.Tag is not ScheduleItem item) return;
+            int idx = Schedule.IndexOf(item);
+            if (idx < 0 || idx >= Schedule.Count - 1) return;
+            Schedule.Move(idx, idx + 1);
+            UpdateScheduleMarkers();
         }
 
-        private void BtnQueueRemove_Click(object sender, RoutedEventArgs e)
+        private void BtnScheduleRemove_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as Button)?.Tag is not QueueItem item) return;
-            Queue.Remove(item);
-            UpdateQueueUI();
+            if ((sender as Button)?.Tag is not ScheduleItem item) return;
+            Schedule.Remove(item);
+            UpdateScheduleUI();
         }
 
         /// <summary>
-        /// Recalculates LIVE / NEXT badges for every queue item.
+        /// Recalculates LIVE / NEXT badges for every schedule item.
         /// <paramref name="liveIndex"/> is the item currently on screen.
         /// </summary>
-        private void UpdateQueueMarkers(int liveIndex = -1)
+        private void UpdateScheduleMarkers(int liveIndex = -1)
         {
-            for (int i = 0; i < Queue.Count; i++)
+            for (int i = 0; i < Schedule.Count; i++)
             {
-                Queue[i].IsActive = (i == liveIndex);
-                Queue[i].IsNext   = (i == liveIndex + 1);
+                Schedule[i].IsActive = (i == liveIndex);
+                Schedule[i].IsNext   = (i == liveIndex + 1);
             }
         }
 
-        /// <summary>Refreshes queue count badge and button enabled states.</summary>
-        private void UpdateQueueUI()
+        /// <summary>Refreshes schedule count badge and button enabled states.</summary>
+        private void UpdateScheduleUI()
         {
-            TbQueueCount.Text      = Queue.Count.ToString();
-            UpdateQueueMarkers(Queue.ToList().FindIndex(q => q.IsActive));
+            TbScheduleCount.Text      = Schedule.Count.ToString();
+            UpdateScheduleMarkers(Schedule.ToList().FindIndex(q => q.IsActive));
         }
 
-        private void QueueList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void ScheduleList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Selecting a queue item previews that song's detail on the right
-            if (QueueList.SelectedItem is QueueItem qi)
+            // Selecting a schedule item previews that song's detail on the right
+            if (ScheduleList.SelectedItem is ScheduleItem qi)
                 ShowDetail(qi.Song);
         }
 
         // ── Drag-and-drop reorder ─────────────────────────────────────────────
 
-        private void QueueList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ScheduleList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             _dragStart  = e.GetPosition(null);
             _isDragging = false;
-            _dragItem   = (QueueList.SelectedItem as QueueItem);
+            _dragItem   = (ScheduleList.SelectedItem as ScheduleItem);
 
-            var item = ItemsControl.ContainerFromElement(QueueList, e.OriginalSource as DependencyObject) as ListBoxItem;
-            if (item != null && item.DataContext is QueueItem qi)
+            var item = ItemsControl.ContainerFromElement(ScheduleList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item != null && item.DataContext is ScheduleItem qi)
             {
-                if (QueueList.SelectedItem == qi)
+                if (ScheduleList.SelectedItem == qi)
                 {
                     ShowDetail(qi.Song);
                 }
             }
         }
 
-        private void QueueList_PreviewMouseMove(object sender, MouseEventArgs e)
+        private void ScheduleList_PreviewMouseMove(object sender, MouseEventArgs e)
         {
             if (e.LeftButton != MouseButtonState.Pressed || _dragItem == null || _isDragging)
                 return;
@@ -459,24 +459,24 @@ namespace GoPresenter.Views
                 return;
 
             _isDragging = true;
-            DragDrop.DoDragDrop(QueueList, _dragItem, DragDropEffects.Move);
+            DragDrop.DoDragDrop(ScheduleList, _dragItem, DragDropEffects.Move);
             _isDragging = false;
         }
 
-        private void QueueList_Drop(object sender, DragEventArgs e)
+        private void ScheduleList_Drop(object sender, DragEventArgs e)
         {
             if (_dragItem == null) return;
 
             // Find the drop target item
-            var target = (e.OriginalSource as FrameworkElement)?.DataContext as QueueItem;
+            var target = (e.OriginalSource as FrameworkElement)?.DataContext as ScheduleItem;
             if (target == null || target == _dragItem) return;
 
-            int oldIdx = Queue.IndexOf(_dragItem);
-            int newIdx = Queue.IndexOf(target);
+            int oldIdx = Schedule.IndexOf(_dragItem);
+            int newIdx = Schedule.IndexOf(target);
             if (oldIdx < 0 || newIdx < 0) return;
 
-            Queue.Move(oldIdx, newIdx);
-            UpdateQueueMarkers(Queue.ToList().FindIndex(q => q.IsActive));
+            Schedule.Move(oldIdx, newIdx);
+            UpdateScheduleMarkers(Schedule.ToList().FindIndex(q => q.IsActive));
             _dragItem = null;
         }
 
@@ -544,23 +544,23 @@ namespace GoPresenter.Views
 
                             if (isNewSongLive)
                             {
-                                int queueIdx = -1;
-                                if (QueueList.SelectedItem is QueueItem qi && qi.Song.Id == _selected.Id)
+                                int scheduleIdx = -1;
+                                if (ScheduleList.SelectedItem is ScheduleItem qi && qi.Song.Id == _selected.Id)
                                 {
-                                    queueIdx = Queue.IndexOf(qi);
+                                    scheduleIdx = Schedule.IndexOf(qi);
                                 }
                                 else
                                 {
-                                    queueIdx = Queue.ToList().FindIndex(q => q.Song.Id == _selected.Id);
+                                    scheduleIdx = Schedule.ToList().FindIndex(q => q.Song.Id == _selected.Id);
                                 }
 
-                                if (queueIdx >= 0)
+                                if (scheduleIdx >= 0)
                                 {
-                                    UpdateQueueMarkers(queueIdx);
-                                    int nextIdx = queueIdx + 1;
-                                    if (nextIdx < Queue.Count)
+                                    UpdateScheduleMarkers(scheduleIdx);
+                                    int nextIdx = scheduleIdx + 1;
+                                    if (nextIdx < Schedule.Count)
                                     {
-                                        QueueList.SelectedIndex = nextIdx;
+                                        ScheduleList.SelectedIndex = nextIdx;
                                     }
                                 }
                             }
