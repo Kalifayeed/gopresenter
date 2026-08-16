@@ -378,38 +378,42 @@
             <Border x:Name="PanelBrowse" Grid.Row="4" Background="#131929" Padding="12,6"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1">
                 <StackPanel>
-                    <TextBlock Text="QUICK REFERENCE" FontFamily="Segoe UI Semibold" FontSize="10"
-                               Foreground="#4A5568" Margin="0,0,0,4" FontWeight="Bold"/>
-                    
-                    <Grid>
-                        <TextBox x:Name="TbBrowseInput" 
-                                 Style="{StaticResource DarkSpinner}"
-                                 Background="Transparent"
-                                 FontSize="13"
-                                 Padding="4,2"
-                                 TextChanged="TbBrowseInput_TextChanged"
-                                 PreviewKeyDown="TbBrowseInput_PreviewKeyDown"/>
-                                 
-                        <!-- Placeholder -->
-                        <TextBlock x:Name="TbBrowsePlaceholder"
-                                   Text="e.g. John 3:16 or gen 1 1-5"
-                                   FontFamily="Segoe UI" FontSize="12"
-                                   Foreground="#4A5568"
-                                   IsHitTestVisible="False"
-                                   VerticalAlignment="Center"
-                                   Margin="4,0,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=TbBrowseInput}" Value="">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
+                    <Border BorderThickness="0,0,0,1" Background="Transparent">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#4A5568"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="#3182CE"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Grid>
+                                <TextBlock IsHitTestVisible="False" FontSize="13" Padding="4,2" VerticalAlignment="Center" Margin="0">
+                                    <Run x:Name="RunBookGhostMatch" Foreground="Transparent"/>
+                                    <Run x:Name="RunBookGhostRemainder" Foreground="#4A5568"/>
+                                </TextBlock>
+                                <TextBox x:Name="TbBook" Text="Genesis"
+                                         Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2"
+                                         TextChanged="TbBook_TextChanged" PreviewKeyDown="TbBook_PreviewKeyDown"/>
+                            </Grid>
+                                     
+                            <TextBlock Text=" " Foreground="#4A5568" VerticalAlignment="Center"/>
+                            
+                            <TextBox x:Name="TbChapter" Text="1"
+                                     Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
+                                     PreviewKeyDown="TbChapter_PreviewKeyDown" TextChanged="TbChapter_TextChanged"/>
+                                     
+                            <TextBlock Text=":" Foreground="#E2E8F0" FontSize="13" VerticalAlignment="Center" Margin="1,0,1,2" FontWeight="Bold"/>
+                            
+                            <TextBox x:Name="TbVerse" Text="1"
+                                     Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
+                                     PreviewKeyDown="TbVerse_PreviewKeyDown" TextChanged="TbVerse_TextChanged"/>
+                        </StackPanel>
+                    </Border>
 
                     <ListBox x:Name="LbBookSuggestions"
                              Background="Transparent" BorderThickness="0"
@@ -442,10 +446,6 @@
                             </Style>
                         </ListBox.ItemContainerStyle>
                     </ListBox>
-                    
-                    <TextBlock Text="Press Enter to load passage." 
-                               FontFamily="Segoe UI" FontSize="11" 
-                               Foreground="#4A5568" Margin="0,8,0,4" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
 
@@ -499,13 +499,13 @@
                 <!-- Book list (browse tab only) -->
                 <ListBox x:Name="LbAllBooks"
                          Background="Transparent" BorderThickness="0"
-                         Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="14"
+                         Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="12"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          SelectionChanged="LbAllBooks_SelectionChanged"
                          Visibility="Visible">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="16,12"/>
+                            <Setter Property="Padding" Value="12,8"/>
                             <Setter Property="Cursor" Value="Hand"/>
                             <Setter Property="Template">
                                 <Setter.Value>

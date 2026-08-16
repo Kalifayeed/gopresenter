@@ -125,24 +125,18 @@ namespace GoPresenter.Views
 
         private string? _suggestedBook = null;
 
-        private void TbBrowseInput_TextChanged(object sender, TextChangedEventArgs e)
+        private void TbBook_TextChanged(object sender, TextChangedEventArgs e)
         {
-            string input = TbBrowseInput.Text;
+            if (!IsLoaded || LbBookSuggestions == null) return;
+            
+            string input = TbBook.Text;
             if (string.IsNullOrWhiteSpace(input))
             {
                 LbBookSuggestions.ItemsSource = null;
                 LbBookSuggestions.Visibility = Visibility.Collapsed;
                 _suggestedBook = null;
-                return;
-            }
-
-            // Don't auto-suggest if they've already typed numbers for chapter/verse
-            if (System.Text.RegularExpressions.Regex.IsMatch(input, @"\d") && 
-                !input.StartsWith("1") && !input.StartsWith("2") && !input.StartsWith("3"))
-            {
-                LbBookSuggestions.ItemsSource = null;
-                LbBookSuggestions.Visibility = Visibility.Collapsed;
-                _suggestedBook = null;
+                if (RunBookGhostMatch != null) RunBookGhostMatch.Text = "";
+                if (RunBookGhostRemainder != null) RunBookGhostRemainder.Text = "";
                 return;
             }
 
@@ -151,18 +145,43 @@ namespace GoPresenter.Views
                 .Where(b => b.Replace(" ", "").ToLowerInvariant().StartsWith(strippedInput))
                 .ToList();
                 
-            // If input ends with space, user is likely typing chapters
-            if (matches.Count > 0 && input.Trim().Length == input.Length)
+            if (matches.Count > 0)
             {
                 LbBookSuggestions.ItemsSource = matches;
                 LbBookSuggestions.Visibility = Visibility.Visible;
                 _suggestedBook = matches.First();
+                
+                if (input.Equals(_suggestedBook, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (RunBookGhostMatch != null) RunBookGhostMatch.Text = "";
+                    if (RunBookGhostRemainder != null) RunBookGhostRemainder.Text = "";
+                }
+                else
+                {
+                    int inputChars = strippedInput.Length;
+                    int actualChars = 0;
+                    int prefixLen = 0;
+                    for (int i = 0; i < _suggestedBook.Length; i++)
+                    {
+                        if (_suggestedBook[i] != ' ') actualChars++;
+                        if (actualChars == inputChars)
+                        {
+                            prefixLen = i + 1;
+                            break;
+                        }
+                    }
+                    
+                    if (RunBookGhostMatch != null) RunBookGhostMatch.Text = _suggestedBook.Substring(0, prefixLen);
+                    if (RunBookGhostRemainder != null) RunBookGhostRemainder.Text = _suggestedBook.Substring(prefixLen);
+                }
             }
             else
             {
                 LbBookSuggestions.ItemsSource = null;
                 LbBookSuggestions.Visibility = Visibility.Collapsed;
                 _suggestedBook = null;
+                if (RunBookGhostMatch != null) RunBookGhostMatch.Text = "";
+                if (RunBookGhostRemainder != null) RunBookGhostRemainder.Text = "";
             }
         }
 
@@ -170,12 +189,12 @@ namespace GoPresenter.Views
         {
             if (LbBookSuggestions.SelectedItem is string book)
             {
-                TbBrowseInput.Text = book + " ";
-                TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
-                TbBrowseInput.Focus();
+                TbBook.Text = book;
+                TbChapter.Focus();
+                TbChapter.SelectAll();
                 
-                // Unselect so they can click it again if they backspace
                 LbBookSuggestions.SelectedItem = null;
+                LbBookSuggestions.Visibility = Visibility.Collapsed;
             }
         }
 
@@ -183,26 +202,40 @@ namespace GoPresenter.Views
         {
             if (LbAllBooks.SelectedItem is string book)
             {
-                TbBrowseInput.Text = book + " ";
-                TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
-                TbBrowseInput.Focus();
+                TbBook.Text = book;
+                TbChapter.Focus();
+                TbChapter.SelectAll();
                 LbAllBooks.SelectedItem = null;
             }
         }
 
-        private void TbBrowseInput_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void TbBook_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Tab)
             {
                 if (!string.IsNullOrEmpty(_suggestedBook))
                 {
-                    TbBrowseInput.Text = _suggestedBook + " ";
-                    TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
+                    TbBook.Text = _suggestedBook;
+                    TbChapter.Focus();
+                    TbChapter.SelectAll();
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Right)
+            {
+                if (TbBook.CaretIndex == TbBook.Text.Length)
+                {
+                    TbChapter.Focus();
+                    TbChapter.SelectAll();
                     e.Handled = true;
                 }
             }
             else if (e.Key == Key.Enter)
             {
+                if (!string.IsNullOrEmpty(_suggestedBook) && TbBook.Text != _suggestedBook)
+                {
+                    TbBook.Text = _suggestedBook;
+                }
                 LoadPassageFromInput();
                 e.Handled = true;
             }
@@ -215,59 +248,126 @@ namespace GoPresenter.Views
             }
         }
 
-        private void LoadPassageFromInput()
+        private string? GetCurrentBook()
         {
-            string input = TbBrowseInput.Text.Trim();
-            if (string.IsNullOrEmpty(input)) return;
+            string bookInput = TbBook.Text.Trim();
+            if (string.IsNullOrEmpty(bookInput)) return null;
             
-            // 1. Extract book and remainder
-            string? book = null;
-            string remainder = "";
-            
-            // Try to match exact book names from longest to shortest
             foreach (var b in ScriptureRepository.AllBooks.OrderByDescending(x => x.Length))
             {
-                if (input.StartsWith(b, StringComparison.OrdinalIgnoreCase))
+                if (bookInput.StartsWith(b, StringComparison.OrdinalIgnoreCase) ||
+                    b.Replace(" ", "").StartsWith(bookInput.Replace(" ", ""), StringComparison.OrdinalIgnoreCase))
                 {
-                    // Ensure the match is a full word (next char is space, colon, or end)
-                    if (input.Length == b.Length || !char.IsLetter(input[b.Length]))
+                    return b;
+                }
+            }
+            return null;
+        }
+
+        private void TbChapter_TextChanged(object sender, TextChangedEventArgs e) 
+        {
+            if (!IsLoaded || TbChapter == null) return;
+            
+            string? book = GetCurrentBook();
+            if (book == null) return;
+            
+            if (int.TryParse(TbChapter.Text, out int chapter))
+            {
+                var chapters = ScriptureRepository.GetChapters(book);
+                if (chapters.Count > 0)
+                {
+                    int max = chapters.Last();
+                    if (chapter > max)
                     {
-                        book = b;
-                        remainder = input.Substring(b.Length).Trim();
-                        break;
+                        TbChapter.Text = max.ToString();
+                        TbChapter.CaretIndex = TbChapter.Text.Length;
                     }
                 }
             }
+        }
+
+        private void TbVerse_TextChanged(object sender, TextChangedEventArgs e) 
+        {
+            if (!IsLoaded || TbVerse == null) return;
             
-            // Fallback for fuzzy inputs like "gen 1 2" without tabbing
-            if (book == null)
+            string? book = GetCurrentBook();
+            if (book == null) return;
+            
+            if (int.TryParse(TbChapter.Text, out int chapter) && int.TryParse(TbVerse.Text, out int verse))
             {
-                var match = System.Text.RegularExpressions.Regex.Match(input, @"^(\d\s*[a-zA-Z]+|[a-zA-Z]+)\s*(.*)$");
-                if (match.Success)
+                string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
+                var versesInChapter = ScriptureRepository.GetChapter(book, chapter, translation);
+                if (versesInChapter.Count > 0)
                 {
-                    string prefix = match.Groups[1].Value.Replace(" ", "");
-                    book = ScriptureRepository.AllBooks.FirstOrDefault(b => 
-                        b.Replace(" ", "").StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-                    remainder = match.Groups[2].Value.Trim();
+                    int max = versesInChapter.Last().Verse;
+                    if (verse > max)
+                    {
+                        TbVerse.Text = max.ToString();
+                        TbVerse.CaretIndex = TbVerse.Text.Length;
+                    }
                 }
             }
-            
+        }
+
+        private void TbChapter_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                LoadPassageFromInput();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Right)
+            {
+                if (TbChapter.CaretIndex == TbChapter.Text.Length)
+                {
+                    TbVerse.Focus();
+                    TbVerse.SelectAll();
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Left)
+            {
+                if (TbChapter.CaretIndex == 0)
+                {
+                    TbBook.Focus();
+                    TbBook.CaretIndex = TbBook.Text.Length;
+                    e.Handled = true;
+                }
+            }
+        }
+
+        private void TbVerse_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                LoadPassageFromInput();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Left)
+            {
+                if (TbVerse.CaretIndex == 0)
+                {
+                    TbChapter.Focus();
+                    TbChapter.CaretIndex = TbChapter.Text.Length;
+                    e.Handled = true;
+                }
+            }
+        }
+
+        private void LoadPassageFromInput()
+        {
+            string? book = GetCurrentBook();
             if (book == null)
             {
                 TbStatus.Text = "Could not recognise Bible book.";
                 return;
             }
             
-            // 2. Parse chapter and verses
-            int chapter = 1;
-            int startVerse = 1;
+            int.TryParse(TbChapter.Text, out int chapter);
+            if (chapter < 1) chapter = 1;
             
-            if (!string.IsNullOrEmpty(remainder))
-            {
-                var numsMatch = System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+");
-                if (numsMatch.Count >= 1) chapter = int.Parse(numsMatch[0].Value);
-                if (numsMatch.Count >= 2) startVerse = int.Parse(numsMatch[1].Value);
-            }
+            int.TryParse(TbVerse.Text, out int startVerse);
+            if (startVerse < 1) startVerse = 1;
             
             // 3. Validate bounds against DB
             var chapters = ScriptureRepository.GetChapters(book);
@@ -307,9 +407,9 @@ namespace GoPresenter.Views
             }
             
             // Format the input nicely so they see what was parsed
-            TbBrowseInput.Text = $"{book} {chapter}" + 
-                (System.Text.RegularExpressions.Regex.Matches(remainder, @"\d+").Count > 1 ? $":{startVerse}" : "");
-            TbBrowseInput.CaretIndex = TbBrowseInput.Text.Length;
+            TbBook.Text = book;
+            TbChapter.Text = chapter.ToString();
+            TbVerse.Text = startVerse.ToString();
         }
 
         private async void CbTranslation_SelectionChanged(object sender, SelectionChangedEventArgs e)
