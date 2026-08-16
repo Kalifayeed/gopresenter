@@ -236,6 +236,10 @@
         <!-- ══════════════  LEFT: Browse + Search  ══════════════ -->
         <Grid Grid.Column="0" Background="#131929">
             <Grid.RowDefinitions>
+                <!-- Schedule Container -->
+                <RowDefinition Height="260" MinHeight="100"/>
+                <!-- Splitter -->
+                <RowDefinition Height="4"/>
                 <RowDefinition Height="Auto"/>   <!-- Nav Bar -->
                 <RowDefinition Height="Auto"/>   <!-- tab strip -->
                 <RowDefinition Height="Auto"/>   <!-- tab content (pickers OR search) -->
@@ -243,8 +247,12 @@
                 <RowDefinition Height="Auto"/>   <!-- status -->
             </Grid.RowDefinitions>
 
+            <!-- Schedule Container -->
+            <ContentControl x:Name="ScheduleContainer" Grid.Row="0"/>
+            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="#0D1117" Cursor="SizeNS"/>
+
             <!-- Section Nav Bar -->
-            <views:SectionNavBar ActiveSection="Scripture" Grid.Row="0"/>
+            <views:SectionNavBar ActiveSection="Scripture" Grid.Row="2"/>
 
             <!-- Scripture Popup -->
             <Popup x:Name="ScripturePopup"
@@ -317,7 +325,7 @@
             </Popup>
 
             <!-- Tab strip -->
-            <Border Grid.Row="1" Background="#0D1117" Padding="8,6"
+            <Border Grid.Row="3" Background="#0D1117" Padding="8,6"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1">
                 <StackPanel Orientation="Horizontal">
                     <!-- Browse tab button -->
@@ -367,7 +375,7 @@
             </Border>
 
             <!-- ── BROWSE panel (Smart Input) ── -->
-            <Border x:Name="PanelBrowse" Grid.Row="2" Background="#131929" Padding="12,6"
+            <Border x:Name="PanelBrowse" Grid.Row="4" Background="#131929" Padding="12,6"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1">
                 <StackPanel>
                     <TextBlock Text="QUICK REFERENCE" FontFamily="Segoe UI Semibold" FontSize="10"
@@ -442,7 +450,7 @@
             </Border>
 
             <!-- ── SEARCH panel (keyword / random text) ── -->
-            <Border x:Name="PanelSearch" Grid.Row="2" Background="#131929" Padding="12,6"
+            <Border x:Name="PanelSearch" Grid.Row="4" Background="#131929" Padding="12,6"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1"
                     Visibility="Collapsed">
                 <StackPanel>
@@ -486,7 +494,7 @@
             </Border>
 
             <!-- Results list (shared by both tabs) -->
-            <Grid Grid.Row="3">
+            <Grid Grid.Row="5">
                 
                 <!-- Book list (browse tab only) -->
                 <ListBox x:Name="LbAllBooks"
@@ -565,7 +573,7 @@
             </Grid>
 
             <!-- Status -->
-            <Border Grid.Row="4" Background="#16213E"
+            <Border Grid.Row="6" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbStatus" FontFamily="Segoe UI" FontSize="12"

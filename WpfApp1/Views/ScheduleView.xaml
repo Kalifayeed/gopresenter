@@ -1,0 +1,184 @@
+<UserControl x:Class="GoPresenter.Views.ScheduleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             Background="#0F1623"
+             d:DesignHeight="450" d:DesignWidth="300">
+    <UserControl.Resources>
+        <!-- ── Small icon button (schedule row actions) ── -->
+        <Style x:Key="SmallIconBtn" TargetType="Button">
+            <Setter Property="FontFamily"      Value="Segoe UI"/>
+            <Setter Property="FontSize"        Value="12"/>
+            <Setter Property="Padding"         Value="6,4"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.80"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.60"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.30"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ── Schedule list item ── -->
+        <Style x:Key="ScheduleListItem" TargetType="ListBoxItem">
+            <Setter Property="Background"   Value="Transparent"/>
+            <Setter Property="Foreground"   Value="#CBD5E0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"      Value="0"/>
+            <Setter Property="Margin"       Value="8,4"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd"
+                                Background="#131929"
+                                BorderBrush="#1E293B"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10,8">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2D3748"/>
+                                <Setter TargetName="Bd" Property="Background"  Value="#16213E"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background"  Value="#0F3460"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- header -->
+            <RowDefinition Height="*"/>     <!-- schedule list -->
+        </Grid.RowDefinitions>
+
+        <!-- Schedule header -->
+        <Border Grid.Row="0" Background="#16213E" Padding="12,10"
+                BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="SCHEDULE" FontFamily="Segoe UI Semibold" FontSize="12"
+                               Foreground="#A0AEC0" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <Border x:Name="ScheduleCountBadge" Background="#0F3460" CornerRadius="8"
+                            Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TbScheduleCount" Text="0" FontFamily="Segoe UI Semibold"
+                                   FontSize="11" Foreground="#4A90D9"/>
+                    </Border>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Content="Clear All"
+                        Style="{StaticResource SmallIconBtn}"
+                        Background="#2D3748" Foreground="#A0AEC0"
+                        Click="BtnClearSchedule_Click"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Schedule list -->
+        <ListBox x:Name="ScheduleList"
+                 Grid.Row="1"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ItemContainerStyle="{StaticResource ScheduleListItem}"
+                 SelectionChanged="ScheduleList_SelectionChanged"
+                 AllowDrop="True"
+                 Drop="ScheduleList_Drop"
+                 PreviewMouseMove="ScheduleList_PreviewMouseMove"
+                 PreviewMouseLeftButtonDown="ScheduleList_PreviewMouseLeftButtonDown">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: info + status badge -->
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <!-- LIVE / NEXT badge -->
+                                <Border x:Name="StatusBadge"
+                                        CornerRadius="3" Padding="5,1" Margin="0,0,6,0"
+                                        VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="Visibility"  Value="Visible"/>
+                                                    <Setter Property="Background"  Value="#276749"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                                    <Setter Property="Visibility"  Value="Visible"/>
+                                                    <Setter Property="Background"  Value="#0F3460"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding StatusLabel}"
+                                               FontFamily="Segoe UI Semibold" FontSize="9"
+                                               Foreground="White"/>
+                                </Border>
+                                <TextBlock Text="{Binding Title}"
+                                           FontFamily="Segoe UI Semibold" FontSize="13"
+                                           Foreground="#E2E8F0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Artist}"
+                                       FontFamily="Segoe UI" FontSize="11"
+                                       Foreground="#4A5568"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+
+                        <!-- Right: reorder / remove buttons -->
+                        <StackPanel Grid.Column="1" Orientation="Vertical"
+                                    VerticalAlignment="Center" Margin="6,0,0,0">
+                            <Button Content="▲" Style="{StaticResource SmallIconBtn}"
+                                    Background="#2D3748" Foreground="#A0AEC0"
+                                    Margin="0,0,0,2"
+                                    Tag="{Binding}"
+                                    Click="BtnScheduleMoveUp_Click"/>
+                            <Button Content="▼" Style="{StaticResource SmallIconBtn}"
+                                    Background="#2D3748" Foreground="#A0AEC0"
+                                    Margin="0,0,0,2"
+                                    Tag="{Binding}"
+                                    Click="BtnScheduleMoveDown_Click"/>
+                            <Button Content="✕" Style="{StaticResource SmallIconBtn}"
+                                    Background="#742A2A" Foreground="White"
+                                    Tag="{Binding}"
+                                    Click="BtnScheduleRemove_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

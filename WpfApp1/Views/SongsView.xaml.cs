@@ -37,24 +37,26 @@ namespace GoPresenter.Views
 
         // ── State ─────────────────────────────────────────────────────────────
 
+        public Song? SelectedSong => _selected;
         private Song? _selected;
         private bool  _isSyncing = false;
-
-        /// <summary>The live song schedule, bound to <see cref="ScheduleList"/>.</summary>
-        public ObservableCollection<ScheduleItem> Schedule { get; } = new();
-
-        // Drag-and-drop state
-        private Point   _dragStart;
-        private bool    _isDragging;
-        private ScheduleItem? _dragItem;
 
         // ── Construction ──────────────────────────────────────────────────────
 
         public SongsView()
         {
             InitializeComponent();
-            ScheduleList.ItemsSource = Schedule;
             Loaded += (_, _) => RefreshList();
+        }
+
+        public void SelectSong(Song song)
+        {
+            if (song == null) return;
+            var match = SongList.Items.Cast<Song>().FirstOrDefault(s => s.Id == song.Id);
+            if (match != null)
+            {
+                SongList.SelectedItem = match;
+            }
         }
 
         public void OpenDropdown(UIElement target)
@@ -123,7 +125,6 @@ namespace GoPresenter.Views
 
             BtnEdit.IsEnabled        = song != null;
             BtnDelete.IsEnabled      = song != null;
-            BtnAddToSchedule.IsEnabled  = song != null;
             SelectionStateChanged?.Invoke(song != null);
 
             if (song == null)
@@ -324,15 +325,10 @@ namespace GoPresenter.Views
 
             try
             {
-                // Also remove from schedule if present
-                var scheduleMatch = Schedule.FirstOrDefault(q => q.Song.Id == _selected.Id);
-                if (scheduleMatch != null) Schedule.Remove(scheduleMatch);
-
                 SongRepository.Delete(_selected.Id);
                 _selected = null;
                 ShowDetail(null);
                 RefreshList(TbSearch.Text);
-                UpdateScheduleUI();
             }
             catch (Exception ex)
             {
@@ -362,123 +358,7 @@ namespace GoPresenter.Views
         }
 
 
-        // ── Schedule management ──────────────────────────────────────────────────
 
-        private void BtnAddToSchedule_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selected == null) return;
-            Schedule.Add(new ScheduleItem(_selected));
-            UpdateScheduleUI();
-        }
-
-        private void BtnClearSchedule_Click(object sender, RoutedEventArgs e)
-        {
-            Schedule.Clear();
-            UpdateScheduleUI();
-        }
-
-        private void BtnScheduleMoveUp_Click(object sender, RoutedEventArgs e)
-        {
-            if ((sender as Button)?.Tag is not ScheduleItem item) return;
-            int idx = Schedule.IndexOf(item);
-            if (idx <= 0) return;
-            Schedule.Move(idx, idx - 1);
-            UpdateScheduleMarkers();
-        }
-
-        private void BtnScheduleMoveDown_Click(object sender, RoutedEventArgs e)
-        {
-            if ((sender as Button)?.Tag is not ScheduleItem item) return;
-            int idx = Schedule.IndexOf(item);
-            if (idx < 0 || idx >= Schedule.Count - 1) return;
-            Schedule.Move(idx, idx + 1);
-            UpdateScheduleMarkers();
-        }
-
-        private void BtnScheduleRemove_Click(object sender, RoutedEventArgs e)
-        {
-            if ((sender as Button)?.Tag is not ScheduleItem item) return;
-            Schedule.Remove(item);
-            UpdateScheduleUI();
-        }
-
-        /// <summary>
-        /// Recalculates LIVE / NEXT badges for every schedule item.
-        /// <paramref name="liveIndex"/> is the item currently on screen.
-        /// </summary>
-        private void UpdateScheduleMarkers(int liveIndex = -1)
-        {
-            for (int i = 0; i < Schedule.Count; i++)
-            {
-                Schedule[i].IsActive = (i == liveIndex);
-                Schedule[i].IsNext   = (i == liveIndex + 1);
-            }
-        }
-
-        /// <summary>Refreshes schedule count badge and button enabled states.</summary>
-        private void UpdateScheduleUI()
-        {
-            TbScheduleCount.Text      = Schedule.Count.ToString();
-            UpdateScheduleMarkers(Schedule.ToList().FindIndex(q => q.IsActive));
-        }
-
-        private void ScheduleList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            // Selecting a schedule item previews that song's detail on the right
-            if (ScheduleList.SelectedItem is ScheduleItem qi)
-                ShowDetail(qi.Song);
-        }
-
-        // ── Drag-and-drop reorder ─────────────────────────────────────────────
-
-        private void ScheduleList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            _dragStart  = e.GetPosition(null);
-            _isDragging = false;
-            _dragItem   = (ScheduleList.SelectedItem as ScheduleItem);
-
-            var item = ItemsControl.ContainerFromElement(ScheduleList, e.OriginalSource as DependencyObject) as ListBoxItem;
-            if (item != null && item.DataContext is ScheduleItem qi)
-            {
-                if (ScheduleList.SelectedItem == qi)
-                {
-                    ShowDetail(qi.Song);
-                }
-            }
-        }
-
-        private void ScheduleList_PreviewMouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton != MouseButtonState.Pressed || _dragItem == null || _isDragging)
-                return;
-
-            var pos   = e.GetPosition(null);
-            var delta = _dragStart - pos;
-            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
-                Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
-                return;
-
-            _isDragging = true;
-            DragDrop.DoDragDrop(ScheduleList, _dragItem, DragDropEffects.Move);
-            _isDragging = false;
-        }
-
-        private void ScheduleList_Drop(object sender, DragEventArgs e)
-        {
-            if (_dragItem == null) return;
-
-            // Find the drop target item
-            var target = (e.OriginalSource as FrameworkElement)?.DataContext as ScheduleItem;
-            if (target == null || target == _dragItem) return;
-
-            int oldIdx = Schedule.IndexOf(_dragItem);
-            int newIdx = Schedule.IndexOf(target);
-            if (oldIdx < 0 || newIdx < 0) return;
-
-            Schedule.Move(oldIdx, newIdx);
-            UpdateScheduleMarkers(Schedule.ToList().FindIndex(q => q.IsActive));
-            _dragItem = null;
-        }
 
         // ── List events ───────────────────────────────────────────────────────
 
@@ -544,25 +424,7 @@ namespace GoPresenter.Views
 
                             if (isNewSongLive)
                             {
-                                int scheduleIdx = -1;
-                                if (ScheduleList.SelectedItem is ScheduleItem qi && qi.Song.Id == _selected.Id)
-                                {
-                                    scheduleIdx = Schedule.IndexOf(qi);
-                                }
-                                else
-                                {
-                                    scheduleIdx = Schedule.ToList().FindIndex(q => q.Song.Id == _selected.Id);
-                                }
-
-                                if (scheduleIdx >= 0)
-                                {
-                                    UpdateScheduleMarkers(scheduleIdx);
-                                    int nextIdx = scheduleIdx + 1;
-                                    if (nextIdx < Schedule.Count)
-                                    {
-                                        ScheduleList.SelectedIndex = nextIdx;
-                                    }
-                                }
+                                // Schedule UI is handled in MainWindow.
                             }
                         }
                     }

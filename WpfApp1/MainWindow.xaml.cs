@@ -42,6 +42,7 @@ namespace GoPresenter
         private ThemesView?         _themesView;
         private PresentationsView?  _presentationsView;
         private readonly PreviewBarView _previewBar = new PreviewBarView();
+        public readonly ScheduleView SharedScheduleView = new ScheduleView();
 
         public Border PrimaryPreviewBorder => _previewBar.PrimaryPreviewBorder;
         public MediaElement PrimaryVideoPreview => _previewBar.PrimaryVideoPreview;
@@ -87,6 +88,18 @@ namespace GoPresenter
                 }
                 NavigateToSongs();
                 UpdateOutputStatus();
+
+                if (SharedScheduleView != null)
+                {
+                    SharedScheduleView.ItemSelected += item =>
+                    {
+                        if (item?.Song != null)
+                        {
+                            NavigateToSongs();
+                            _songsView?.SelectSong(item.Song);
+                        }
+                    };
+                }
             };
 
             SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
@@ -212,6 +225,16 @@ namespace GoPresenter
             container.Content = _previewBar;
         }
 
+        private void AttachScheduleView(ContentControl? container)
+        {
+            if (container == null) return;
+            if (SharedScheduleView.Parent is ContentControl oldParent)
+            {
+                oldParent.Content = null;
+            }
+            container.Content = SharedScheduleView;
+        }
+
         public void NavigateToSongs()
         {
             if (_songsView == null)
@@ -221,12 +244,14 @@ namespace GoPresenter
                 _songsView.PreviewNextRequested   += (text, color, size) => OnPreviewNext(text, color, size);
                 _songsView.SelectionStateChanged  += hasSelection =>
                 {
+                    OptSongsAddToSchedule.IsEnabled = hasSelection;
                     OptSongsEdit.IsEnabled = hasSelection;
                     OptSongsDelete.IsEnabled = hasSelection;
                 };
             }
 
             AttachPreviewBar(_songsView.PreviewContainer);
+            if (_songsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _songsView;
             _songsView.RefreshPreview();
             UpdateHeaderNavButtons("Songs");
@@ -249,6 +274,7 @@ namespace GoPresenter
             }
 
             AttachPreviewBar(_scriptureView.PreviewContainer);
+            if (_scriptureView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _scriptureView;
             _scriptureView.RefreshPreview();
             UpdateHeaderNavButtons("Scripture");
@@ -269,6 +295,7 @@ namespace GoPresenter
             }
 
             AttachPreviewBar(_announcementsView.PreviewContainer);
+            if (_announcementsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _announcementsView;
             _announcementsView.RefreshPreview();
             UpdateHeaderNavButtons("Announcements");
@@ -297,6 +324,7 @@ namespace GoPresenter
             }
 
             AttachPreviewBar(_mediaView.PreviewContainer);
+            if (_mediaView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _mediaView;
             _mediaView.RefreshPreview();
             UpdateHeaderNavButtons("Media");
@@ -317,6 +345,7 @@ namespace GoPresenter
             }
 
             AttachPreviewBar(_themesView.PreviewContainer);
+            if (_themesView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _themesView;
             UpdateHeaderNavButtons("Themes");
         }
@@ -336,6 +365,7 @@ namespace GoPresenter
             }
 
             AttachPreviewBar(_presentationsView.PreviewContainer);
+            if (_presentationsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _presentationsView;
             _presentationsView.RefreshPreview();
             UpdateHeaderNavButtons("Presentations");
@@ -344,6 +374,11 @@ namespace GoPresenter
         // ── Options Bar Handlers ──────────────────────────────────────────────
 
         // Songs Options
+        private void OptSongsAddToSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_songsView?.SelectedSong != null)
+                SharedScheduleView.AddItem(new ScheduleItem(_songsView.SelectedSong));
+        }
         private void OptSongsAdd_Click(object sender, RoutedEventArgs e) => _songsView?.AddSong();
         private void OptSongsEdit_Click(object sender, RoutedEventArgs e) => _songsView?.EditSong();
         private void OptSongsDelete_Click(object sender, RoutedEventArgs e) => _songsView?.DeleteSong();

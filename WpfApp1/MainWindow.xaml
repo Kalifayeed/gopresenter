@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:GoPresenter"
+        xmlns:views="clr-namespace:GoPresenter.Views"
         mc:Ignorable="d"
         Title="GoPresenter v1.0.15"
         Height="720" Width="1280"
@@ -435,6 +436,8 @@
             <Grid VerticalAlignment="Center">
                 <!-- 1. Songs Options -->
                 <StackPanel x:Name="OptionsSongsPanel" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="OptSongsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsAddToSchedule_Click"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
                     <Button x:Name="OptSongsAdd" Content="＋ Add Song" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptSongsAdd_Click"/>
                     <Button x:Name="OptSongsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsEdit_Click"/>
                     <Button x:Name="OptSongsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" Margin="0,0,14,0" IsEnabled="False" Click="OptSongsDelete_Click"/>
