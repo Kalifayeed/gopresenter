@@ -56,16 +56,20 @@
                         <Grid>
                             <Border x:Name="PrimaryPreviewBorder" CornerRadius="4"/>
                             <MediaElement x:Name="PrimaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="True"/>
-                            <TextBlock x:Name="TbPrimaryPreviewContent"
-                                       Text="No slide selected"
-                                       FontFamily="Segoe UI"
-                                       FontSize="13"
-                                       Foreground="#8B949E"
-                                       TextWrapping="Wrap"
-                                       TextAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"
-                                       Margin="8"/>
+                            <Grid x:Name="PrimaryTextContainer" Margin="8">
+                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                                    <TextBlock x:Name="TbPrimaryPreviewContent"
+                                               Text="No slide selected"
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#8B949E"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               Width="{Binding ActualWidth, ElementName=PrimaryTextContainer}"/>
+                                </Viewbox>
+                            </Grid>
                         </Grid>
                     </Border>
                 </Grid>
@@ -118,16 +122,20 @@
                         <Grid>
                             <Border x:Name="SecondaryPreviewBorder" CornerRadius="4"/>
                             <MediaElement x:Name="SecondaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="True"/>
-                            <TextBlock x:Name="TbSecondaryPreviewContent"
-                                       Text=""
-                                       FontFamily="Segoe UI"
-                                       FontSize="13"
-                                       Foreground="#8B949E"
-                                       TextWrapping="Wrap"
-                                       TextAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"
-                                       Margin="8"/>
+                            <Grid x:Name="SecondaryTextContainer" Margin="8">
+                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                                    <TextBlock x:Name="TbSecondaryPreviewContent"
+                                               Text=""
+                                               FontFamily="Segoe UI"
+                                               FontSize="13"
+                                               Foreground="#8B949E"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               Width="{Binding ActualWidth, ElementName=SecondaryTextContainer}"/>
+                                </Viewbox>
+                            </Grid>
                         </Grid>
                     </Border>
                 </Grid>

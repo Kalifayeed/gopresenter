@@ -37,27 +37,31 @@
                       Volume="1"
                       ScrubbingEnabled="True"/>
 
-        <!-- ③ Text / lyrics / scripture layer -->
         <Grid x:Name="TextLayer" Visibility="Collapsed">
             <Border x:Name="TextBox"
                     VerticalAlignment="Center"
                     HorizontalAlignment="Stretch"
                     Padding="60,40"
                     Margin="40,20">
-                <TextBlock x:Name="MainTextBlock"
-                           Text=""
-                           FontFamily="Segoe UI"
-                           FontSize="40"
-                           FontWeight="SemiBold"
-                           Foreground="White"
-                           TextAlignment="Center"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center"
-                           HorizontalAlignment="Center">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="Black" BlurRadius="12" Direction="315" ShadowDepth="3" Opacity="0.9"/>
-                    </TextBlock.Effect>
-                </TextBlock>
+                <Grid x:Name="TextContainerGrid">
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                        <TextBlock x:Name="MainTextBlock"
+                                   Text=""
+                                   FontFamily="Segoe UI"
+                                   FontSize="40"
+                                   FontWeight="SemiBold"
+                                   Foreground="White"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Center"
+                                   Width="{Binding ActualWidth, ElementName=TextContainerGrid}">
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="Black" BlurRadius="12" Direction="315" ShadowDepth="3" Opacity="0.9"/>
+                            </TextBlock.Effect>
+                        </TextBlock>
+                    </Viewbox>
+                </Grid>
             </Border>
         </Grid>
 
