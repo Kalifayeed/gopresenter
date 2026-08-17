@@ -274,14 +274,14 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Primary List -->
-                        <Border Grid.Column="0" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8">
+                        <Border Grid.Column="0" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8" x:Name="PrimaryPanelGrid">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
                                 <Border Background="#1E293B" CornerRadius="8,8,0,0" Padding="12,8">
-                                    <TextBlock Text="Primary (Preview)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold"/>
+                                    <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" HorizontalAlignment="Center"/>
                                 </Border>
                                 <ListBox x:Name="ListPrimarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -303,7 +303,7 @@
                         <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
 
                         <!-- Secondary List -->
-                        <Border Grid.Column="2" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8">
+                        <Border Grid.Column="2" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8" x:Name="SecondaryPanelGrid">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>

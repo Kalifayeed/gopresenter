@@ -21,7 +21,7 @@ namespace GoPresenter.Views
     /// Exposes <see cref="SendToOutputRequested"/> so MainWindow can push
     /// a media file path to the output screen.
     /// </summary>
-    public partial class PresentationsView : UserControl
+    public partial class PresentationsView : UserControl, IViewProvider
     {
         // ── Events ────────────────────────────────────────────────────────────
 
@@ -71,10 +71,35 @@ namespace GoPresenter.Views
         public PresentationsView()
         {
             InitializeComponent();
+            
+            // Extract the preview and live panels so MainWindow can host them globally
+            if (PrimaryPanelGrid.Parent is Grid parentGrid1)
+            {
+                parentGrid1.Children.Remove(PrimaryPanelGrid);
+            }
+            if (SecondaryPanelGrid.Parent is Grid parentGrid2)
+            {
+                parentGrid2.Children.Remove(SecondaryPanelGrid);
+            }
+            // Put PanelEmpty inside PrimaryPanelGrid so it shows up in the global preview when nothing is selected
+            if (PanelEmpty.Parent is Grid parentGrid3)
+            {
+                parentGrid3.Children.Remove(PanelEmpty);
+                Grid.SetRow(PanelEmpty, 1);
+                Grid.SetColumn(PanelEmpty, 0);
+                if (PrimaryPanelGrid.Child is Grid childGrid)
+                {
+                    childGrid.Children.Add(PanelEmpty);
+                }
+            }
+
             Loaded += (_, _) => RefreshList();
             ListPrimarySlides.ItemsSource = Slides;
             ListSecondarySlides.ItemsSource = LiveSlides;
         }
+
+        public UIElement PreviewPanel => PrimaryPanelGrid;
+        public UIElement LivePanel => SecondaryPanelGrid;
 
         public void MakeLive(string? liveSlidePath = null)
         {

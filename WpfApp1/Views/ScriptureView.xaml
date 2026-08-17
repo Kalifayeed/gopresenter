@@ -723,7 +723,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Primary Column -->
-                    <Grid Grid.Column="0">
+                    <Grid Grid.Column="0" x:Name="PrimaryPanelGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
@@ -746,7 +746,7 @@
                     <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
 
                     <!-- Secondary Column -->
-                    <Grid Grid.Column="2">
+                    <Grid Grid.Column="2" x:Name="SecondaryPanelGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>

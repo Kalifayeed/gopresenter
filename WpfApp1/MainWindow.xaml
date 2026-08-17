@@ -622,9 +622,40 @@
         </Border>
 
         <!-- ═══════════════════════  MAIN CONTENT  ═══════════════════════ -->
-        <ContentControl x:Name="MainContentArea"
-                        Grid.Row="2"
-                        Background="#1A1A2E"/>
+        <Grid Grid.Row="2" Background="#1A1A2E">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="380"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <ContentControl x:Name="MainContentArea"
+                            Grid.Column="0"
+                            Focusable="False"/>
+
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="#0D1117" Cursor="SizeWE"/>
+
+            <Grid Grid.Column="2" x:Name="GlobalDetailPanel">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="240"/>
+                </Grid.RowDefinitions>
+                
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <ContentControl x:Name="GlobalPreviewContainer" Grid.Column="0"/>
+                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+                    <ContentControl x:Name="GlobalLiveContainer" Grid.Column="2"/>
+                </Grid>
+                
+                <ContentControl x:Name="GlobalPreviewBarContainer" Grid.Row="1"/>
+            </Grid>
+        </Grid>
 
         <!-- ═══════════════════════  SETTINGS & MONITORS POPUP  ═══════════════════════ -->
         <Popup x:Name="MonitorsPopup"

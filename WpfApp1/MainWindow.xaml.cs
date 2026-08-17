@@ -52,6 +52,7 @@ namespace GoPresenter
         
         private ScheduleItem? _currentPreviewedScheduleItem;
         private ScheduleItem? _currentLiveScheduleItem;
+        private IViewProvider? _currentLiveView;
 
         public Border PrimaryPreviewBorder => _previewBar.PrimaryPreviewBorder;
         public MediaElement PrimaryVideoPreview => _previewBar.PrimaryVideoPreview;
@@ -257,6 +258,18 @@ namespace GoPresenter
             if (OptionsThemesPanel != null) OptionsThemesPanel.Visibility               = activeSection == "Themes" ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        private void UpdateGlobalPanels()
+        {
+            if (MainContentArea.Content is IViewProvider previewView)
+            {
+                GlobalPreviewContainer.Content = previewView.PreviewPanel;
+            }
+            if (_currentLiveView != null)
+            {
+                GlobalLiveContainer.Content = _currentLiveView.LivePanel;
+            }
+        }
+
         private void AttachPreviewBar(ContentControl? container)
         {
             if (container == null) return;
@@ -284,7 +297,11 @@ namespace GoPresenter
                 _songsView = new SongsView();
                 _songsView.SendToOutputRequested  += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
                 _songsView.PreviewNextRequested   += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
-                _songsView.ItemWentLive += AdvanceScheduleIfLive;
+                _songsView.ItemWentLive += (item) => {
+                    _currentLiveView = _songsView;
+                    UpdateGlobalPanels();
+                    AdvanceScheduleIfLive(item);
+                };
                 _songsView.SelectionStateChanged  += hasSelection =>
                 {
                     OptSongsAddToSchedule.IsEnabled = hasSelection;
@@ -293,9 +310,10 @@ namespace GoPresenter
                 };
             }
 
-            AttachPreviewBar(_songsView.PreviewContainer);
+            AttachPreviewBar(GlobalPreviewBarContainer);
             if (_songsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _songsView;
+            UpdateGlobalPanels();
             _songsView.RefreshPreview();
             UpdateHeaderNavButtons("Songs");
         }
@@ -307,7 +325,11 @@ namespace GoPresenter
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
                 _scriptureView.PreviewNextOutputRequested += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
-                _scriptureView.ItemWentLive += AdvanceScheduleIfLive;
+                _scriptureView.ItemWentLive += (item) => {
+                    _currentLiveView = _scriptureView;
+                    UpdateGlobalPanels();
+                    AdvanceScheduleIfLive(item);
+                };
                 _scriptureView.SelectionStateChanged += hasSelection =>
                 {
                     OptScriptureAddToSchedule.IsEnabled = hasSelection;
@@ -321,9 +343,10 @@ namespace GoPresenter
                 }
             }
 
-            AttachPreviewBar(_scriptureView.PreviewContainer);
+            AttachPreviewBar(GlobalPreviewBarContainer);
             if (_scriptureView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _scriptureView;
+            UpdateGlobalPanels();
             _scriptureView.RefreshPreview();
             UpdateHeaderNavButtons("Scripture");
         }
@@ -335,7 +358,11 @@ namespace GoPresenter
                 _announcementsView = new AnnouncementsView();
                 _announcementsView.SendToOutputRequested += OnAnnouncementOutput;
                 _announcementsView.PreviewOutputRequested += OnAnnouncementPreview;
-                _announcementsView.ItemWentLive += AdvanceScheduleIfLive;
+                _announcementsView.ItemWentLive += (item) => {
+                    _currentLiveView = _announcementsView;
+                    UpdateGlobalPanels();
+                    AdvanceScheduleIfLive(item);
+                };
                 _announcementsView.SelectionStateChanged += hasSelection =>
                 {
                     OptAnnouncementsAddToSchedule.IsEnabled = hasSelection;
@@ -344,9 +371,10 @@ namespace GoPresenter
                 };
             }
 
-            AttachPreviewBar(_announcementsView.PreviewContainer);
+            AttachPreviewBar(GlobalPreviewBarContainer);
             if (_announcementsView.FindName("ScheduleContainer") is ContentControl c2) AttachScheduleView(c2);
             MainContentArea.Content = _announcementsView;
+            UpdateGlobalPanels();
             _announcementsView.RefreshPreview();
             UpdateHeaderNavButtons("Announcements");
         }
@@ -358,7 +386,11 @@ namespace GoPresenter
                 _mediaView = new MediaView();
                 _mediaView.SendToOutputRequested += OnMediaOutput;
                 _mediaView.PreviewOutputRequested += OnMediaPreview;
-                _mediaView.ItemWentLive += AdvanceScheduleIfLive;
+                _mediaView.ItemWentLive += (item) => {
+                    _currentLiveView = _mediaView;
+                    UpdateGlobalPanels();
+                    AdvanceScheduleIfLive(item);
+                };
                 _mediaView.PlayVideoRequested += OnMediaPlay;
                 _mediaView.PauseVideoRequested += OnMediaPause;
                 _mediaView.RewindVideoRequested += OnMediaRewind;
@@ -384,9 +416,10 @@ namespace GoPresenter
                 _mediaProgressTimer.Start();
             }
 
-            AttachPreviewBar(_mediaView.PreviewContainer);
+            AttachPreviewBar(GlobalPreviewBarContainer);
             if (_mediaView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _mediaView;
+            UpdateGlobalPanels();
             _mediaView.RefreshPreview();
             UpdateHeaderNavButtons("Media");
         }
@@ -418,7 +451,11 @@ namespace GoPresenter
                 _presentationsView = new PresentationsView();
                 _presentationsView.SendToOutputRequested += OnPresentationOutput;
                 _presentationsView.PreviewOutputRequested += OnPresentationPreview;
-                _presentationsView.ItemWentLive += AdvanceScheduleIfLive;
+                _presentationsView.ItemWentLive += (item) => {
+                    _currentLiveView = _presentationsView;
+                    UpdateGlobalPanels();
+                    AdvanceScheduleIfLive(item);
+                };
                 _presentationsView.SelectionStateChanged += hasSelection =>
                 {
                     OptPresentationsAddToSchedule.IsEnabled = hasSelection;
@@ -427,9 +464,10 @@ namespace GoPresenter
                 };
             }
 
-            AttachPreviewBar(_presentationsView.PreviewContainer);
+            AttachPreviewBar(GlobalPreviewBarContainer);
             if (_presentationsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _presentationsView;
+            UpdateGlobalPanels();
             _presentationsView.RefreshPreview();
             UpdateHeaderNavButtons("Presentations");
         }

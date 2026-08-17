@@ -14,7 +14,7 @@ namespace GoPresenter.Views
     ///   • Songs can be added to the schedule from the library or detail panel.
     ///   • Schedule order is adjustable via ▲/▼ buttons or drag-and-drop.
     /// </summary>
-    public partial class SongsView : UserControl
+    public partial class SongsView : UserControl, IViewProvider
     {
         // ── Events ────────────────────────────────────────────────────────────
 
@@ -47,8 +47,33 @@ namespace GoPresenter.Views
         public SongsView()
         {
             InitializeComponent();
+            
+            // Extract the preview and live panels so MainWindow can host them globally
+            if (PrimaryPanelGrid.Parent is Grid parentGrid1)
+            {
+                parentGrid1.Children.Remove(PrimaryPanelGrid);
+            }
+            if (SecondaryPanelGrid.Parent is Grid parentGrid2)
+            {
+                parentGrid2.Children.Remove(SecondaryPanelGrid);
+            }
+            // Put PanelEmpty inside PrimaryPanelGrid so it shows up in the global preview when nothing is selected
+            if (PanelEmpty.Parent is Grid parentGrid3)
+            {
+                parentGrid3.Children.Remove(PanelEmpty);
+                Grid.SetRow(PanelEmpty, 1);
+                Grid.SetColumn(PanelEmpty, 0);
+                PrimaryPanelGrid.Children.Add(PanelEmpty);
+            }
+            
             Loaded += (_, _) => RefreshList();
+            CbFontColor.SelectedIndex = 0;
+            CbReferenceFontSize.SelectedIndex = 6;
+            CbReferenceColor.SelectedIndex = 2;
         }
+
+        public UIElement PreviewPanel => PrimaryPanelGrid;
+        public UIElement LivePanel => SecondaryPanelGrid;
 
         public void SelectSong(Song song)
         {

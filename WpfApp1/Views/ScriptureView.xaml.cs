@@ -10,7 +10,7 @@ namespace GoPresenter.Views
     /// Scripture view: browse by book/chapter/verse or search by keyword.
     /// Supports sending the full passage or stepping verse-by-verse as a slideshow.
     /// </summary>
-    public partial class ScriptureView : UserControl
+    public partial class ScriptureView : UserControl, IViewProvider
     {
         // ── Events ────────────────────────────────────────────────────────────
 
@@ -52,9 +52,30 @@ namespace GoPresenter.Views
         {
             InitializeComponent();
             DataContext = this;
+            
+            // Extract the preview and live panels so MainWindow can host them globally
+            if (PrimaryPanelGrid.Parent is Grid parentGrid1)
+            {
+                parentGrid1.Children.Remove(PrimaryPanelGrid);
+            }
+            if (SecondaryPanelGrid.Parent is Grid parentGrid2)
+            {
+                parentGrid2.Children.Remove(SecondaryPanelGrid);
+            }
+            // Put PanelEmpty inside PrimaryPanelGrid so it shows up in the global preview when nothing is selected
+            if (PanelEmpty.Parent is Grid parentGrid3)
+            {
+                parentGrid3.Children.Remove(PanelEmpty);
+                Grid.SetRow(PanelEmpty, 1);
+                Grid.SetColumn(PanelEmpty, 0);
+                PrimaryPanelGrid.Children.Add(PanelEmpty);
+            }
 
             Loaded += async (_, _) => await InitAsync();
         }
+
+        public UIElement PreviewPanel => PrimaryPanelGrid;
+        public UIElement LivePanel => SecondaryPanelGrid;
 
         public void OpenDropdown(UIElement target)
         {

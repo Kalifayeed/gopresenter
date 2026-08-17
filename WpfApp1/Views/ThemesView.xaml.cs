@@ -9,7 +9,7 @@ using GoPresenter.Repositories;
 
 namespace GoPresenter.Views
 {
-    public partial class ThemesView : UserControl
+    public partial class ThemesView : UserControl, IViewProvider
     {
         public event Action<Theme>? ThemeSelectedForOutput;
         public event Action<Theme?>? SelectionStateChanged;
@@ -19,8 +19,17 @@ namespace GoPresenter.Views
         public ThemesView()
         {
             InitializeComponent();
+            
+            if (ThemesRightPanel.Parent is Grid parentGrid)
+            {
+                parentGrid.Children.Remove(ThemesRightPanel);
+            }
+            
             Loaded += (_, _) => RefreshList();
         }
+
+        public UIElement? PreviewPanel => ThemesRightPanel;
+        public UIElement? LivePanel => null;
 
         public void OpenDropdown(UIElement target)
         {
