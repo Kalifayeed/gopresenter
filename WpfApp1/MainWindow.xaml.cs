@@ -1133,8 +1133,10 @@ namespace GoPresenter
                 PrimaryPreviewBorder.Visibility = Visibility.Collapsed;
                 PrimaryVideoPreview.Visibility = Visibility.Visible;
                 PrimaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
+                // Seek to start to show a thumbnail frame without starting audio
                 PrimaryVideoPreview.Play();
-                PrimaryVideoPreview.Pause(); // Start paused in preview
+                PrimaryVideoPreview.Pause();
+                PrimaryVideoPreview.Position = TimeSpan.Zero;
             }
             else
             {

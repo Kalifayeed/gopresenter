@@ -35,7 +35,7 @@
                       LoadedBehavior="Manual"
                       Stretch="Uniform"
                       Volume="1"
-                      ScrubbingEnabled="True"/>
+                      ScrubbingEnabled="False"/>
 
         <Grid x:Name="TextLayer" Visibility="Collapsed">
             <Border x:Name="TextBox"
