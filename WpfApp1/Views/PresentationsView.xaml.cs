@@ -396,19 +396,30 @@ namespace GoPresenter.Views
         {
             if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
             {
-                if (Slides.Count > 0)
-                {
-                    if (ListPrimarySlides.SelectedIndex < 0)
-                    {
-                        ListPrimarySlides.SelectedIndex = 0;
-                    }
+                MakePrimarySlideLive();
+                e.Handled = true;
+            }
+        }
 
-                    if (ListPrimarySlides.SelectedItem is SlideItem selectedSlide)
-                    {
-                        MakeLive(selectedSlide.ImagePath);
-                        SendToOutputRequested?.Invoke(selectedSlide.ImagePath);
-                        e.Handled = true;
-                    }
+        private void ListPrimarySlides_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            MakePrimarySlideLive();
+            e.Handled = true;
+        }
+
+        private void MakePrimarySlideLive()
+        {
+            if (Slides.Count > 0)
+            {
+                if (ListPrimarySlides.SelectedIndex < 0)
+                {
+                    ListPrimarySlides.SelectedIndex = 0;
+                }
+
+                if (ListPrimarySlides.SelectedItem is SlideItem selectedSlide)
+                {
+                    MakeLive(selectedSlide.ImagePath);
+                    SendToOutputRequested?.Invoke(selectedSlide.ImagePath);
                 }
             }
         }

@@ -429,41 +429,52 @@ namespace GoPresenter.Views
         {
             if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
             {
-                if (_selected != null)
+                MakePrimarySlideLive();
+                e.Handled = true;
+            }
+        }
+
+        private void SlidesListPrimary_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            MakePrimarySlideLive();
+            e.Handled = true;
+        }
+
+        private void MakePrimarySlideLive()
+        {
+            if (_selected != null)
+            {
+                if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
                 {
-                    if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
+                    SlidesListPrimary.SelectedIndex = 0;
+                }
+                
+                if (SlidesListPrimary.SelectedItem != null)
+                {
+                    bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
+
+                    if (isNewSongLive)
                     {
-                        SlidesListPrimary.SelectedIndex = 0;
+                        SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
                     }
                     
-                    if (SlidesListPrimary.SelectedItem != null)
+                    _isSyncing = true;
+                    SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                    if (SlidesListSecondary.SelectedItem != null)
+                        SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                    _isSyncing = false;
+                    
+                    var slide = SlidesListPrimary.SelectedItem;
+                    var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
+                    if (text != null)
                     {
-                        bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
+                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
-                        if (isNewSongLive)
+                        if (isNewSongLive && _selected != null)
                         {
-                            SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
-                        }
-                        
-                        _isSyncing = true;
-                        SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
-                        if (SlidesListSecondary.SelectedItem != null)
-                            SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
-                        _isSyncing = false;
-                        
-                        var slide = SlidesListPrimary.SelectedItem;
-                        var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
-                        if (text != null)
-                        {
-                            SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
-
-                            if (isNewSongLive && _selected != null)
-                            {
-                                ItemWentLive?.Invoke(_selected);
-                            }
+                            ItemWentLive?.Invoke(_selected);
                         }
                     }
-                    e.Handled = true;
                 }
             }
         }

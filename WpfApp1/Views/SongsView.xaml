@@ -521,6 +521,7 @@
                                      HorizontalContentAlignment="Stretch"
                                      SelectionChanged="SlidesListPrimary_SelectionChanged"
                                      PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
+                                     MouseDoubleClick="SlidesListPrimary_MouseDoubleClick"
                                      SelectionMode="Single"
                                      ItemContainerStyle="{StaticResource LyricListItemStyle}"
                                      ItemTemplate="{StaticResource LyricListTemplate}"

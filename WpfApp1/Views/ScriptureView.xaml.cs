@@ -843,36 +843,47 @@ namespace GoPresenter.Views
         {
             if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
             {
-                if (_currentVerses != null && _currentVerses.Count > 0)
+                MakePrimarySlideLive();
+                e.Handled = true;
+            }
+        }
+
+        private void SlidesListPrimary_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            MakePrimarySlideLive();
+            e.Handled = true;
+        }
+
+        private void MakePrimarySlideLive()
+        {
+            if (_currentVerses != null && _currentVerses.Count > 0)
+            {
+                if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
                 {
-                    if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
+                    SlidesListPrimary.SelectedIndex = 0;
+                }
+                
+                if (SlidesListPrimary.SelectedItem != null)
+                {
+                    if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
                     {
-                        SlidesListPrimary.SelectedIndex = 0;
+                        SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                        if (SelectedPassage != null)
+                        {
+                            ItemWentLive?.Invoke(SelectedPassage);
+                        }
                     }
                     
-                    if (SlidesListPrimary.SelectedItem != null)
+                    _isSyncing = true;
+                    SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                    if (SlidesListSecondary.SelectedItem != null)
+                        SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                    _isSyncing = false;
+                    
+                    if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
                     {
-                        if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
-                        {
-                            SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
-                            if (SelectedPassage != null)
-                            {
-                                ItemWentLive?.Invoke(SelectedPassage);
-                            }
-                        }
-                        
-                        _isSyncing = true;
-                        SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
-                        if (SlidesListSecondary.SelectedItem != null)
-                            SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
-                        _isSyncing = false;
-                        
-                        if (SlidesListPrimary.SelectedItem is ScriptureVerse verse)
-                        {
-                            SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
-                        }
+                        SendToOutputRequested?.Invoke(verse.MainText, GetSelectedColor(), GetSelectedFontSize(), verse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                     }
-                    e.Handled = true;
                 }
             }
         }

@@ -286,7 +286,8 @@
                                 <ListBox x:Name="ListPrimarySlides" Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          SelectionChanged="ListPrimarySlides_SelectionChanged"
-                                         PreviewMouseLeftButtonDown="ListPrimarySlides_PreviewMouseLeftButtonDown">
+                                         PreviewMouseLeftButtonDown="ListPrimarySlides_PreviewMouseLeftButtonDown"
+                                         MouseDoubleClick="ListPrimarySlides_MouseDoubleClick">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Margin="8">
