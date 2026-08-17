@@ -38,6 +38,90 @@ namespace GoPresenter.Views
 
         public event Action<bool>? SelectionStateChanged;
 
+        // Progress/loop events — MainWindow subscribes to drive seek and loop
+        public event Action<double>? PrimarySeekRequested;     // 0–100 percent
+        public event Action<double>? SecondarySeekRequested;
+        public event Action<bool>?   PrimaryLoopChanged;
+        public event Action<bool>?   SecondaryLoopChanged;
+
+        // ── Progress state ────────────────────────────────────────────────────
+
+        private bool _primaryDragging;
+        private bool _secondaryDragging;
+
+        // ── Public progress API (called by MainWindow's timer) ────────────────
+
+        public void ShowPrimaryProgress()   => PrimaryProgressPanel.Visibility   = Visibility.Visible;
+        public void HidePrimaryProgress()
+        {
+            PrimaryProgressPanel.Visibility  = Visibility.Collapsed;
+            PrimaryProgressSlider.Value      = 0;
+            TbPrimaryTime.Text               = "0:00 / 0:00";
+        }
+
+        public void ShowSecondaryProgress() => SecondaryProgressPanel.Visibility = Visibility.Visible;
+        public void HideSecondaryProgress()
+        {
+            SecondaryProgressPanel.Visibility = Visibility.Collapsed;
+            SecondaryProgressSlider.Value     = 0;
+            TbSecondaryTime.Text              = "0:00 / 0:00";
+        }
+
+        public void UpdatePrimaryProgress(double percent, TimeSpan position, TimeSpan duration)
+        {
+            if (_primaryDragging) return;
+            PrimaryProgressSlider.Value = percent;
+            TbPrimaryTime.Text = $"{FormatTime(position)} / {FormatTime(duration)}";
+        }
+
+        public void UpdateSecondaryProgress(double percent, TimeSpan position, TimeSpan duration)
+        {
+            if (_secondaryDragging) return;
+            SecondaryProgressSlider.Value = percent;
+            TbSecondaryTime.Text = $"{FormatTime(position)} / {FormatTime(duration)}";
+        }
+
+        public bool IsPrimaryLoopEnabled   => BtnPrimaryLoop.IsChecked   == true;
+        public bool IsSecondaryLoopEnabled => BtnSecondaryLoop.IsChecked == true;
+
+        private static string FormatTime(TimeSpan t)
+            => t.TotalHours >= 1
+                ? $"{(int)t.TotalHours}:{t.Minutes:D2}:{t.Seconds:D2}"
+                : $"{t.Minutes}:{t.Seconds:D2}";
+
+        // ── Slider drag / seek handlers ───────────────────────────────────────
+
+        private void PrimaryProgressSlider_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+            => _primaryDragging = true;
+
+        private void PrimaryProgressSlider_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_primaryDragging)
+                PrimarySeekRequested?.Invoke(PrimaryProgressSlider.Value);
+            _primaryDragging = false;
+        }
+
+        private void SecondaryProgressSlider_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+            => _secondaryDragging = true;
+
+        private void SecondaryProgressSlider_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_secondaryDragging)
+                SecondarySeekRequested?.Invoke(SecondaryProgressSlider.Value);
+            _secondaryDragging = false;
+        }
+
+        // ── Loop toggle handlers ──────────────────────────────────────────────
+
+        private void BtnPrimaryLoop_Checked(object sender, RoutedEventArgs e)
+            => PrimaryLoopChanged?.Invoke(true);
+        private void BtnPrimaryLoop_Unchecked(object sender, RoutedEventArgs e)
+            => PrimaryLoopChanged?.Invoke(false);
+        private void BtnSecondaryLoop_Checked(object sender, RoutedEventArgs e)
+            => SecondaryLoopChanged?.Invoke(true);
+        private void BtnSecondaryLoop_Unchecked(object sender, RoutedEventArgs e)
+            => SecondaryLoopChanged?.Invoke(false);
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private MediaItem? _selected;
@@ -57,12 +141,12 @@ namespace GoPresenter.Views
             MediaPopup.IsOpen = true;
         }
 
-        public void AddMedia() => BtnAdd_Click(this, new RoutedEventArgs());
+        public void AddMedia()  => BtnAdd_Click(this, new RoutedEventArgs());
         public void EditMedia() => BtnDetailEdit_Click(this, new RoutedEventArgs());
         public void DeleteMedia() => BtnDelete_Click(this, new RoutedEventArgs());
-        public void Play() => PlayVideoRequested?.Invoke();
-        public void Pause() => PauseVideoRequested?.Invoke();
-        public void Rewind() => RewindVideoRequested?.Invoke();
+        public void Play()    => PlayVideoRequested?.Invoke();
+        public void Pause()   => PauseVideoRequested?.Invoke();
+        public void Rewind()  => RewindVideoRequested?.Invoke();
         public void Forward() => ForwardVideoRequested?.Invoke();
 
         // ── List management ───────────────────────────────────────────────────
@@ -108,13 +192,6 @@ namespace GoPresenter.Views
                 return;
             }
 
-
-            // Info rows
-            TbInfoPath.Text  = item.FilePath;
-            TbInfoSize.Text  = item.FileSizeDisplay;
-            TbInfoType.Text  = item.MediaType;
-            TbInfoAdded.Text = item.AddedAt.ToLocalTime().ToString("yyyy-MM-dd  HH:mm");
-
             // Image/Video/Audio logic
             if (item.MediaType == "image")
             {
@@ -149,16 +226,10 @@ namespace GoPresenter.Views
         {
             if (item == null)
             {
-                TbInfoPathSecondary.Text = "";
-                TbInfoTypeSecondary.Text = "";
                 ImgLiveSecondary.Visibility = Visibility.Collapsed;
                 VideoControlsPanelSecondary.Visibility = Visibility.Collapsed;
-                BorderInfoSecondary.Visibility = Visibility.Collapsed;
                 return;
             }
-
-            TbInfoPathSecondary.Text = item.FilePath;
-            TbInfoTypeSecondary.Text = item.MediaType;
 
             if (item.MediaType == "image")
             {
@@ -184,7 +255,6 @@ namespace GoPresenter.Views
                 ImgLiveSecondary.Visibility = Visibility.Collapsed;
                 VideoControlsPanelSecondary.Visibility = Visibility.Collapsed;
             }
-            BorderInfoSecondary.Visibility = Visibility.Visible;
         }
 
         // ── CRUD handlers ─────────────────────────────────────────────────────

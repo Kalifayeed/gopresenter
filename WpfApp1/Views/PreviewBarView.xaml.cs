@@ -16,23 +16,15 @@ namespace GoPresenter.Views
         }
 
         private void BtnClearPrimary_Click(object sender, RoutedEventArgs e)
-        {
-            ClearPrimaryClicked?.Invoke(sender, e);
-        }
+            => ClearPrimaryClicked?.Invoke(sender, e);
 
         private void BtnLivePrimary_Click(object sender, RoutedEventArgs e)
-        {
-            LivePrimaryClicked?.Invoke(sender, e);
-        }
+            => LivePrimaryClicked?.Invoke(sender, e);
 
         private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
-        {
-            ClearSecondaryClicked?.Invoke(sender, e);
-        }
+            => ClearSecondaryClicked?.Invoke(sender, e);
 
         private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
-        {
-            LiveSecondaryClicked?.Invoke(sender, e);
-        }
+            => LiveSecondaryClicked?.Invoke(sender, e);
     }
 }

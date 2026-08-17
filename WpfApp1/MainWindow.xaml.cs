@@ -25,6 +25,11 @@ namespace GoPresenter
         private string? _popupPendingImagePath;
         private bool _isPopupInitializing = false;
 
+        // Media progress timer (250 ms tick while a video is active)
+        private readonly System.Windows.Threading.DispatcherTimer _mediaProgressTimer;
+        private TimeSpan _primaryVideoDuration  = TimeSpan.Zero;
+        private TimeSpan _secondaryVideoDuration = TimeSpan.Zero;
+
         // Keep the full text/content for the primary preview so we don't send truncated strings to live
         private string? _primaryFullContent;
         private string  _primaryColorHex = "#FFFFFF";
@@ -59,6 +64,10 @@ namespace GoPresenter
         {
             InitializeComponent();
             _output = output;
+
+            _mediaProgressTimer = new System.Windows.Threading.DispatcherTimer
+                { Interval = TimeSpan.FromMilliseconds(250) };
+            _mediaProgressTimer.Tick += MediaProgressTimer_Tick;
 
             var ver = typeof(MainWindow).Assembly.GetName().Version;
             string versionStr = ver != null 
@@ -321,6 +330,13 @@ namespace GoPresenter
                     OptMediaEdit.IsEnabled = hasSelection;
                     OptMediaDelete.IsEnabled = hasSelection;
                 };
+                // Progress + loop wiring
+                _mediaView.PrimarySeekRequested   += pct => OnMediaSeekPrimary(pct);
+                _mediaView.SecondarySeekRequested += pct => OnMediaSeekSecondary(pct);
+                _mediaView.PrimaryLoopChanged     += _ => { /* primary loop is polled via IsPrimaryLoopEnabled */ };
+                _mediaView.SecondaryLoopChanged   += loopOn => _output.LoopEnabled = loopOn;
+                // Start the progress poll timer
+                _mediaProgressTimer.Start();
             }
 
             AttachPreviewBar(_mediaView.PreviewContainer);
@@ -917,6 +933,8 @@ namespace GoPresenter
                 SecondaryVideoPreview.Close();
                 SecondaryVideoPreview.Source = null;
                 SecondaryPreviewBorder.Visibility = Visibility.Visible;
+                _secondaryVideoDuration = TimeSpan.Zero;
+                _mediaView?.HideSecondaryProgress();
             }
             catch { }
         }
@@ -930,8 +948,86 @@ namespace GoPresenter
                 PrimaryVideoPreview.Close();
                 PrimaryVideoPreview.Source = null;
                 PrimaryPreviewBorder.Visibility = Visibility.Visible;
+                _primaryVideoDuration = TimeSpan.Zero;
+                _mediaView?.HidePrimaryProgress();
             }
             catch { }
+        }
+
+        // ── Media progress timer ──────────────────────────────────────────────
+
+        private void MediaProgressTimer_Tick(object? sender, EventArgs e)
+        {
+            if (_mediaView == null) return;
+
+            // Primary preview progress
+            if (PrimaryVideoPreview.Visibility == Visibility.Visible
+                && _primaryVideoDuration > TimeSpan.Zero)
+            {
+                var pos = PrimaryVideoPreview.Position;
+                var pct = pos.TotalSeconds / _primaryVideoDuration.TotalSeconds * 100.0;
+                _mediaView.UpdatePrimaryProgress(Math.Min(pct, 100), pos, _primaryVideoDuration);
+
+                // Loop check
+                if (pos >= _primaryVideoDuration && _mediaView.IsPrimaryLoopEnabled)
+                {
+                    PrimaryVideoPreview.Position = TimeSpan.Zero;
+                    PrimaryVideoPreview.Play();
+                }
+            }
+
+            // Secondary preview + output progress
+            if (SecondaryVideoPreview.Visibility == Visibility.Visible
+                && _secondaryVideoDuration > TimeSpan.Zero)
+            {
+                var pos = SecondaryVideoPreview.Position;
+                var pct = pos.TotalSeconds / _secondaryVideoDuration.TotalSeconds * 100.0;
+                _mediaView.UpdateSecondaryProgress(Math.Min(pct, 100), pos, _secondaryVideoDuration);
+
+                // Loop check
+                if (pos >= _secondaryVideoDuration && _mediaView.IsSecondaryLoopEnabled)
+                {
+                    SecondaryVideoPreview.Position = TimeSpan.Zero;
+                    SecondaryVideoPreview.Play();
+                    _output.SetVideoPosition(TimeSpan.Zero);
+                    _output.ResumeVideo();
+                }
+            }
+        }
+
+        // ── Seek handlers (called by MediaView slider drag) ───────────────────
+
+        private void OnMediaSeekPrimary(double percent)
+        {
+            if (_primaryVideoDuration == TimeSpan.Zero) return;
+            var target = TimeSpan.FromSeconds(percent / 100.0 * _primaryVideoDuration.TotalSeconds);
+            PrimaryVideoPreview.Position = target;
+        }
+
+        private void OnMediaSeekSecondary(double percent)
+        {
+            if (_secondaryVideoDuration == TimeSpan.Zero) return;
+            var target = TimeSpan.FromSeconds(percent / 100.0 * _secondaryVideoDuration.TotalSeconds);
+            SecondaryVideoPreview.Position = target;
+            _output.SetVideoPosition(target);
+        }
+
+        private void PrimaryVideoPreview_MediaOpened(object sender, RoutedEventArgs e)
+        {
+            _primaryVideoDuration = PrimaryVideoPreview.NaturalDuration.HasTimeSpan
+                ? PrimaryVideoPreview.NaturalDuration.TimeSpan
+                : TimeSpan.Zero;
+            if (_primaryVideoDuration > TimeSpan.Zero)
+                _mediaView?.ShowPrimaryProgress();
+        }
+
+        private void SecondaryVideoPreview_MediaOpened(object sender, RoutedEventArgs e)
+        {
+            _secondaryVideoDuration = SecondaryVideoPreview.NaturalDuration.HasTimeSpan
+                ? SecondaryVideoPreview.NaturalDuration.TimeSpan
+                : TimeSpan.Zero;
+            if (_secondaryVideoDuration > TimeSpan.Zero)
+                _mediaView?.ShowSecondaryProgress();
         }
 
         private double _secondaryFontSize = 40;
@@ -1132,6 +1228,8 @@ namespace GoPresenter
             {
                 PrimaryPreviewBorder.Visibility = Visibility.Collapsed;
                 PrimaryVideoPreview.Visibility = Visibility.Visible;
+                PrimaryVideoPreview.MediaOpened -= PrimaryVideoPreview_MediaOpened;
+                PrimaryVideoPreview.MediaOpened += PrimaryVideoPreview_MediaOpened;
                 PrimaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
                 // Seek to start to show a thumbnail frame without starting audio
                 PrimaryVideoPreview.Play();
@@ -1193,6 +1291,8 @@ namespace GoPresenter
             {
                 SecondaryPreviewBorder.Visibility = Visibility.Collapsed;
                 SecondaryVideoPreview.Visibility = Visibility.Visible;
+                SecondaryVideoPreview.MediaOpened -= SecondaryVideoPreview_MediaOpened;
+                SecondaryVideoPreview.MediaOpened += SecondaryVideoPreview_MediaOpened;
                 SecondaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
                 SecondaryVideoPreview.Play();
 

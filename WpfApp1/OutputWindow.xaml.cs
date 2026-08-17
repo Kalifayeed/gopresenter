@@ -79,6 +79,9 @@ namespace GoPresenter
             VideoView.Visibility       = Visibility.Collapsed;
         }
 
+        /// <summary>When true the output video restarts automatically on end.</summary>
+        public bool LoopEnabled { get; set; }
+
         /// <summary>Plays a video file on the output screen.</summary>
         public void PlayVideo(string filePath)
         {
@@ -86,7 +89,18 @@ namespace GoPresenter
             TextLayer.Visibility  = Visibility.Collapsed;
             VideoView.Visibility  = Visibility.Visible;
             VideoView.Source = new Uri(filePath, UriKind.Absolute);
+            VideoView.MediaEnded -= VideoView_MediaEnded; // avoid duplicate subscription
+            VideoView.MediaEnded += VideoView_MediaEnded;
             VideoView.Play();
+        }
+
+        private void VideoView_MediaEnded(object sender, RoutedEventArgs e)
+        {
+            if (LoopEnabled)
+            {
+                VideoView.Position = TimeSpan.Zero;
+                VideoView.Play();
+            }
         }
 
         public void PauseVideo() { VideoView.Pause(); }

@@ -364,48 +364,95 @@
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
-                                    <Image x:Name="ImgPreview" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed"/>
+                                    <Image x:Name="ImgPreview" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed"/>
                                     <!-- Video Controls -->
-                                    <StackPanel x:Name="VideoControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed">
+                                    <StackPanel x:Name="VideoControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed">
                                         <Button x:Name="BtnRewind" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnRewind_Click" />
                                         <Button x:Name="BtnPlay" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="#276749" Foreground="White" BorderThickness="0" Click="BtnPlay_Click" />
                                         <Button x:Name="BtnPause" Content="⏸ Pause" Margin="0,0,8,0" Padding="8,4" Background="#B7791F" Foreground="White" BorderThickness="0" Click="BtnPause_Click" />
                                         <Button x:Name="BtnForward" Content="⏩ Forward" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnForward_Click" />
                                     </StackPanel>
-                                    <!-- File info table -->
-                                    <Border Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                                        <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="10"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="10"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="10"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="70"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- PATH -->
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="PATH" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#4A5568" VerticalAlignment="Top" Margin="0,2,0,0"/>
-                                            <TextBlock x:Name="TbInfoPath" Grid.Row="0" Grid.Column="1" FontFamily="Segoe UI" FontSize="13" Foreground="#A0AEC0" TextWrapping="Wrap"/>
-
-                                            <!-- SIZE -->
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="SIZE" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#4A5568" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TbInfoSize" Grid.Row="2" Grid.Column="1" FontFamily="Segoe UI" FontSize="13" Foreground="#A0AEC0" VerticalAlignment="Center"/>
-
-                                            <!-- TYPE -->
-                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="TYPE" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#4A5568" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TbInfoType" Grid.Row="4" Grid.Column="1" FontFamily="Segoe UI" FontSize="13" Foreground="#A0AEC0" VerticalAlignment="Center"/>
-
-                                            <!-- ADDED -->
-                                            <TextBlock Grid.Row="6" Grid.Column="0" Text="ADDED" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#4A5568" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TbInfoAdded" Grid.Row="6" Grid.Column="1" FontFamily="Segoe UI" FontSize="13" Foreground="#A0AEC0" VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
+                                    <!-- Primary progress + loop -->
+                                    <Grid x:Name="PrimaryProgressPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Slider x:Name="PrimaryProgressSlider"
+                                                Grid.Row="0" Minimum="0" Maximum="100" Value="0"
+                                                IsMoveToPointEnabled="True" Margin="0,0,0,4"
+                                                PreviewMouseDown="PrimaryProgressSlider_PreviewMouseDown"
+                                                PreviewMouseUp="PrimaryProgressSlider_PreviewMouseUp">
+                                            <Slider.Template>
+                                                <ControlTemplate TargetType="Slider">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto" MinHeight="{TemplateBinding MinHeight}"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Track x:Name="PART_Track" Grid.Row="1">
+                                                            <Track.DecreaseRepeatButton>
+                                                                <RepeatButton Command="Slider.DecreaseLarge">
+                                                                    <RepeatButton.Template>
+                                                                        <ControlTemplate TargetType="RepeatButton">
+                                                                            <Border Height="4" CornerRadius="2" Background="#3182CE"/>
+                                                                        </ControlTemplate>
+                                                                    </RepeatButton.Template>
+                                                                </RepeatButton>
+                                                            </Track.DecreaseRepeatButton>
+                                                            <Track.IncreaseRepeatButton>
+                                                                <RepeatButton Command="Slider.IncreaseLarge">
+                                                                    <RepeatButton.Template>
+                                                                        <ControlTemplate TargetType="RepeatButton">
+                                                                            <Border Height="4" CornerRadius="2" Background="#2D3748"/>
+                                                                        </ControlTemplate>
+                                                                    </RepeatButton.Template>
+                                                                </RepeatButton>
+                                                            </Track.IncreaseRepeatButton>
+                                                            <Track.Thumb>
+                                                                <Thumb>
+                                                                    <Thumb.Template>
+                                                                        <ControlTemplate TargetType="Thumb">
+                                                                            <Ellipse Width="12" Height="12" Fill="#3182CE"/>
+                                                                        </ControlTemplate>
+                                                                    </Thumb.Template>
+                                                                </Thumb>
+                                                            </Track.Thumb>
+                                                        </Track>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Slider.Template>
+                                        </Slider>
+                                        <DockPanel Grid.Row="1" LastChildFill="False">
+                                            <TextBlock x:Name="TbPrimaryTime" DockPanel.Dock="Left"
+                                                       Text="0:00 / 0:00" FontFamily="Segoe UI" FontSize="10"
+                                                       Foreground="#4A5568" VerticalAlignment="Center"/>
+                                            <ToggleButton x:Name="BtnPrimaryLoop" DockPanel.Dock="Right"
+                                                          Content="⟳ Loop" Padding="6,2" FontSize="10"
+                                                          FontFamily="Segoe UI" Cursor="Hand"
+                                                          Checked="BtnPrimaryLoop_Checked"
+                                                          Unchecked="BtnPrimaryLoop_Unchecked">
+                                                <ToggleButton.Template>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border x:Name="Bd" Background="#2D3748" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="#276749"/>
+                                                                <Setter Property="Foreground" Value="#68D391"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </ToggleButton.Template>
+                                                <ToggleButton.Foreground><SolidColorBrush Color="#A0AEC0"/></ToggleButton.Foreground>
+                                            </ToggleButton>
+                                        </DockPanel>
+                                    </Grid>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
@@ -423,33 +470,94 @@
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
-                                    <Image x:Name="ImgLiveSecondary" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed"/>
-                                    <StackPanel x:Name="VideoControlsPanelSecondary" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16" Visibility="Collapsed">
+                                    <Image x:Name="ImgLiveSecondary" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed"/>
+                                    <StackPanel x:Name="VideoControlsPanelSecondary" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed">
                                         <Button x:Name="BtnRewindSecondary" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnRewindSecondary_Click" />
                                         <Button x:Name="BtnPlaySecondary" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="#276749" Foreground="White" BorderThickness="0" Click="BtnPlaySecondary_Click" />
                                         <Button x:Name="BtnPauseSecondary" Content="⏸ Pause" Margin="0,0,8,0" Padding="8,4" Background="#B7791F" Foreground="White" BorderThickness="0" Click="BtnPauseSecondary_Click" />
                                         <Button x:Name="BtnForwardSecondary" Content="⏩ Forward" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnForwardSecondary_Click" />
                                     </StackPanel>
-                                    <Border x:Name="BorderInfoSecondary" Background="#131929" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="8" Padding="16,12" Visibility="Collapsed">
-                                        <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="10"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="70"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- PATH -->
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="PATH" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#4A5568" VerticalAlignment="Top" Margin="0,2,0,0"/>
-                                            <TextBlock x:Name="TbInfoPathSecondary" Grid.Row="0" Grid.Column="1" FontFamily="Segoe UI" FontSize="13" Foreground="#A0AEC0" TextWrapping="Wrap"/>
-                                            
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="TYPE" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#4A5568" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TbInfoTypeSecondary" Grid.Row="2" Grid.Column="1" FontFamily="Segoe UI" FontSize="13" Foreground="#A0AEC0" VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
+                                    <!-- Secondary progress + loop -->
+                                    <Grid x:Name="SecondaryProgressPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Slider x:Name="SecondaryProgressSlider"
+                                                Grid.Row="0" Minimum="0" Maximum="100" Value="0"
+                                                IsMoveToPointEnabled="True" Margin="0,0,0,4"
+                                                PreviewMouseDown="SecondaryProgressSlider_PreviewMouseDown"
+                                                PreviewMouseUp="SecondaryProgressSlider_PreviewMouseUp">
+                                            <Slider.Template>
+                                                <ControlTemplate TargetType="Slider">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto" MinHeight="{TemplateBinding MinHeight}"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Track x:Name="PART_Track" Grid.Row="1">
+                                                            <Track.DecreaseRepeatButton>
+                                                                <RepeatButton Command="Slider.DecreaseLarge">
+                                                                    <RepeatButton.Template>
+                                                                        <ControlTemplate TargetType="RepeatButton">
+                                                                            <Border Height="4" CornerRadius="2" Background="#3182CE"/>
+                                                                        </ControlTemplate>
+                                                                    </RepeatButton.Template>
+                                                                </RepeatButton>
+                                                            </Track.DecreaseRepeatButton>
+                                                            <Track.IncreaseRepeatButton>
+                                                                <RepeatButton Command="Slider.IncreaseLarge">
+                                                                    <RepeatButton.Template>
+                                                                        <ControlTemplate TargetType="RepeatButton">
+                                                                            <Border Height="4" CornerRadius="2" Background="#2D3748"/>
+                                                                        </ControlTemplate>
+                                                                    </RepeatButton.Template>
+                                                                </RepeatButton>
+                                                            </Track.IncreaseRepeatButton>
+                                                            <Track.Thumb>
+                                                                <Thumb>
+                                                                    <Thumb.Template>
+                                                                        <ControlTemplate TargetType="Thumb">
+                                                                            <Ellipse Width="12" Height="12" Fill="#3182CE"/>
+                                                                        </ControlTemplate>
+                                                                    </Thumb.Template>
+                                                                </Thumb>
+                                                            </Track.Thumb>
+                                                        </Track>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Slider.Template>
+                                        </Slider>
+                                        <DockPanel Grid.Row="1" LastChildFill="False">
+                                            <TextBlock x:Name="TbSecondaryTime" DockPanel.Dock="Left"
+                                                       Text="0:00 / 0:00" FontFamily="Segoe UI" FontSize="10"
+                                                       Foreground="#4A5568" VerticalAlignment="Center"/>
+                                            <ToggleButton x:Name="BtnSecondaryLoop" DockPanel.Dock="Right"
+                                                          Content="⟳ Loop" Padding="6,2" FontSize="10"
+                                                          FontFamily="Segoe UI" Cursor="Hand"
+                                                          Checked="BtnSecondaryLoop_Checked"
+                                                          Unchecked="BtnSecondaryLoop_Unchecked">
+                                                <ToggleButton.Template>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border x:Name="Bd" Background="#2D3748" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="#276749"/>
+                                                                <Setter Property="Foreground" Value="#68D391"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </ToggleButton.Template>
+                                                <ToggleButton.Foreground><SolidColorBrush Color="#A0AEC0"/></ToggleButton.Foreground>
+                                            </ToggleButton>
+                                        </DockPanel>
+                                    </Grid>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
