@@ -144,6 +144,18 @@ namespace GoPresenter.Views
         public void AddMedia()  => BtnAdd_Click(this, new RoutedEventArgs());
         public void EditMedia() => BtnDetailEdit_Click(this, new RoutedEventArgs());
         public void DeleteMedia() => BtnDelete_Click(this, new RoutedEventArgs());
+        
+        public MediaItem? SelectedMedia => _selected;
+        
+        public void SelectMedia(MediaItem item)
+        {
+            var match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
+            if (match != null)
+            {
+                MediaList.SelectedItem = match;
+                MediaList.ScrollIntoView(match);
+            }
+        }
         public void Play()    => PlayVideoRequested?.Invoke();
         public void Pause()   => PauseVideoRequested?.Invoke();
         public void Rewind()  => RewindVideoRequested?.Invoke();

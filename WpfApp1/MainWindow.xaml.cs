@@ -105,10 +105,36 @@ namespace GoPresenter
                 {
                     SharedScheduleView.ItemSelected += item =>
                     {
-                        if (item?.Song != null)
+                        if (item?.Item == null) return;
+
+                        if (item.Item is Song song)
                         {
                             NavigateToSongs();
-                            _songsView?.SelectSong(item.Song);
+                            _songsView?.SelectSong(song);
+                        }
+                        else if (item.Item is ScripturePassage passage)
+                        {
+                            NavigateToScripture();
+                            // If _scriptureView has a method to select/show the passage, we'd call it here
+                            _scriptureView?.SelectPassage(passage);
+                        }
+                        else if (item.Item is Announcement announcement)
+                        {
+                            NavigateToAnnouncements();
+                            _announcementsView?.SelectAnnouncement(announcement);
+                        }
+                        else if (item.Item is MediaItem media)
+                        {
+                            if (media.MediaType == "presentation")
+                            {
+                                NavigateToPresentations();
+                                _presentationsView?.SelectMedia(media);
+                            }
+                            else
+                            {
+                                NavigateToMedia();
+                                _mediaView?.SelectMedia(media);
+                            }
                         }
                     };
                 }
@@ -276,6 +302,10 @@ namespace GoPresenter
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
                 _scriptureView.PreviewNextOutputRequested += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
+                _scriptureView.SelectionStateChanged += hasSelection =>
+                {
+                    OptScriptureAddToSchedule.IsEnabled = hasSelection;
+                };
 
                 if (OptScriptureTranslation.Items.Count == 0)
                 {
@@ -301,6 +331,7 @@ namespace GoPresenter
                 _announcementsView.PreviewOutputRequested += OnAnnouncementPreview;
                 _announcementsView.SelectionStateChanged += hasSelection =>
                 {
+                    OptAnnouncementsAddToSchedule.IsEnabled = hasSelection;
                     OptAnnouncementsEdit.IsEnabled = hasSelection;
                     OptAnnouncementsDelete.IsEnabled = hasSelection;
                 };
@@ -330,14 +361,17 @@ namespace GoPresenter
                 _mediaView.ForwardSecondaryVideoRequested += OnMediaForwardSecondary;
                 _mediaView.SelectionStateChanged += hasSelection =>
                 {
+                    OptMediaAddToSchedule.IsEnabled = hasSelection;
                     OptMediaEdit.IsEnabled = hasSelection;
                     OptMediaDelete.IsEnabled = hasSelection;
                 };
+                
                 // Progress + loop wiring
                 _mediaView.PrimarySeekRequested   += pct => OnMediaSeekPrimary(pct);
                 _mediaView.SecondarySeekRequested += pct => OnMediaSeekSecondary(pct);
                 _mediaView.PrimaryLoopChanged     += _ => { /* primary loop is polled via IsPrimaryLoopEnabled */ };
                 _mediaView.SecondaryLoopChanged   += loopOn => _output.LoopEnabled = loopOn;
+                
                 // Start the progress poll timer
                 _mediaProgressTimer.Start();
             }
@@ -378,6 +412,7 @@ namespace GoPresenter
                 _presentationsView.PreviewOutputRequested += OnPresentationPreview;
                 _presentationsView.SelectionStateChanged += hasSelection =>
                 {
+                    OptPresentationsAddToSchedule.IsEnabled = hasSelection;
                     OptPresentationsEdit.IsEnabled = hasSelection;
                     OptPresentationsDelete.IsEnabled = hasSelection;
                 };
@@ -390,14 +425,41 @@ namespace GoPresenter
             UpdateHeaderNavButtons("Presentations");
         }
 
-        // ── Options Bar Handlers ──────────────────────────────────────────────
+        // ── Navigation Bar Handlers ───────────────────────────────────────────
 
-        // Songs Options
         private void OptSongsAddToSchedule_Click(object sender, RoutedEventArgs e)
         {
             if (_songsView?.SelectedSong != null)
                 SharedScheduleView.AddItem(new ScheduleItem(_songsView.SelectedSong));
         }
+
+        private void OptScriptureAddToSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_scriptureView?.SelectedPassage != null)
+                SharedScheduleView.AddItem(new ScheduleItem(_scriptureView.SelectedPassage));
+        }
+
+        private void OptAnnouncementsAddToSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_announcementsView?.SelectedAnnouncement != null)
+                SharedScheduleView.AddItem(new ScheduleItem(_announcementsView.SelectedAnnouncement));
+        }
+
+        private void OptMediaAddToSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_mediaView?.SelectedMedia != null)
+                SharedScheduleView.AddItem(new ScheduleItem(_mediaView.SelectedMedia));
+        }
+
+        private void OptPresentationsAddToSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (_presentationsView?.SelectedMedia != null)
+                SharedScheduleView.AddItem(new ScheduleItem(_presentationsView.SelectedMedia));
+        }
+
+        // ── Options Bar Handlers ──────────────────────────────────────────────
+
+        // Songs Options
         private void OptSongsAdd_Click(object sender, RoutedEventArgs e) => _songsView?.AddSong();
         private void OptSongsEdit_Click(object sender, RoutedEventArgs e) => _songsView?.EditSong();
         private void OptSongsDelete_Click(object sender, RoutedEventArgs e) => _songsView?.DeleteSong();

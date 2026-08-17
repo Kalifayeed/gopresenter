@@ -49,6 +49,18 @@ namespace GoPresenter.Views
         public void EditPresentation() => BtnDetailEdit_Click(this, new RoutedEventArgs());
         public void DeletePresentation() => BtnDelete_Click(this, new RoutedEventArgs());
 
+        public MediaItem? SelectedMedia => _selected;
+        
+        public void SelectMedia(MediaItem item)
+        {
+            var match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
+            if (match != null)
+            {
+                MediaList.SelectedItem = match;
+                MediaList.ScrollIntoView(match);
+            }
+        }
+
 
         public ObservableCollection<SlideItem> Slides { get; set; } = new();
         public ObservableCollection<SlideItem> LiveSlides { get; set; } = new();

@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace GoPresenter.Models
 {
     /// <summary>
-    /// A live schedule entry wrapping a <see cref="Song"/>.
+    /// A live schedule entry wrapping an item (Song, ScripturePassage, Announcement, MediaItem, etc.).
     /// Implements <see cref="INotifyPropertyChanged"/> so the UI stays in sync.
     /// </summary>
     public class ScheduleItem : INotifyPropertyChanged
@@ -12,11 +12,44 @@ namespace GoPresenter.Models
         private bool _isActive;
         private bool _isNext;
 
-        public Song Song { get; }
+        public object Item { get; }
 
-        /// <summary>Displayed title (delegated to the wrapped song).</summary>
-        public string Title  => Song.Title;
-        public string Artist => Song.Artist;
+        public ScheduleItem(object item)
+        {
+            Item = item;
+        }
+
+        public string Title
+        {
+            get
+            {
+                return Item switch
+                {
+                    Song s => s.Title,
+                    ScriptureVerse v => v.Reference,
+                    ScripturePassage p => p.Reference,
+                    Announcement a => a.Title,
+                    MediaItem m => m.Label,
+                    _ => "Unknown"
+                };
+            }
+        }
+
+        public string Artist
+        {
+            get
+            {
+                return Item switch
+                {
+                    Song s => s.Artist,
+                    ScriptureVerse v => v.Translation,
+                    ScripturePassage p => p.Translation,
+                    Announcement a => "Announcement",
+                    MediaItem m => char.ToUpper(m.MediaType[0]) + m.MediaType.Substring(1),
+                    _ => string.Empty
+                };
+            }
+        }
 
         /// <summary>True when this item is currently live on the secondary monitor.</summary>
         public bool IsActive
@@ -36,11 +69,6 @@ namespace GoPresenter.Models
             IsActive ? "LIVE" :
             IsNext   ? "NEXT" :
             string.Empty;
-
-        public ScheduleItem(Song song)
-        {
-            Song = song;
-        }
 
         public event PropertyChangedEventHandler? PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string? name = null)

@@ -20,6 +20,25 @@ namespace GoPresenter.Views
         /// <summary>Raised to push text to the primary (preview) monitor.</summary>
         public event Action<string?, string, double, string?, string?, double>? PreviewNextOutputRequested;
 
+        public event Action<bool>? SelectionStateChanged;
+
+        public ScripturePassage? SelectedPassage
+        {
+            get
+            {
+                if (_currentVerses == null || _currentVerses.Count == 0) return null;
+                return new ScripturePassage
+                {
+                    Book = _currentVerses.First().Book,
+                    Chapter = _currentVerses.First().Chapter,
+                    StartVerse = _currentVerses.First().Verse,
+                    EndVerse = _currentVerses.Last().Verse,
+                    Translation = _currentVerses.First().Translation,
+                    Verses = _currentVerses.ToList()
+                };
+            }
+        }
+
         // ── State ─────────────────────────────────────────────────────────────
 
         private List<ScriptureVerse>  _currentVerses  = new();
@@ -40,6 +59,12 @@ namespace GoPresenter.Views
         {
             ScripturePopup.PlacementTarget = target;
             ScripturePopup.IsOpen = true;
+        }
+
+        public void SelectPassage(ScripturePassage passage)
+        {
+            ShowPassage(passage.Verses, passage.Reference);
+            SetTranslation(passage.Translation);
         }
 
         public IReadOnlyList<string> GetAvailableTranslations() => ScriptureRepository.Translations;
@@ -634,6 +659,7 @@ namespace GoPresenter.Views
         private void ShowPassage(List<ScriptureVerse> verses, string reference)
         {
             _currentVerses  = verses;
+            SelectionStateChanged?.Invoke(_currentVerses.Count > 0);
 
             SlidesListPrimary.ItemsSource = verses;
             if (verses.Count > 0)

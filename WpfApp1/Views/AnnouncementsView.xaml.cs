@@ -46,6 +46,18 @@ namespace GoPresenter.Views
         public void AddAnnouncement() => BtnAdd_Click(this, new RoutedEventArgs());
         public void EditAnnouncement() => BtnEdit_Click(this, new RoutedEventArgs());
         public void DeleteAnnouncement() => BtnDelete_Click(this, new RoutedEventArgs());
+        
+        public Announcement? SelectedAnnouncement => _selected;
+
+        public void SelectAnnouncement(Announcement ann)
+        {
+            var match = AnnList.Items.Cast<Announcement>().FirstOrDefault(a => a.Id == ann.Id);
+            if (match != null)
+            {
+                AnnList.SelectedItem = match;
+                AnnList.ScrollIntoView(match);
+            }
+        }
 
         // ── List management ───────────────────────────────────────────────────
 

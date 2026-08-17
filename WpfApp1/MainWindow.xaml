@@ -512,6 +512,8 @@
 
                 <!-- 2. Scripture Options -->
                 <StackPanel x:Name="OptionsScripturePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptScriptureAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptScriptureAddToSchedule_Click"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
                     <TextBlock Text="Bible Version" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptScriptureTranslation" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureTranslation_SelectionChanged"/>
                     <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
@@ -584,6 +586,8 @@
 
                 <!-- 3. Announcements Options -->
                 <StackPanel x:Name="OptionsAnnouncementsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptAnnouncementsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsAddToSchedule_Click"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
                     <Button x:Name="OptAnnouncementsAdd" Content="＋ Add Announcement" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptAnnouncementsAdd_Click"/>
                     <Button x:Name="OptAnnouncementsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsEdit_Click"/>
                     <Button x:Name="OptAnnouncementsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptAnnouncementsDelete_Click"/>
@@ -591,6 +595,8 @@
 
                 <!-- 4. Media Options -->
                 <StackPanel x:Name="OptionsMediaPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptMediaAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaAddToSchedule_Click"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
                     <Button x:Name="OptMediaAdd" Content="＋ Add Media" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptMediaAdd_Click"/>
                     <Button x:Name="OptMediaEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaEdit_Click"/>
                     <Button x:Name="OptMediaDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptMediaDelete_Click"/>
@@ -598,6 +604,8 @@
 
                 <!-- 5. Presentations (PPT) Options -->
                 <StackPanel x:Name="OptionsPresentationsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="OptPresentationsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsAddToSchedule_Click"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
                     <Button x:Name="OptPresentationsAdd" Content="＋ Add PPT" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptPresentationsAdd_Click"/>
                     <Button x:Name="OptPresentationsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsEdit_Click"/>
                     <Button x:Name="OptPresentationsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptPresentationsDelete_Click"/>
