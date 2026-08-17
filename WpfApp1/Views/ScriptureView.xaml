@@ -591,7 +591,8 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ItemContainerStyle="{StaticResource ResultItem}"
                          SelectionChanged="ResultsList_SelectionChanged"
-                         PreviewMouseLeftButtonDown="ResultsList_PreviewMouseLeftButtonDown">
+                         PreviewMouseLeftButtonDown="ResultsList_PreviewMouseLeftButtonDown"
+                         PreviewKeyDown="ResultsList_PreviewKeyDown">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -736,6 +737,7 @@
                                  HorizontalContentAlignment="Stretch"
                                  SelectionChanged="SlidesListPrimary_SelectionChanged"
                                  PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
+                                 PreviewKeyDown="SlidesListPrimary_PreviewKeyDown"
                                  MouseDoubleClick="SlidesListPrimary_MouseDoubleClick"
                                  SelectionMode="Single"
                                  ItemContainerStyle="{StaticResource VerseListItemStyle}"

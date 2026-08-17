@@ -287,7 +287,24 @@ namespace GoPresenter.Views
                 {
                     TbBook.Text = _suggestedBook;
                 }
-                LoadPassageFromInput();
+                
+                string? book = GetCurrentBook();
+                int.TryParse(TbChapter.Text, out int chapter);
+                if (chapter < 1) chapter = 1;
+                int.TryParse(TbVerse.Text, out int startVerse);
+                if (startVerse < 1) startVerse = 1;
+
+                if (book != null && SlidesListPrimary.SelectedItem is ScriptureVerse currentVerse && 
+                    currentVerse.Book == book && 
+                    currentVerse.Chapter == chapter && 
+                    currentVerse.Verse == startVerse)
+                {
+                    MakePrimarySlideLive();
+                }
+                else
+                {
+                    LoadPassageFromInput();
+                }
                 e.Handled = true;
             }
             else if (e.Key == Key.Down && LbBookSuggestions.Visibility == Visibility.Visible && LbBookSuggestions.Items.Count > 0)
@@ -364,7 +381,23 @@ namespace GoPresenter.Views
         {
             if (e.Key == Key.Enter)
             {
-                LoadPassageFromInput();
+                string? book = GetCurrentBook();
+                int.TryParse(TbChapter.Text, out int chapter);
+                if (chapter < 1) chapter = 1;
+                int.TryParse(TbVerse.Text, out int startVerse);
+                if (startVerse < 1) startVerse = 1;
+
+                if (book != null && SlidesListPrimary.SelectedItem is ScriptureVerse currentVerse && 
+                    currentVerse.Book == book && 
+                    currentVerse.Chapter == chapter && 
+                    currentVerse.Verse == startVerse)
+                {
+                    MakePrimarySlideLive();
+                }
+                else
+                {
+                    LoadPassageFromInput();
+                }
                 e.Handled = true;
             }
             else if (e.Key == Key.Right)
@@ -391,7 +424,23 @@ namespace GoPresenter.Views
         {
             if (e.Key == Key.Enter)
             {
-                LoadPassageFromInput();
+                string? book = GetCurrentBook();
+                int.TryParse(TbChapter.Text, out int chapter);
+                if (chapter < 1) chapter = 1;
+                int.TryParse(TbVerse.Text, out int startVerse);
+                if (startVerse < 1) startVerse = 1;
+
+                if (book != null && SlidesListPrimary.SelectedItem is ScriptureVerse currentVerse && 
+                    currentVerse.Book == book && 
+                    currentVerse.Chapter == chapter && 
+                    currentVerse.Verse == startVerse)
+                {
+                    MakePrimarySlideLive();
+                }
+                else
+                {
+                    LoadPassageFromInput();
+                }
                 e.Handled = true;
             }
             else if (e.Key == Key.Left)
@@ -567,6 +616,13 @@ namespace GoPresenter.Views
         private void TbSearch_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (e.Key == System.Windows.Input.Key.Enter) RunSearch();
+            else if (e.Key == System.Windows.Input.Key.Down && ResultsList.Items.Count > 0)
+            {
+                ResultsList.SelectedIndex = 0;
+                if (ResultsList.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem item)
+                    item.Focus();
+                e.Handled = true;
+            }
         }
 
         /// <summary>Auto-search after a short delay while the user is typing.</summary>
@@ -860,6 +916,28 @@ namespace GoPresenter.Views
             }
         }
         
+        private void SlidesListPrimary_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                MakePrimarySlideLive();
+                e.Handled = true;
+            }
+        }
+
+        private void ResultsList_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                if (ResultsList.SelectedItem is ScriptureVerse v)
+                {
+                    LoadVerseFromSearchResult(v);
+                    MakePrimarySlideLive();
+                }
+                e.Handled = true;
+            }
+        }
+
         private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
