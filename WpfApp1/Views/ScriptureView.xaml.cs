@@ -777,8 +777,15 @@ namespace GoPresenter.Views
 
         private string GetSelectedReferenceColor()
         {
-            if (CbReferenceColor?.SelectedItem is ComboBoxItem item && item.Tag is string hex)
-                return hex;
+            if (CbReferenceColor?.SelectedItem is ComboBoxItem item)
+            {
+                if (item.Tag != null) return item.Tag.ToString() ?? "#FFFF00";
+                if (item.Content != null) return item.Content.ToString() ?? "#FFFF00";
+            }
+            else if (CbReferenceColor != null && !string.IsNullOrWhiteSpace(CbReferenceColor.Text))
+            {
+                return CbReferenceColor.Text;
+            }
             return "#FFFF00";
         }
 
@@ -821,9 +828,18 @@ namespace GoPresenter.Views
 
         private double GetSelectedReferenceFontSize()
         {
-            if (CbReferenceFontSize?.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString() ?? item.Content?.ToString(), out double size))
-                return size;
-            return 40;
+            if (CbReferenceFontSize?.SelectedItem is ComboBoxItem item)
+            {
+                string? val = item.Tag?.ToString() ?? item.Content?.ToString();
+                if (!string.IsNullOrWhiteSpace(val) && double.TryParse(val, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double size))
+                    return size;
+            }
+            else if (CbReferenceFontSize != null && !string.IsNullOrWhiteSpace(CbReferenceFontSize.Text))
+            {
+                if (double.TryParse(CbReferenceFontSize.Text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double typedSize))
+                    return typedSize;
+            }
+            return 40.0;
         }
 
         private void CbReferenceColor_SelectionChanged(object sender, SelectionChangedEventArgs e)
