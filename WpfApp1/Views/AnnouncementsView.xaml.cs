@@ -75,10 +75,36 @@ namespace GoPresenter.Views
         public void SelectAnnouncement(Announcement ann)
         {
             var match = AnnList.Items.Cast<Announcement>().FirstOrDefault(a => a.Id == ann.Id);
+            if (match == null)
+            {
+                if (string.IsNullOrEmpty(ann.ImagePath) && RbTabText != null) RbTabText.IsChecked = true;
+                else if (!string.IsNullOrEmpty(ann.ImagePath) && RbTabPicture != null) RbTabPicture.IsChecked = true;
+
+                RefreshList();
+                match = AnnList.Items.Cast<Announcement>().FirstOrDefault(a => a.Id == ann.Id);
+            }
             if (match != null)
             {
+                _selected = match;
+                bool wasSelected = (AnnList.SelectedItem == match);
                 AnnList.SelectedItem = match;
                 AnnList.ScrollIntoView(match);
+
+                if (wasSelected)
+                {
+                    PreviewOutputRequested?.Invoke(match);
+                    _previewedId = match.Id;
+                }
+            }
+        }
+
+        public void MakeLive(Announcement? ann = null)
+        {
+            var item = ann ?? _selected ?? AnnList.SelectedItem as Announcement;
+            if (item != null)
+            {
+                ShowLiveDetail(item);
+                ItemWentLive?.Invoke(item);
             }
         }
 
@@ -295,6 +321,7 @@ namespace GoPresenter.Views
             ShowDetail(AnnList.SelectedItem as Announcement);
             if (_selected != null)
             {
+                PreviewOutputRequested?.Invoke(_selected);
                 _previewedId = _selected.Id;
             }
         }

@@ -55,10 +55,22 @@ namespace GoPresenter.Views
         public void SelectMedia(MediaItem item)
         {
             var match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
+            if (match == null)
+            {
+                RefreshList();
+                match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
+            }
             if (match != null)
             {
+                _selected = match;
+                bool wasSelected = (MediaList.SelectedItem == match);
                 MediaList.SelectedItem = match;
                 MediaList.ScrollIntoView(match);
+
+                if (wasSelected && ListPrimarySlides.Items.Count > 0 && ListPrimarySlides.SelectedItem is SlideItem slide)
+                {
+                    PreviewOutputRequested?.Invoke(slide.ImagePath);
+                }
             }
         }
 

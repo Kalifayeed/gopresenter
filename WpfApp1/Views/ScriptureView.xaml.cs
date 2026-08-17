@@ -99,6 +99,48 @@ namespace GoPresenter.Views
             }
         }
 
+        public void MakeLive(string? text = null)
+        {
+            if (_currentVerses != null && _currentVerses.Count > 0)
+            {
+                if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
+                {
+                    SlidesListPrimary.SelectedIndex = 0;
+                }
+
+                if (SlidesListPrimary.SelectedItem != null)
+                {
+                    bool isNewPassageLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
+
+                    if (isNewPassageLive)
+                    {
+                        SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                    }
+                    
+                    _isSyncing = true;
+                    if (text != null)
+                    {
+                        var match = SlidesListSecondary.Items.Cast<ScriptureVerse>().FirstOrDefault(v => v.MainText == text);
+                        if (match != null) SlidesListSecondary.SelectedItem = match;
+                    }
+                    else 
+                    {
+                        SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                    }
+                    
+                    if (SlidesListSecondary.SelectedItem != null)
+                        SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                    _isSyncing = false;
+                    
+                    var passage = SelectedPassage;
+                    if (passage != null)
+                    {
+                        ItemWentLive?.Invoke(passage);
+                    }
+                }
+            }
+        }
+
         public void SetFontSize(double size)
         {
             if (CbFontSize != null)
@@ -138,16 +180,25 @@ namespace GoPresenter.Views
             TbStatus.Text = "Checking Bible database…";
             LbAllBooks.ItemsSource = ScriptureRepository.AllBooks;
 
-            // Populate Translations FIRST so the dropdown is never empty
+            string? currentSelection = CbTranslation.SelectedItem as string;
+            
             _loading = true;
             foreach (var t in ScriptureRepository.Translations)
             {
                 CbTranslation.Items.Add(t);
                 LbQuickVersions.Items.Add(t);
             }
-            // Default to KJV
-            CbTranslation.SelectedItem = CbTranslation.Items.Contains("KJV") ? "KJV" : CbTranslation.Items[0];
-            LbQuickVersions.SelectedItem = CbTranslation.SelectedItem;
+            
+            if (currentSelection != null && CbTranslation.Items.Contains(currentSelection))
+            {
+                CbTranslation.SelectedItem = currentSelection;
+                LbQuickVersions.SelectedItem = currentSelection;
+            }
+            else
+            {
+                CbTranslation.SelectedItem = CbTranslation.Items.Contains("KJV") ? "KJV" : CbTranslation.Items[0];
+                LbQuickVersions.SelectedItem = CbTranslation.SelectedItem;
+            }
             _loading = false;
 
             if (!ScriptureRepository.IsVersionSeeded("KJV"))

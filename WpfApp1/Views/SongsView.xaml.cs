@@ -79,9 +79,53 @@ namespace GoPresenter.Views
         {
             if (song == null) return;
             var match = SongList.Items.Cast<Song>().FirstOrDefault(s => s.Id == song.Id);
+            if (match == null)
+            {
+                RefreshList();
+                match = SongList.Items.Cast<Song>().FirstOrDefault(s => s.Id == song.Id);
+            }
             if (match != null)
             {
+                _selected = match;
                 SongList.SelectedItem = match;
+            }
+        }
+
+        public void MakeLive(string? text = null)
+        {
+            if (_selected != null)
+            {
+                if (SlidesListPrimary.SelectedIndex < 0 && SlidesListPrimary.Items.Count > 0)
+                {
+                    SlidesListPrimary.SelectedIndex = 0;
+                }
+                
+                if (SlidesListPrimary.SelectedItem != null)
+                {
+                    bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
+
+                    if (isNewSongLive)
+                    {
+                        SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                    }
+                    
+                    _isSyncing = true;
+                    if (text != null)
+                    {
+                        var match = SlidesListSecondary.Items.Cast<object>().FirstOrDefault(o => (o.GetType().GetProperty("Text")?.GetValue(o) as string) == text);
+                        if (match != null) SlidesListSecondary.SelectedItem = match;
+                    }
+                    else 
+                    {
+                        SlidesListSecondary.SelectedIndex = SlidesListPrimary.SelectedIndex;
+                    }
+                    
+                    if (SlidesListSecondary.SelectedItem != null)
+                        SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
+                    _isSyncing = false;
+                    
+                    ItemWentLive?.Invoke(_selected);
+                }
             }
         }
 

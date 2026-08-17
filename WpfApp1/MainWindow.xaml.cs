@@ -115,29 +115,29 @@ namespace GoPresenter
 
                         if (item.Item is Song song)
                         {
-                            NavigateToSongs();
+                            NavigateToSongs(false);
                             _songsView?.SelectSong(song);
                         }
                         else if (item.Item is ScripturePassage passage)
                         {
-                            NavigateToScripture();
+                            NavigateToScripture(false);
                             _scriptureView?.SelectPassage(passage);
                         }
                         else if (item.Item is Announcement announcement)
                         {
-                            NavigateToAnnouncements();
+                            NavigateToAnnouncements(false);
                             _announcementsView?.SelectAnnouncement(announcement);
                         }
                         else if (item.Item is MediaItem media)
                         {
                             if (media.MediaType == "presentation")
                             {
-                                NavigateToPresentations();
+                                NavigateToPresentations(false);
                                 _presentationsView?.SelectMedia(media);
                             }
                             else
                             {
-                                NavigateToMedia();
+                                NavigateToMedia(false);
                                 _mediaView?.SelectMedia(media);
                             }
                         }
@@ -290,7 +290,7 @@ namespace GoPresenter
             container.Content = SharedScheduleView;
         }
 
-        public void NavigateToSongs()
+        public void NavigateToSongs(bool refreshPreview = true)
         {
             if (_songsView == null)
             {
@@ -314,11 +314,11 @@ namespace GoPresenter
             if (_songsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _songsView;
             UpdateGlobalPanels();
-            _songsView.RefreshPreview();
+            if (refreshPreview) _songsView.RefreshPreview();
             UpdateHeaderNavButtons("Songs");
         }
 
-        public void NavigateToScripture()
+        public void NavigateToScripture(bool refreshPreview = true)
         {
             if (_scriptureView == null)
             {
@@ -347,11 +347,11 @@ namespace GoPresenter
             if (_scriptureView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _scriptureView;
             UpdateGlobalPanels();
-            _scriptureView.RefreshPreview();
+            if (refreshPreview) _scriptureView.RefreshPreview();
             UpdateHeaderNavButtons("Scripture");
         }
 
-        public void NavigateToAnnouncements()
+        public void NavigateToAnnouncements(bool refreshPreview = true)
         {
             if (_announcementsView == null)
             {
@@ -375,11 +375,11 @@ namespace GoPresenter
             if (_announcementsView.FindName("ScheduleContainer") is ContentControl c2) AttachScheduleView(c2);
             MainContentArea.Content = _announcementsView;
             UpdateGlobalPanels();
-            _announcementsView.RefreshPreview();
+            if (refreshPreview) _announcementsView.RefreshPreview();
             UpdateHeaderNavButtons("Announcements");
         }
 
-        public void NavigateToMedia()
+        public void NavigateToMedia(bool refreshPreview = true)
         {
             if (_mediaView == null)
             {
@@ -445,7 +445,7 @@ namespace GoPresenter
             UpdateHeaderNavButtons("Themes");
         }
 
-        public void NavigateToPresentations()
+        public void NavigateToPresentations(bool refreshPreview = true)
         {
             if (_presentationsView == null)
             {
@@ -469,7 +469,7 @@ namespace GoPresenter
             if (_presentationsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _presentationsView;
             UpdateGlobalPanels();
-            _presentationsView.RefreshPreview();
+            if (refreshPreview) _presentationsView.RefreshPreview();
             UpdateHeaderNavButtons("Presentations");
         }
 
@@ -1713,23 +1713,27 @@ namespace GoPresenter
             if (_primaryFullContent.StartsWith("MEDIA:"))
             {
                 OnMediaOutput(_primaryFullContent.Substring(6));
+                if (MainContentArea.Content is MediaView mv) mv.MakeLive(_primaryFullContent.Substring(6));
             }
             else if (_primaryFullContent.StartsWith("ANN:"))
             {
                 if (_primaryAnnouncement != null)
                 {
                     OnAnnouncementOutput(_primaryAnnouncement);
+                    if (MainContentArea.Content is AnnouncementsView av) av.MakeLive(_primaryAnnouncement);
                 }
             }
             else if (_primaryFullContent.StartsWith("PPT:"))
             {
                 string slidePath = _primaryFullContent.Substring(4);
                 OnPresentationOutput(slidePath);
-                _presentationsView?.MakeLive(slidePath);
+                if (MainContentArea.Content is PresentationsView pv) pv.MakeLive(slidePath);
             }
             else
             {
                 OnSendToOutput(_primaryFullContent, _primaryColorHex, _primaryFontSize, _primaryReferenceText, _primaryReferenceColorHex, _primaryReferenceFontSize);
+                if (MainContentArea.Content is SongsView sv) sv.MakeLive(_primaryFullContent);
+                else if (MainContentArea.Content is ScriptureView scv) scv.MakeLive(_primaryFullContent);
             }
         }
 

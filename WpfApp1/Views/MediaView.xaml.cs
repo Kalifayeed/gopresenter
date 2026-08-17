@@ -173,10 +173,42 @@ namespace GoPresenter.Views
         public void SelectMedia(MediaItem item)
         {
             var match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
+            if (match == null)
+            {
+                if (item.MediaType == "video" && RbTabVideo != null) RbTabVideo.IsChecked = true;
+                else if (item.MediaType == "feed" && RbTabFeed != null) RbTabFeed.IsChecked = true;
+                else if (item.MediaType == "image" && RbTabPicture != null) RbTabPicture.IsChecked = true;
+                
+                RefreshList();
+                match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
+            }
+
             if (match != null)
             {
+                _selected = match;
+                bool wasSelected = (MediaList.SelectedItem == match);
                 MediaList.SelectedItem = match;
                 MediaList.ScrollIntoView(match);
+                
+                if (wasSelected)
+                {
+                    PreviewOutputRequested?.Invoke(match.FilePath);
+                    _previewedPath = match.FilePath;
+                }
+            }
+        }
+
+        public void MakeLive(string? path = null)
+        {
+            if (_selected != null)
+            {
+                ShowLiveDetail(_selected);
+                ItemWentLive?.Invoke(_selected);
+            }
+            else if (MediaList.SelectedItem is MediaItem m)
+            {
+                ShowLiveDetail(m);
+                ItemWentLive?.Invoke(m);
             }
         }
         public void Play()    => PlayVideoRequested?.Invoke();
