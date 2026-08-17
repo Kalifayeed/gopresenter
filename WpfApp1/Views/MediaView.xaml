@@ -245,7 +245,7 @@
 
             <!-- Tabs -->
             <Border Grid.Row="5" Background="#0D1117" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#1E293B">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <RadioButton x:Name="RbTabPicture" Content="Picture" IsChecked="True" Checked="RbMediaType_Checked"
                                  Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,12,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
                         <RadioButton.Template>
