@@ -625,7 +625,6 @@
         <Grid Grid.Row="2" Background="#1A1A2E">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" MinWidth="380"/>
-                <ColumnDefinition Width="4"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -633,9 +632,7 @@
                             Grid.Column="0"
                             Focusable="False"/>
 
-            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="#0D1117" Cursor="SizeWE"/>
-
-            <Grid Grid.Column="2" x:Name="GlobalDetailPanel">
+            <Grid Grid.Column="1" x:Name="GlobalDetailPanel">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="240"/>

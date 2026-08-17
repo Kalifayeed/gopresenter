@@ -438,9 +438,10 @@ namespace GoPresenter
                 };
             }
 
-            AttachPreviewBar(_themesView.PreviewContainer);
+            AttachPreviewBar(GlobalPreviewBarContainer);
             if (_themesView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
             MainContentArea.Content = _themesView;
+            UpdateGlobalPanels();
             UpdateHeaderNavButtons("Themes");
         }
 

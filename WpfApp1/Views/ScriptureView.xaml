@@ -228,9 +228,8 @@
         <Grid.ColumnDefinitions>
             <!-- Left panel: pickers + search -->
             <ColumnDefinition Width="380" MinWidth="260"/>
-            <ColumnDefinition Width="4"/>
             <!-- Right panel: passage preview -->
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="0"/>
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════  LEFT: Browse + Search  ══════════════ -->
@@ -455,20 +454,23 @@
                                 </TextBlock>
                                 <TextBox x:Name="TbBook" Text="Genesis"
                                          Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2"
-                                         TextChanged="TbBook_TextChanged" PreviewKeyDown="TbBook_PreviewKeyDown"/>
+                                         TextChanged="TbBook_TextChanged" PreviewKeyDown="TbBook_PreviewKeyDown"
+                                         GotKeyboardFocus="TextBox_GotKeyboardFocus" PreviewMouseLeftButtonDown="TextBox_PreviewMouseLeftButtonDown"/>
                             </Grid>
                                      
                             <TextBlock Text=" " Foreground="#4A5568" VerticalAlignment="Center"/>
                             
                             <TextBox x:Name="TbChapter" Text="1"
                                      Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
-                                     PreviewKeyDown="TbChapter_PreviewKeyDown" TextChanged="TbChapter_TextChanged"/>
+                                     PreviewKeyDown="TbChapter_PreviewKeyDown" TextChanged="TbChapter_TextChanged"
+                                     GotKeyboardFocus="TextBox_GotKeyboardFocus" PreviewMouseLeftButtonDown="TextBox_PreviewMouseLeftButtonDown"/>
                                      
                             <TextBlock Text=":" Foreground="#E2E8F0" FontSize="13" VerticalAlignment="Center" Margin="1,0,1,2" FontWeight="Bold"/>
                             
                             <TextBox x:Name="TbVerse" Text="1"
                                      Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
-                                     PreviewKeyDown="TbVerse_PreviewKeyDown" TextChanged="TbVerse_TextChanged"/>
+                                     PreviewKeyDown="TbVerse_PreviewKeyDown" TextChanged="TbVerse_TextChanged"
+                                     GotKeyboardFocus="TextBox_GotKeyboardFocus" PreviewMouseLeftButtonDown="TextBox_PreviewMouseLeftButtonDown"/>
                         </StackPanel>
                     </Border>
 
@@ -683,12 +685,8 @@
             </Border>
         </Grid>
 
-        <!-- Splitter -->
-        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
-                      Background="#0D1117" Cursor="SizeWE"/>
-
         <!-- ══════════════  RIGHT: Passage preview  ══════════════ -->
-        <Grid Grid.Column="2" Background="#1A1A2E">
+        <Grid Grid.Column="1" Background="#1A1A2E">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="240"/>

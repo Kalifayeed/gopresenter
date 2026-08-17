@@ -110,10 +110,8 @@
         <Grid.ColumnDefinitions>
             <!-- Theme list panel -->
             <ColumnDefinition Width="380" MinWidth="260"/>
-            <!-- Resizable splitter -->
-            <ColumnDefinition Width="4"/>
             <!-- Detail / preview panel -->
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="0"/>
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════════  LEFT: theme list  ══════════════════ -->
@@ -275,15 +273,8 @@
             </Border>
         </Grid>
 
-        <!-- ══════════════════  SPLITTER  ══════════════════ -->
-        <GridSplitter Grid.Column="1"
-                      Width="4"
-                      HorizontalAlignment="Stretch"
-                      Background="#0D1117"
-                      Cursor="SizeWE"/>
-
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
-        <Grid Grid.Column="2" Background="#1A1A2E" x:Name="ThemesRightPanel">
+        <Grid Grid.Column="1" Background="#1A1A2E" x:Name="ThemesRightPanel">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="240"/>
