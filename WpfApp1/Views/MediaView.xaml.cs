@@ -37,6 +37,7 @@ namespace GoPresenter.Views
         public event Action? ForwardSecondaryVideoRequested;
 
         public event Action<bool>? SelectionStateChanged;
+        public event Action<object>? ItemWentLive;
 
         // Progress/loop events — MainWindow subscribes to drive seek and loop
         public event Action<double>? PrimarySeekRequested;     // 0–100 percent
@@ -443,6 +444,7 @@ namespace GoPresenter.Views
                         // Second enter: display to secondary monitor
                         ShowLiveDetail(_selected);
                         SendToOutputRequested?.Invoke(_selected.FilePath);
+                        ItemWentLive?.Invoke(_selected);
                     }
                     e.Handled = true;
                 }
@@ -457,6 +459,7 @@ namespace GoPresenter.Views
                     {
                         ShowLiveDetail(item);
                         SendToOutputRequested?.Invoke(item.FilePath);
+                        ItemWentLive?.Invoke(item);
                     }
                     e.Handled = true;
                 }

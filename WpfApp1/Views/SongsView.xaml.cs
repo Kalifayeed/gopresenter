@@ -34,6 +34,7 @@ namespace GoPresenter.Views
         /// Raised when selection state changes.
         /// </summary>
         public event Action<bool>? SelectionStateChanged;
+        public event Action<object>? ItemWentLive;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -456,9 +457,9 @@ namespace GoPresenter.Views
                         {
                             SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
-                            if (isNewSongLive)
+                            if (isNewSongLive && _selected != null)
                             {
-                                // Schedule UI is handled in MainWindow.
+                                ItemWentLive?.Invoke(_selected);
                             }
                         }
                     }

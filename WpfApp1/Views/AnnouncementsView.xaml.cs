@@ -23,6 +23,7 @@ namespace GoPresenter.Views
         public event Action<Announcement>? PreviewOutputRequested;
 
         public event Action<bool>? SelectionStateChanged;
+        public event Action<object>? ItemWentLive;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -296,12 +297,14 @@ namespace GoPresenter.Views
                 {
                     ShowLiveDetail(_selected);
                     SendToOutputRequested?.Invoke(_selected);
+                    ItemWentLive?.Invoke(_selected);
                     e.Handled = true;
                 }
                 else if (AnnList.SelectedItem is Announcement ann)
                 {
                     ShowLiveDetail(ann);
                     SendToOutputRequested?.Invoke(ann);
+                    ItemWentLive?.Invoke(ann);
                     e.Handled = true;
                 }
                 else if (AnnList.Items.Count > 0)
@@ -311,6 +314,7 @@ namespace GoPresenter.Views
                     {
                         ShowLiveDetail(firstAnn);
                         SendToOutputRequested?.Invoke(firstAnn);
+                        ItemWentLive?.Invoke(firstAnn);
                         e.Handled = true;
                     }
                 }

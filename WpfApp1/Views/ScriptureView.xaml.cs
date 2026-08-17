@@ -21,6 +21,7 @@ namespace GoPresenter.Views
         public event Action<string?, string, double, string?, string?, double>? PreviewNextOutputRequested;
 
         public event Action<bool>? SelectionStateChanged;
+        public event Action<object>? ItemWentLive;
 
         public ScripturePassage? SelectedPassage
         {
@@ -854,6 +855,10 @@ namespace GoPresenter.Views
                         if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
                         {
                             SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                            if (SelectedPassage != null)
+                            {
+                                ItemWentLive?.Invoke(SelectedPassage);
+                            }
                         }
                         
                         _isSyncing = true;

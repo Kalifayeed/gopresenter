@@ -32,6 +32,7 @@ namespace GoPresenter.Views
         public event Action<string>? SendToOutputRequested;
         public event Action<string>? PreviewOutputRequested;
         public event Action<bool>? SelectionStateChanged;
+        public event Action<object>? ItemWentLive;
 
         // ── State ─────────────────────────────────────────────────────────────
 
@@ -84,6 +85,10 @@ namespace GoPresenter.Views
                 foreach (var s in Slides)
                 {
                     LiveSlides.Add(s);
+                }
+                if (_selected != null)
+                {
+                    ItemWentLive?.Invoke(_selected);
                 }
             }
             

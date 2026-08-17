@@ -49,6 +49,9 @@ namespace GoPresenter
         private PresentationsView?  _presentationsView;
         private readonly PreviewBarView _previewBar = new PreviewBarView();
         public readonly ScheduleView SharedScheduleView = new ScheduleView();
+        
+        private ScheduleItem? _currentPreviewedScheduleItem;
+        private ScheduleItem? _currentLiveScheduleItem;
 
         public Border PrimaryPreviewBorder => _previewBar.PrimaryPreviewBorder;
         public MediaElement PrimaryVideoPreview => _previewBar.PrimaryVideoPreview;
@@ -105,7 +108,9 @@ namespace GoPresenter
                 {
                     SharedScheduleView.ItemSelected += item =>
                     {
-                        if (item?.Item == null) return;
+                        if (item == null) return;
+                        
+                        _currentPreviewedScheduleItem = item;
 
                         if (item.Item is Song song)
                         {
@@ -115,7 +120,6 @@ namespace GoPresenter
                         else if (item.Item is ScripturePassage passage)
                         {
                             NavigateToScripture();
-                            // If _scriptureView has a method to select/show the passage, we'd call it here
                             _scriptureView?.SelectPassage(passage);
                         }
                         else if (item.Item is Announcement announcement)
@@ -280,6 +284,7 @@ namespace GoPresenter
                 _songsView = new SongsView();
                 _songsView.SendToOutputRequested  += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
                 _songsView.PreviewNextRequested   += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
+                _songsView.ItemWentLive += AdvanceScheduleIfLive;
                 _songsView.SelectionStateChanged  += hasSelection =>
                 {
                     OptSongsAddToSchedule.IsEnabled = hasSelection;
@@ -302,6 +307,7 @@ namespace GoPresenter
                 _scriptureView = new ScriptureView();
                 _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
                 _scriptureView.PreviewNextOutputRequested += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
+                _scriptureView.ItemWentLive += AdvanceScheduleIfLive;
                 _scriptureView.SelectionStateChanged += hasSelection =>
                 {
                     OptScriptureAddToSchedule.IsEnabled = hasSelection;
@@ -329,6 +335,7 @@ namespace GoPresenter
                 _announcementsView = new AnnouncementsView();
                 _announcementsView.SendToOutputRequested += OnAnnouncementOutput;
                 _announcementsView.PreviewOutputRequested += OnAnnouncementPreview;
+                _announcementsView.ItemWentLive += AdvanceScheduleIfLive;
                 _announcementsView.SelectionStateChanged += hasSelection =>
                 {
                     OptAnnouncementsAddToSchedule.IsEnabled = hasSelection;
@@ -338,7 +345,7 @@ namespace GoPresenter
             }
 
             AttachPreviewBar(_announcementsView.PreviewContainer);
-            if (_announcementsView.FindName("ScheduleContainer") is ContentControl c) AttachScheduleView(c);
+            if (_announcementsView.FindName("ScheduleContainer") is ContentControl c2) AttachScheduleView(c2);
             MainContentArea.Content = _announcementsView;
             _announcementsView.RefreshPreview();
             UpdateHeaderNavButtons("Announcements");
@@ -351,6 +358,7 @@ namespace GoPresenter
                 _mediaView = new MediaView();
                 _mediaView.SendToOutputRequested += OnMediaOutput;
                 _mediaView.PreviewOutputRequested += OnMediaPreview;
+                _mediaView.ItemWentLive += AdvanceScheduleIfLive;
                 _mediaView.PlayVideoRequested += OnMediaPlay;
                 _mediaView.PauseVideoRequested += OnMediaPause;
                 _mediaView.RewindVideoRequested += OnMediaRewind;
@@ -410,6 +418,7 @@ namespace GoPresenter
                 _presentationsView = new PresentationsView();
                 _presentationsView.SendToOutputRequested += OnPresentationOutput;
                 _presentationsView.PreviewOutputRequested += OnPresentationPreview;
+                _presentationsView.ItemWentLive += AdvanceScheduleIfLive;
                 _presentationsView.SelectionStateChanged += hasSelection =>
                 {
                     OptPresentationsAddToSchedule.IsEnabled = hasSelection;
@@ -1390,6 +1399,7 @@ namespace GoPresenter
         private void OnMediaOutput(string filePath)
         {
             EnsureNotBlackout();
+            
             _isSecondaryCleared = false;
             _secondaryFullContent = "MEDIA:" + filePath;
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
@@ -1565,6 +1575,7 @@ namespace GoPresenter
         private void OnPresentationOutput(string slidePath)
         {
             EnsureNotBlackout();
+            
             StopSecondaryVideo();
             _isSecondaryCleared = false;
             _secondaryFullContent = "PPT:" + slidePath;
@@ -1929,6 +1940,42 @@ namespace GoPresenter
                     }
                 }
             });
+        }
+        private bool IsSameContent(object? a, object? b)
+        {
+            if (a == null || b == null) return false;
+            if (a.GetType() != b.GetType()) return false;
+            
+            if (a is Song sa && b is Song sb) return sa.Id == sb.Id;
+            if (a is Announcement aa && b is Announcement ab) return aa.Id == ab.Id;
+            if (a is MediaItem ma && b is MediaItem mb) return ma.Id == mb.Id;
+            if (a is ScripturePassage spa && b is ScripturePassage spb)
+            {
+                return spa.Book == spb.Book && spa.Chapter == spb.Chapter && 
+                       spa.StartVerse == spb.StartVerse && spa.EndVerse == spb.EndVerse &&
+                       spa.Translation == spb.Translation;
+            }
+            return false;
+        }
+
+        private void AdvanceScheduleIfLive(object itemThatWentLive)
+        {
+            if (_currentPreviewedScheduleItem != null && 
+                IsSameContent(_currentPreviewedScheduleItem.Item, itemThatWentLive))
+            {
+                _currentLiveScheduleItem = _currentPreviewedScheduleItem;
+                int liveIndex = SharedScheduleView.Schedule.IndexOf(_currentLiveScheduleItem);
+                if (liveIndex >= 0)
+                {
+                    SharedScheduleView.UpdateScheduleMarkers(liveIndex);
+                    int nextIndex = liveIndex + 1;
+                    if (nextIndex < SharedScheduleView.Schedule.Count)
+                    {
+                        var nextItem = SharedScheduleView.Schedule[nextIndex];
+                        SharedScheduleView.ScheduleList.SelectedItem = nextItem;
+                    }
+                }
+            }
         }
     }
 }
