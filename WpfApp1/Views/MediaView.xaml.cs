@@ -73,6 +73,15 @@ namespace GoPresenter.Views
                 ? MediaRepository.GetAll().Where(m => m.MediaType != "presentation").ToList()
                 : MediaRepository.Search(query).Where(m => m.MediaType != "presentation").ToList();
 
+            if (RbTabVideo?.IsChecked == true)
+            {
+                items = items.Where(m => m.MediaType == "video").ToList();
+            }
+            else
+            {
+                items = items.Where(m => m.MediaType != "video").ToList();
+            }
+
             MediaList.ItemsSource = items;
             TbMediaCount.Text     = items.Count == 1 ? "1 item" : $"{items.Count} items";
 
@@ -364,5 +373,13 @@ namespace GoPresenter.Views
         private void BtnPlaySecondary_Click(object sender, RoutedEventArgs e) => PlaySecondaryVideoRequested?.Invoke();
         private void BtnPauseSecondary_Click(object sender, RoutedEventArgs e) => PauseSecondaryVideoRequested?.Invoke();
         private void BtnForwardSecondary_Click(object sender, RoutedEventArgs e) => ForwardSecondaryVideoRequested?.Invoke();
+
+        private void RbMediaType_Checked(object sender, RoutedEventArgs e)
+        {
+            if (IsLoaded)
+            {
+                RefreshList(TbSearch.Text);
+            }
+        }
     }
 }

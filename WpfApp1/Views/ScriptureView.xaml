@@ -244,6 +244,7 @@
                 <RowDefinition Height="Auto"/>   <!-- tab strip -->
                 <RowDefinition Height="Auto"/>   <!-- tab content (pickers OR search) -->
                 <RowDefinition Height="*"/>      <!-- results list -->
+                <RowDefinition Height="Auto"/>   <!-- quick version select -->
                 <RowDefinition Height="Auto"/>   <!-- status -->
             </Grid.RowDefinitions>
 
@@ -628,8 +629,52 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Quick Bible Version Select -->
+            <Border Grid.Row="6" Background="#0D1117" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#1E293B">
+                <ListBox x:Name="LbQuickVersions" 
+                         Background="Transparent" 
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         SelectionChanged="LbQuickVersions_SelectionChanged">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="6,2"/>
+                            <Setter Property="Margin" Value="0,0,4,0"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Foreground" Value="#E2E8F0"/>
+                            <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+                            <Setter Property="FontSize" Value="10"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#2D3748"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#3182CE"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Border>
+
             <!-- Status -->
-            <Border Grid.Row="6" Background="#16213E"
+            <Border Grid.Row="7" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbStatus" FontFamily="Segoe UI" FontSize="12"

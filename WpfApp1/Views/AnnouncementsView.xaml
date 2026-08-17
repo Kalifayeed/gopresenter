@@ -127,6 +127,7 @@
                 <RowDefinition Height="Auto"/>  <!-- Nav Bar -->
                 <RowDefinition Height="Auto"/>  <!-- search  -->
                 <RowDefinition Height="*"/>     <!-- list    -->
+                <RowDefinition Height="Auto"/>  <!-- tabs    -->
                 <RowDefinition Height="Auto"/>  <!-- status  -->
             </Grid.RowDefinitions>
 
@@ -252,8 +253,52 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
+            <!-- Tabs -->
+            <Border Grid.Row="5" Background="#0D1117" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#1E293B">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <RadioButton x:Name="RbTabPicture" Content="Picture" IsChecked="True" Checked="RbMediaType_Checked"
+                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,12,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                        <RadioButton.Template>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#3182CE"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </RadioButton.Template>
+                    </RadioButton>
+                    <RadioButton x:Name="RbTabVideo" Content="Video" Checked="RbMediaType_Checked"
+                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                        <RadioButton.Template>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#3182CE"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </RadioButton.Template>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
+
             <!-- Status bar -->
-            <Border Grid.Row="5" Background="#16213E"
+            <Border Grid.Row="6" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbAnnCount"

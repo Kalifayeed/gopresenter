@@ -55,6 +55,15 @@ namespace GoPresenter.Views
                 ? AnnouncementRepository.GetAll()
                 : AnnouncementRepository.Search(query);
 
+            if (RbTabVideo?.IsChecked == true)
+            {
+                announcements = announcements.Where(a => !string.IsNullOrEmpty(a.ImagePath) && MediaItem.DetectType(a.ImagePath) == "video").ToList();
+            }
+            else
+            {
+                announcements = announcements.Where(a => string.IsNullOrEmpty(a.ImagePath) || MediaItem.DetectType(a.ImagePath) != "video").ToList();
+            }
+
             AnnList.ItemsSource = announcements;
             TbAnnCount.Text     = announcements.Count == 1
                 ? "1 announcement"
@@ -305,6 +314,14 @@ namespace GoPresenter.Views
         private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             RefreshList(TbSearch.Text);
+        }
+
+        private void RbMediaType_Checked(object sender, RoutedEventArgs e)
+        {
+            if (IsLoaded)
+            {
+                RefreshList(TbSearch.Text);
+            }
         }
     }
 }

@@ -94,9 +94,13 @@ namespace GoPresenter.Views
             // Populate Translations FIRST so the dropdown is never empty
             _loading = true;
             foreach (var t in ScriptureRepository.Translations)
+            {
                 CbTranslation.Items.Add(t);
+                LbQuickVersions.Items.Add(t);
+            }
             // Default to KJV
             CbTranslation.SelectedItem = CbTranslation.Items.Contains("KJV") ? "KJV" : CbTranslation.Items[0];
+            LbQuickVersions.SelectedItem = CbTranslation.SelectedItem;
             _loading = false;
 
             if (!ScriptureRepository.IsVersionSeeded("KJV"))
@@ -418,6 +422,12 @@ namespace GoPresenter.Views
             
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
 
+            if (LbQuickVersions != null && LbQuickVersions.SelectedItem?.ToString() != translation)
+            {
+                _loading = true;
+                LbQuickVersions.SelectedItem = translation;
+                _loading = false;
+            }
 
             if (_currentVerses.Count == 0) return;
 
@@ -833,6 +843,16 @@ namespace GoPresenter.Views
                     }
                     e.Handled = true;
                 }
+            }
+        }
+
+        private void LbQuickVersions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || LbQuickVersions.SelectedItem == null) return;
+            
+            if (CbTranslation.SelectedItem != LbQuickVersions.SelectedItem)
+            {
+                CbTranslation.SelectedItem = LbQuickVersions.SelectedItem;
             }
         }
     }
