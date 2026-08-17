@@ -275,126 +275,116 @@
 
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
         <Grid Grid.Column="1" Background="#1A1A2E" x:Name="ThemesRightPanel">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="240"/>
-            </Grid.RowDefinitions>
+            <!-- Empty-state placeholder -->
+            <StackPanel x:Name="PanelEmpty"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                <TextBlock Text="🎨"
+                           FontSize="52"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,12"/>
+                <TextBlock Text="Select a theme to preview it"
+                           FontFamily="Segoe UI"
+                           FontSize="16"
+                           Foreground="#2D3748"
+                           HorizontalAlignment="Center"/>
+                <TextBlock Text="or click Upload Image to add one"
+                           FontFamily="Segoe UI"
+                           FontSize="13"
+                           Foreground="#1E293B"
+                           HorizontalAlignment="Center"
+                           Margin="0,6,0,0"/>
+            </StackPanel>
 
-            <Grid Grid.Row="0">
-                <!-- Empty-state placeholder -->
-                <StackPanel x:Name="PanelEmpty"
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Center">
-                    <TextBlock Text="🎨"
-                               FontSize="52"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,12"/>
-                    <TextBlock Text="Select a theme to preview it"
-                               FontFamily="Segoe UI"
-                               FontSize="16"
-                               Foreground="#2D3748"
-                               HorizontalAlignment="Center"/>
-                    <TextBlock Text="or click Upload Image to add one"
-                               FontFamily="Segoe UI"
-                               FontSize="13"
-                               Foreground="#1E293B"
-                               HorizontalAlignment="Center"
-                               Margin="0,6,0,0"/>
-                </StackPanel>
+            <!-- Detail panel (visible when a theme is selected) -->
+            <Grid x:Name="PanelDetail" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- header     -->
+                    <RowDefinition Height="*"/>     <!-- preview    -->
+                </Grid.RowDefinitions>
 
-                <!-- Detail panel (visible when a theme is selected) -->
-                <Grid x:Name="PanelDetail" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>  <!-- header     -->
-                        <RowDefinition Height="*"/>     <!-- preview    -->
-                    </Grid.RowDefinitions>
-
-                    <!-- Theme header -->
-                    <Border Grid.Row="0"
-                            Background="#131929"
-                            BorderBrush="#1E293B"
-                            BorderThickness="0,0,0,1"
-                            Padding="24,16">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="TbDetailName"
-                                       Text=""
+                <!-- Theme header -->
+                <Border Grid.Row="0"
+                        Background="#131929"
+                        BorderBrush="#1E293B"
+                        BorderThickness="0,0,0,1"
+                        Padding="24,16">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="TbDetailName"
+                                   Text=""
+                                   FontFamily="Segoe UI Semibold"
+                                   FontSize="22"
+                                   Foreground="#E2E8F0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <Border x:Name="DetailDefaultBadge"
+                                Background="#276749"
+                                CornerRadius="12"
+                                Padding="10,4"
+                                VerticalAlignment="Center"
+                                Margin="12,0,0,0"
+                                Visibility="Collapsed">
+                            <TextBlock Text="DEFAULT"
                                        FontFamily="Segoe UI Semibold"
-                                       FontSize="22"
-                                       Foreground="#E2E8F0"
+                                       FontSize="11"
+                                       Foreground="White"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Preview + settings -->
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="24,20">
+                    <StackPanel>
+                        <!-- Big preview -->
+                        <Border x:Name="DetailPreviewBorder"
+                                Height="260"
+                                CornerRadius="10"
+                                Background="Black"
+                                ClipToBounds="True"
+                                Margin="0,0,0,20">
+                            <TextBlock x:Name="DetailPreviewText"
+                                       Text="Sample Text&#x0a;Second Line"
+                                       FontSize="32"
+                                       Foreground="White"
+                                       HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"/>
-                            <Border x:Name="DetailDefaultBadge"
-                                    Background="#276749"
-                                    CornerRadius="12"
-                                    Padding="10,4"
-                                    VerticalAlignment="Center"
-                                    Margin="12,0,0,0"
-                                    Visibility="Collapsed">
-                                <TextBlock Text="DEFAULT"
-                                           FontFamily="Segoe UI Semibold"
-                                           FontSize="11"
-                                           Foreground="White"/>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="24"
+                                       FontFamily="Segoe UI"/>
+                        </Border>
 
-                    <!-- Preview + settings -->
-                    <ScrollViewer Grid.Row="1"
-                                  VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  Padding="24,20">
-                        <StackPanel>
-                            <!-- Big preview -->
-                            <Border x:Name="DetailPreviewBorder"
-                                    Height="260"
-                                    CornerRadius="10"
-                                    Background="Black"
-                                    ClipToBounds="True"
-                                    Margin="0,0,0,20">
-                                <TextBlock x:Name="DetailPreviewText"
-                                           Text="Sample Text&#x0a;Second Line"
-                                           FontSize="32"
-                                           Foreground="White"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           TextAlignment="Center"
-                                           TextWrapping="Wrap"
-                                           Margin="24"
-                                           FontFamily="Segoe UI"/>
-                            </Border>
+                        <!-- Settings info rows -->
+                        <Border Background="#131929"
+                                CornerRadius="8"
+                                Padding="18,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                            <!-- Settings info rows -->
-                            <Border Background="#131929"
-                                    CornerRadius="8"
-                                    Padding="18,14">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <!-- BG Image -->
-                                    <Grid Grid.Row="0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="130"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="BG Image"
-                                                   Foreground="#4A5568" FontFamily="Segoe UI" FontSize="13"/>
-                                        <TextBlock x:Name="DetailBgImage" Grid.Column="1"
-                                                   Text="—"
-                                                   Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                    </Grid>
+                                <!-- BG Image -->
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="BG Image"
+                                               Foreground="#4A5568" FontFamily="Segoe UI" FontSize="13"/>
+                                    <TextBlock x:Name="DetailBgImage" Grid.Column="1"
+                                               Text="—"
+                                               Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                 </Grid>
-                            </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
-
-            <!-- Preview bar container -->
-            <ContentControl x:Name="PreviewContainer" Grid.Row="1"/>
         </Grid>
     </Grid>
 </UserControl>
