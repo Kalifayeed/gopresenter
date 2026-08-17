@@ -37,6 +37,10 @@
                       Volume="1"
                       ScrubbingEnabled="False"/>
 
+        <!-- ②.b VLC Video layer (For DirectShow / ATEM capture) -->
+        <vlc:VideoView x:Name="VlcVideoView"
+                       Visibility="Collapsed" />
+
         <Grid x:Name="TextLayer" Visibility="Collapsed">
             <Border x:Name="TextBox"
                     VerticalAlignment="Center"

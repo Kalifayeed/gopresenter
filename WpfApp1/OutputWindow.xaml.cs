@@ -12,11 +12,26 @@ namespace GoPresenter
     /// </summary>
     public partial class OutputWindow : Window
     {
+        private LibVLC? _libVLC;
+        private LibVLCSharp.Shared.MediaPlayer? _vlcMediaPlayer;
+
         public OutputWindow()
         {
             InitializeComponent();
             BlackScreenService.SettingsChanged += OnBlackScreenSettingsChanged;
             Closed += (_, _) => BlackScreenService.SettingsChanged -= OnBlackScreenSettingsChanged;
+
+            try
+            {
+                Core.Initialize();
+                _libVLC = new LibVLC();
+                _vlcMediaPlayer = new LibVLCSharp.Shared.MediaPlayer(_libVLC);
+                VlcVideoView.MediaPlayer = _vlcMediaPlayer;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to initialize LibVLC: {ex.Message}");
+            }
         }
 
         private void OnBlackScreenSettingsChanged()
@@ -77,6 +92,7 @@ namespace GoPresenter
             BackgroundLayer.Visibility = Visibility.Visible;
             TextLayer.Visibility       = Visibility.Visible;
             VideoView.Visibility       = Visibility.Collapsed;
+            VlcVideoView.Visibility    = Visibility.Collapsed;
         }
 
         /// <summary>When true the output video restarts automatically on end.</summary>
@@ -87,11 +103,32 @@ namespace GoPresenter
         {
             EnsureNotBlackout();
             TextLayer.Visibility  = Visibility.Collapsed;
-            VideoView.Visibility  = Visibility.Visible;
-            VideoView.Source = new Uri(filePath, UriKind.Absolute);
-            VideoView.MediaEnded -= VideoView_MediaEnded; // avoid duplicate subscription
-            VideoView.MediaEnded += VideoView_MediaEnded;
-            VideoView.Play();
+            
+            if (filePath.StartsWith("dshow://", StringComparison.OrdinalIgnoreCase))
+            {
+                VideoView.Visibility = Visibility.Collapsed;
+                if (_libVLC != null && _vlcMediaPlayer != null)
+                {
+                    VlcVideoView.Visibility = Visibility.Visible;
+                    var media = new Media(_libVLC, filePath, FromType.FromLocation);
+                    
+                    // For DirectShow, ensure we specify the video device if possible
+                    if (filePath.Equals("dshow://", StringComparison.OrdinalIgnoreCase))
+                    {
+                        media.AddOption(":dshow-vdev=Blackmagic Design");
+                    }
+                    _vlcMediaPlayer.Play(media);
+                }
+            }
+            else
+            {
+                VlcVideoView.Visibility = Visibility.Collapsed;
+                VideoView.Visibility  = Visibility.Visible;
+                VideoView.Source = new Uri(filePath, UriKind.Absolute);
+                VideoView.MediaEnded -= VideoView_MediaEnded; // avoid duplicate subscription
+                VideoView.MediaEnded += VideoView_MediaEnded;
+                VideoView.Play();
+            }
         }
 
         private void VideoView_MediaEnded(object sender, RoutedEventArgs e)
@@ -103,8 +140,16 @@ namespace GoPresenter
             }
         }
 
-        public void PauseVideo() { VideoView.Pause(); }
-        public void ResumeVideo() { VideoView.Play(); }
+        public void PauseVideo() 
+        { 
+            VideoView.Pause(); 
+            _vlcMediaPlayer?.Pause();
+        }
+        public void ResumeVideo() 
+        { 
+            VideoView.Play(); 
+            if (_vlcMediaPlayer?.State == VLCState.Paused) _vlcMediaPlayer?.Play();
+        }
         public void SeekVideo(TimeSpan offset)
         {
             var newPos = VideoView.Position + offset;
@@ -190,6 +235,12 @@ namespace GoPresenter
                 VideoView.Close();
                 VideoView.Source = null;
                 VideoView.Visibility = Visibility.Collapsed;
+                
+                if (_vlcMediaPlayer != null && _vlcMediaPlayer.IsPlaying)
+                {
+                    _vlcMediaPlayer.Stop();
+                }
+                VlcVideoView.Visibility = Visibility.Collapsed;
             }
             catch { }
         }

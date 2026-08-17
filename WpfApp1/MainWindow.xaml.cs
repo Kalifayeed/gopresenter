@@ -1289,7 +1289,14 @@ namespace GoPresenter
             TbPrimaryPreviewContent.Text = "";
             
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
-            if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
+            if (filePath.StartsWith("dshow://", StringComparison.OrdinalIgnoreCase))
+            {
+                StopPrimaryVideo();
+                PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3182CE"));
+                TbPrimaryPreviewContent.Text = "ATEM LIVE FEED";
+                TbPrimaryPreviewContent.Foreground = Brushes.White;
+            }
+            else if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
                 StopPrimaryVideo();
                 try
@@ -1324,7 +1331,16 @@ namespace GoPresenter
             _isSecondaryCleared = false;
             _secondaryFullContent = "MEDIA:" + filePath;
             var ext = System.IO.Path.GetExtension(filePath).ToLower();
-            if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
+            
+            if (filePath.StartsWith("dshow://", StringComparison.OrdinalIgnoreCase))
+            {
+                StopSecondaryVideo();
+                SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E53E3E")); // Red to indicate LIVE
+                TbSecondaryPreviewContent.Text = "ATEM LIVE FEED (LIVE)";
+                TbSecondaryPreviewContent.Foreground = Brushes.White;
+                _output.PlayVideo(filePath);
+            }
+            else if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
                 StopSecondaryVideo();
                 // Background image

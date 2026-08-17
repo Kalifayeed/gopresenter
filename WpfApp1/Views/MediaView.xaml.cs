@@ -153,17 +153,34 @@ namespace GoPresenter.Views
 
         private void RefreshList(string? query = null)
         {
-            var items = string.IsNullOrWhiteSpace(query)
-                ? MediaRepository.GetAll().Where(m => m.MediaType != "presentation").ToList()
-                : MediaRepository.Search(query).Where(m => m.MediaType != "presentation").ToList();
+            var items = new List<MediaItem>();
 
-            if (RbTabVideo?.IsChecked == true)
+            if (RbTabFeed?.IsChecked == true)
             {
-                items = items.Where(m => m.MediaType == "video").ToList();
+                // Virtual item for ATEM Feed
+                items.Add(new MediaItem 
+                { 
+                    Id = "-1", 
+                    DisplayName = "ATEM Live Feed", 
+                    FilePath = "dshow://", 
+                    MediaType = "feed", 
+                    FileSizeBytes = 0 
+                });
             }
             else
             {
-                items = items.Where(m => m.MediaType != "video").ToList();
+                var allItems = string.IsNullOrWhiteSpace(query)
+                    ? MediaRepository.GetAll().Where(m => m.MediaType != "presentation").ToList()
+                    : MediaRepository.Search(query).Where(m => m.MediaType != "presentation").ToList();
+
+                if (RbTabVideo?.IsChecked == true)
+                {
+                    items = allItems.Where(m => m.MediaType == "video").ToList();
+                }
+                else
+                {
+                    items = allItems.Where(m => m.MediaType != "video" && m.MediaType != "feed").ToList();
+                }
             }
 
             MediaList.ItemsSource = items;
@@ -445,6 +462,14 @@ namespace GoPresenter.Views
         private void BtnForwardSecondary_Click(object sender, RoutedEventArgs e) => ForwardSecondaryVideoRequested?.Invoke();
 
         private void RbMediaType_Checked(object sender, RoutedEventArgs e)
+        {
+            if (IsLoaded)
+            {
+                RefreshList(TbSearch.Text);
+            }
+        }
+        
+        private void RbTabFeed_Checked(object sender, RoutedEventArgs e)
         {
             if (IsLoaded)
             {
