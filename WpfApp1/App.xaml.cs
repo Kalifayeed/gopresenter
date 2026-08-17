@@ -12,6 +12,8 @@ namespace GoPresenter
         private OutputWindow? _outputWindow;
         private MainWindow? _mainWindow;
 
+        private ConfidenceWindow? _confidenceWindow;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -42,11 +44,12 @@ namespace GoPresenter
             DatabaseService.Initialize();
 
             _outputWindow = new OutputWindow();
+            _confidenceWindow = new ConfidenceWindow();
             
             var screens = Screen.AllScreens.ToList();
             
             // Launch the operator (control) window
-            _mainWindow = new MainWindow(_outputWindow);
+            _mainWindow = new MainWindow(_outputWindow, _confidenceWindow);
             MainWindow = _mainWindow;
             
             var configuredControlMonitor = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName");

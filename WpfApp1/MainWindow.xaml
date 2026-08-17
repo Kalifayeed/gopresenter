@@ -363,6 +363,7 @@
                     <Button x:Name="BtnPresentations" Content="📊  PPT"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnThemes"        Content="🎨  Themes"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnSettings"      Content="🖥️  Monitors"        Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="12,0,0,0"/>
+                    <Button x:Name="BtnEmergency"     Content="🚨  Emergency"      Style="{StaticResource NavButtonStyle}" Click="BtnEmergency_Click" Margin="12,0,0,0" Foreground="#F56565"/>
                 </StackPanel>
 
                 <!-- Output status indicator -->
@@ -713,6 +714,42 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
 
+                        <!-- Confidence Monitor -->
+                        <TextBlock Text="Confidence Monitor (Stage Display)" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="#F8FAFC" Margin="0,0,0,4"/>
+                        <TextBlock Text="Screen facing the presenter for stage view" FontFamily="Segoe UI" FontSize="11"
+                                   Foreground="#64748B" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="CbPopupConfidence"
+                                  Style="{StaticResource DarkComboBoxStyle}"
+                                  Margin="0,0,0,14">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}" FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Button x:Name="BtnIdentifyMonitors" Content="👁️ Identify Displays" Margin="0,0,0,14"
+                                Background="#334155" Foreground="#CBD5E1"
+                                BorderThickness="0" Padding="14,8"
+                                FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
+                                Cursor="Hand" Click="BtnIdentifyMonitors_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="IdentifyBd" Background="{TemplateBinding Background}" CornerRadius="6"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="IdentifyBd" Property="Background" Value="#475569"/>
+                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
                         <!-- Detection status message -->
                         <Border Background="#0F172A" CornerRadius="6" Padding="10,8" Margin="0,0,0,14" BorderBrush="#1E293B" BorderThickness="1">
                             <TextBlock x:Name="TbPopupScreenInfo" Text="Detecting displays..." FontFamily="Segoe UI" FontSize="11"
@@ -853,6 +890,98 @@
                                 </Button.Template>
                             </Button>
                         </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ═══════════════════════  EMERGENCY POPUP  ═══════════════════════ -->
+        <Popup x:Name="EmergencyPopup"
+               PlacementTarget="{Binding ElementName=BtnEmergency}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+                    CornerRadius="10" Padding="22" Width="400">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
+                </Border.Effect>
+                <StackPanel>
+                    <!-- Popup Header -->
+                    <DockPanel Margin="0,0,0,14" LastChildFill="False">
+                        <TextBlock Text="🚨 Emergency Message" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" Foreground="#F56565" DockPanel.Dock="Left"/>
+                        <Button x:Name="BtnCloseEmergencyPopup" DockPanel.Dock="Right" Content="✕" 
+                                Background="Transparent" Foreground="#94A3B8" BorderThickness="0" 
+                                Cursor="Hand" FontSize="13" FontWeight="Bold" Padding="6,2"
+                                Click="BtnCloseEmergencyPopup_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="CloseBorder" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="CloseBorder" Property="Background" Value="#334155"/>
+                                            <Setter Property="Foreground" Value="#F8FAFC"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DockPanel>
+
+                    <!-- Divider -->
+                    <Border Height="1" Background="#334155" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="Enter message to display on the Confidence Monitor:" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                    
+                    <TextBox x:Name="TxtEmergencyMessage" Height="80" TextWrapping="Wrap" AcceptsReturn="True"
+                             Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8"
+                             FontFamily="Segoe UI" FontSize="14" Margin="0,0,0,14"/>
+
+                    <!-- Actions -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="BtnClearEmergency" Content="Clear Alert" Margin="0,0,8,0"
+                                Background="#334155" Foreground="#CBD5E1"
+                                BorderThickness="0" Padding="14,8"
+                                FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
+                                Cursor="Hand" Click="BtnClearEmergency_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="ClrBd" Background="{TemplateBinding Background}" CornerRadius="6"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="ClrBd" Property="Background" Value="#475569"/>
+                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Button x:Name="BtnSendEmergency" Content="Send Alert"
+                                Background="#E53E3E" Foreground="White"
+                                BorderThickness="0" Padding="16,8"
+                                FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                                Cursor="Hand" Click="BtnSendEmergency_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="SendBd" Background="{TemplateBinding Background}" CornerRadius="6"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="SendBd" Property="Background" Value="#C53030"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </StackPanel>
                 </StackPanel>
             </Border>

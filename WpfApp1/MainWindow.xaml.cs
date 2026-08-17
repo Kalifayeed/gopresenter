@@ -20,6 +20,7 @@ namespace GoPresenter
     public partial class MainWindow : Window
     {
         private readonly OutputWindow _output;
+        private readonly ConfidenceWindow? _confidenceWindow;
         private bool _isBlackout = false;
         private bool _isSecondaryCleared = false;
         private string? _popupPendingImagePath;
@@ -60,10 +61,11 @@ namespace GoPresenter
         public Button BtnClearSecondary => _previewBar.BtnClearSecondary;
         public Button BtnLiveSecondary => _previewBar.BtnLiveSecondary;
 
-        public MainWindow(OutputWindow output)
+        public MainWindow(OutputWindow output, ConfidenceWindow? confidenceWindow = null)
         {
             InitializeComponent();
             _output = output;
+            _confidenceWindow = confidenceWindow;
 
             _mediaProgressTimer = new System.Windows.Threading.DispatcherTimer
                 { Interval = TimeSpan.FromMilliseconds(250) };
@@ -85,6 +87,7 @@ namespace GoPresenter
                 SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
                 BlackScreenService.SettingsChanged -= OnGlobalBlackScreenSettingsChanged;
                 _output?.Close();
+                _confidenceWindow?.Close();
             };
 
             // Default to Songs section on startup
@@ -538,9 +541,13 @@ namespace GoPresenter
 
             CbPopupPrimary.ItemsSource = primaryModels;
             CbPopupSecondary.ItemsSource = secondaryModels;
+            
+            var confidenceModels = new List<ScreenModel>(secondaryModels);
+            CbPopupConfidence.ItemsSource = confidenceModels;
 
             var ctrlConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
             var outputConfig = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName") ?? "";
+            var confConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ConfidenceMonitorName") ?? "";
 
             // Find matching selection for Primary
             var selectedPrimary = primaryModels.FirstOrDefault(m => !string.IsNullOrEmpty(ctrlConfig) && m.DeviceName == ctrlConfig);
@@ -561,6 +568,14 @@ namespace GoPresenter
                                     ?? secondaryModels[0];
             }
             CbPopupSecondary.SelectedItem = selectedSecondary;
+
+            // Find matching selection for Confidence
+            var selectedConfidence = confidenceModels.FirstOrDefault(m => !string.IsNullOrEmpty(confConfig) && m.DeviceName == confConfig);
+            if (selectedConfidence == null)
+            {
+                selectedConfidence = confidenceModels.FirstOrDefault(m => m.DeviceName == "NONE") ?? confidenceModels[0];
+            }
+            CbPopupConfidence.SelectedItem = selectedConfidence;
 
             // Status message
             if (screens.Count == 0)
@@ -810,6 +825,11 @@ namespace GoPresenter
             {
                 GoPresenter.Repositories.SettingsRepository.SetValue("OutputMonitorName", secondary.DeviceName);
             }
+            
+            if (CbPopupConfidence.SelectedItem is ScreenModel confidence)
+            {
+                GoPresenter.Repositories.SettingsRepository.SetValue("ConfidenceMonitorName", confidence.DeviceName);
+            }
 
             // Immediately apply the new monitor configuration
             ApplySavedMonitorConfiguration();
@@ -827,6 +847,59 @@ namespace GoPresenter
                 MonitorsPopup.IsOpen = false;
             };
             timer.Start();
+        }
+
+        private void BtnIdentifyMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            var screens = WpfScreenHelper.Screen.AllScreens.ToList();
+            for (int i = 0; i < screens.Count; i++)
+            {
+                var screen = screens[i];
+                string name = $"Screen {i + 1}";
+                
+                var identifyWin = new IdentifyWindow(name)
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Left = screen.WpfBounds.Left,
+                    Top = screen.WpfBounds.Top,
+                    Width = screen.WpfBounds.Width,
+                    Height = screen.WpfBounds.Height
+                };
+                identifyWin.Show();
+            }
+        }
+
+        private void BtnEmergency_Click(object sender, RoutedEventArgs e)
+        {
+            if (EmergencyPopup.IsOpen)
+            {
+                EmergencyPopup.IsOpen = false;
+                return;
+            }
+            EmergencyPopup.IsOpen = true;
+            TxtEmergencyMessage.Focus();
+        }
+
+        private void BtnCloseEmergencyPopup_Click(object sender, RoutedEventArgs e)
+        {
+            EmergencyPopup.IsOpen = false;
+        }
+
+        private void BtnSendEmergency_Click(object sender, RoutedEventArgs e)
+        {
+            string msg = TxtEmergencyMessage.Text.Trim();
+            if (!string.IsNullOrEmpty(msg))
+            {
+                _confidenceWindow?.ShowEmergency(msg);
+                EmergencyPopup.IsOpen = false;
+            }
+        }
+
+        private void BtnClearEmergency_Click(object sender, RoutedEventArgs e)
+        {
+            TxtEmergencyMessage.Text = "";
+            _confidenceWindow?.HideEmergency();
+            EmergencyPopup.IsOpen = false;
         }
 
         public void ApplySavedMonitorConfiguration()
@@ -1049,6 +1122,8 @@ namespace GoPresenter
             RestoreDefaultBackground();
 
             _output.ShowText(text, colorHex, fontSize, referenceText, referenceColorHex, referenceFontSize);
+            _confidenceWindow?.ShowText(text, referenceText);
+
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Inlines.Clear();
             TbSecondaryPreviewContent.Text = string.Empty;
@@ -1698,54 +1773,82 @@ namespace GoPresenter
             {
                 var screens = WpfScreenHelper.Screen.AllScreens.ToList();
                 var outputConfig = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName") ?? "";
+                var confidenceConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ConfidenceMonitorName") ?? "";
 
                 if (outputConfig == "NONE")
                 {
                     _output.Hide();
                     OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
                     OutputStatusText.Text = "Disabled";
-                    return;
-                }
-
-                WpfScreenHelper.Screen? selectedScreen = null;
-                if (!string.IsNullOrEmpty(outputConfig))
-                {
-                    selectedScreen = screens.FirstOrDefault(s => s.DeviceName == outputConfig);
                 }
                 else
                 {
-                    // Auto: pick secondary display if multiple exist
-                    selectedScreen = screens.FirstOrDefault(s => !s.Primary) ?? (screens.Count > 1 ? screens.Last() : null);
-                }
-
-                if (selectedScreen != null)
-                {
-                    _output.WindowStartupLocation = WindowStartupLocation.Manual;
-                    _output.Left = selectedScreen.WpfBounds.Left;
-                    _output.Top = selectedScreen.WpfBounds.Top;
-                    _output.Width = selectedScreen.WpfBounds.Width;
-                    _output.Height = selectedScreen.WpfBounds.Height;
-                    _output.Show();
-
-                    int screenIdx = screens.IndexOf(selectedScreen) + 1;
-                    string screenLabel = screenIdx > 0 ? $"Screen {screenIdx}" : "Display";
-
-                    if (_isBlackout)
+                    WpfScreenHelper.Screen? selectedScreen = null;
+                    if (!string.IsNullOrEmpty(outputConfig))
                     {
-                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E)); // Red
-                        OutputStatusText.Text = "Blackout";
+                        selectedScreen = screens.FirstOrDefault(s => s.DeviceName == outputConfig);
                     }
                     else
                     {
-                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78)); // Green
-                        OutputStatusText.Text = $"Live ({screenLabel})";
+                        // Auto: pick secondary display if multiple exist
+                        selectedScreen = screens.FirstOrDefault(s => !s.Primary) ?? (screens.Count > 1 ? screens.Last() : null);
+                    }
+
+                    if (selectedScreen != null)
+                    {
+                        _output.WindowStartupLocation = WindowStartupLocation.Manual;
+                        _output.Left = selectedScreen.WpfBounds.Left;
+                        _output.Top = selectedScreen.WpfBounds.Top;
+                        _output.Width = selectedScreen.WpfBounds.Width;
+                        _output.Height = selectedScreen.WpfBounds.Height;
+                        _output.Show();
+
+                        int screenIdx = screens.IndexOf(selectedScreen) + 1;
+                        string screenLabel = screenIdx > 0 ? $"Screen {screenIdx}" : "Display";
+
+                        if (_isBlackout)
+                        {
+                            OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E)); // Red
+                            OutputStatusText.Text = "Blackout";
+                        }
+                        else
+                        {
+                            OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78)); // Green
+                            OutputStatusText.Text = $"Live ({screenLabel})";
+                        }
+                    }
+                    else
+                    {
+                        _output.Hide();
+                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
+                        OutputStatusText.Text = "Disconnected";
                     }
                 }
-                else
+
+                // Confidence Monitor Setup
+                if (_confidenceWindow != null)
                 {
-                    _output.Hide();
-                    OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
-                    OutputStatusText.Text = "Disconnected";
+                    if (confidenceConfig == "NONE" || string.IsNullOrEmpty(confidenceConfig))
+                    {
+                        _confidenceWindow.Hide();
+                    }
+                    else
+                    {
+                        WpfScreenHelper.Screen? confScreen = screens.FirstOrDefault(s => s.DeviceName == confidenceConfig);
+                        if (confScreen != null)
+                        {
+                            _confidenceWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+                            _confidenceWindow.Left = confScreen.WpfBounds.Left;
+                            _confidenceWindow.Top = confScreen.WpfBounds.Top;
+                            _confidenceWindow.Width = confScreen.WpfBounds.Width;
+                            _confidenceWindow.Height = confScreen.WpfBounds.Height;
+                            _confidenceWindow.Show();
+                        }
+                        else
+                        {
+                            _confidenceWindow.Hide();
+                        }
+                    }
                 }
             });
         }
