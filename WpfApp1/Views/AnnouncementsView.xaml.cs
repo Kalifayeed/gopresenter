@@ -55,13 +55,13 @@ namespace GoPresenter.Views
                 ? AnnouncementRepository.GetAll()
                 : AnnouncementRepository.Search(query);
 
-            if (RbTabVideo?.IsChecked == true)
+            if (RbTabText?.IsChecked == true)
             {
-                announcements = announcements.Where(a => !string.IsNullOrEmpty(a.ImagePath) && MediaItem.DetectType(a.ImagePath) == "video").ToList();
+                announcements = announcements.Where(a => string.IsNullOrEmpty(a.ImagePath)).ToList();
             }
             else
             {
-                announcements = announcements.Where(a => string.IsNullOrEmpty(a.ImagePath) || MediaItem.DetectType(a.ImagePath) != "video").ToList();
+                announcements = announcements.Where(a => !string.IsNullOrEmpty(a.ImagePath)).ToList();
             }
 
             AnnList.ItemsSource = announcements;

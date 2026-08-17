@@ -257,7 +257,7 @@ namespace GoPresenter.Views
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Title = "Select Announcement Image",
-                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All Files|*.*"
+                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif"
             };
 
             if (dlg.ShowDialog() == true)
