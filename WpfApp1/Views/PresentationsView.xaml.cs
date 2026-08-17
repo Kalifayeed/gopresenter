@@ -111,10 +111,11 @@ namespace GoPresenter.Views
                 {
                     LiveSlides.Add(s);
                 }
-                if (_selected != null)
-                {
-                    ItemWentLive?.Invoke(_selected);
-                }
+            }
+            
+            if (_selected != null)
+            {
+                ItemWentLive?.Invoke(_selected);
             }
             
             if (LiveSlides.Count > 0)

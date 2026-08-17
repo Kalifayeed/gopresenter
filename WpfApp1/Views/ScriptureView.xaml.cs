@@ -889,10 +889,11 @@ namespace GoPresenter.Views
                     if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
                     {
                         SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
-                        if (SelectedPassage != null)
-                        {
-                            ItemWentLive?.Invoke(SelectedPassage);
-                        }
+                    }
+
+                    if (SelectedPassage != null)
+                    {
+                        ItemWentLive?.Invoke(SelectedPassage);
                     }
                     
                     _isSyncing = true;

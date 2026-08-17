@@ -58,10 +58,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background"  Value="#16213E"/>
+                                <Setter TargetName="Bd" Property="Background"  Value="Transparent"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background"  Value="#0F3460"/>
+                                <Setter TargetName="Bd" Property="Background"  Value="Transparent"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -117,54 +117,43 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left: info + status badge -->
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <!-- LIVE / NEXT badge -->
-                            <Border x:Name="StatusBadge"
-                                    CornerRadius="3" Padding="5,1" Margin="0,0,6,0"
-                                    VerticalAlignment="Center">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                <Setter Property="Visibility"  Value="Visible"/>
-                                                <Setter Property="Background"  Value="#276749"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsNext}" Value="True">
-                                                <Setter Property="Visibility"  Value="Visible"/>
-                                                <Setter Property="Background"  Value="#0F3460"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <TextBlock Text="{Binding StatusLabel}"
-                                           FontFamily="Segoe UI Semibold" FontSize="9"
-                                           Foreground="White"/>
-                            </Border>
-                            <TextBlock Text="{Binding Title}"
-                                       FontFamily="Segoe UI Semibold" FontSize="12"
-                                       Foreground="#E2E8F0"
-                                       VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
+                        <!-- Left: title -->
+                        <TextBlock Grid.Column="0" Text="{Binding Title}"
+                                   FontFamily="Segoe UI Semibold" FontSize="12"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#E2E8F0"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                            <Setter Property="Foreground" Value="#48BB78"/> <!-- Green for Live -->
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                            <Setter Property="Foreground" Value="#63B3ED"/> <!-- Blue for Next -->
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <!-- Right: reorder / remove buttons -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal"
                                     VerticalAlignment="Center" Margin="6,0,0,0">
-                            <Button Content="▲" Style="{StaticResource SmallIconBtn}"
+                            <Button Content="↑" Style="{StaticResource SmallIconBtn}"
                                     Background="Transparent" Foreground="#A0AEC0"
-                                    Margin="0,0,2,0" Padding="4,2"
+                                    Margin="0,0,2,0" Padding="2,0"
                                     Tag="{Binding}"
                                     Click="BtnScheduleMoveUp_Click"/>
-                            <Button Content="▼" Style="{StaticResource SmallIconBtn}"
+                            <Button Content="↓" Style="{StaticResource SmallIconBtn}"
                                     Background="Transparent" Foreground="#A0AEC0"
-                                    Margin="0,0,6,0" Padding="4,2"
+                                    Margin="0,0,6,0" Padding="2,0"
                                     Tag="{Binding}"
                                     Click="BtnScheduleMoveDown_Click"/>
                             <Button Content="✕" Style="{StaticResource SmallIconBtn}"
                                     Background="Transparent" Foreground="#E53E3E"
-                                    Padding="4,2"
+                                    Padding="2,0"
                                     Tag="{Binding}"
                                     Click="BtnScheduleRemove_Click"/>
                         </StackPanel>

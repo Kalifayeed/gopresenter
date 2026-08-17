@@ -495,7 +495,7 @@ namespace GoPresenter.Views
                     {
                         SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
-                        if (isNewSongLive && _selected != null)
+                        if (_selected != null)
                         {
                             ItemWentLive?.Invoke(_selected);
                         }
