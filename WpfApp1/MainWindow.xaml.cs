@@ -85,6 +85,7 @@ namespace GoPresenter
             _previewBar.LivePrimaryClicked += BtnLivePrimary_Click;
             _previewBar.ClearSecondaryClicked += BtnClearSecondary_Click;
             _previewBar.LiveSecondaryClicked += BtnLiveSecondary_Click;
+            _previewBar.TextPositionChanged += (s, align) => _output?.SetTextAlignment(align);
 
             Closed += (_, _) => 
             {

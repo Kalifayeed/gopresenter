@@ -50,7 +50,12 @@ namespace GoPresenter
         public void ShowText(string? text, string? colorHex = null, double fontSize = 40, string? referenceText = null, string? referenceColorHex = null, double referenceFontSize = 40)
         {
             EnsureNotBlackout();
-            StopVideo();
+
+            if (string.IsNullOrEmpty(text) && string.IsNullOrEmpty(referenceText))
+            {
+                TextLayer.Visibility = Visibility.Collapsed;
+                return;
+            }
 
             MainTextBlock.Inlines.Clear();
             MainTextBlock.Text = string.Empty;
@@ -89,10 +94,14 @@ namespace GoPresenter
                 MainTextBlock.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = referenceFontSize });
             }
 
+            // Do not stop video or hide video view here to allow text overlay
             BackgroundLayer.Visibility = Visibility.Visible;
             TextLayer.Visibility       = Visibility.Visible;
-            VideoView.Visibility       = Visibility.Collapsed;
-            VlcVideoView.Visibility    = Visibility.Collapsed;
+        }
+
+        public void SetTextAlignment(VerticalAlignment alignment)
+        {
+            TextBox.VerticalAlignment = alignment;
         }
 
         /// <summary>When true the output video restarts automatically on end.</summary>
@@ -102,7 +111,6 @@ namespace GoPresenter
         public void PlayVideo(string filePath)
         {
             EnsureNotBlackout();
-            TextLayer.Visibility  = Visibility.Collapsed;
             
             if (filePath.StartsWith("dshow://", StringComparison.OrdinalIgnoreCase))
             {
@@ -117,6 +125,13 @@ namespace GoPresenter
                     {
                         media.AddOption(":dshow-vdev=Blackmagic Design");
                     }
+                    // Optimize feed to reduce lag
+                    media.AddOption(":network-caching=0");
+                    media.AddOption(":live-caching=0");
+                    media.AddOption(":file-caching=0");
+                    media.AddOption(":clock-jitter=0");
+                    media.AddOption(":clock-synchro=0");
+
                     _vlcMediaPlayer.Play(media);
                 }
             }
