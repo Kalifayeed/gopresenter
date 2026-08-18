@@ -118,16 +118,26 @@ namespace GoPresenter
                         {
                             NavigateToSongs(false);
                             _songsView?.SelectSong(song);
+                            // Ensure primary monitor/preview section updates after selection
+                            _songsView?.RefreshPreview();
+                            // Move focus so Enter key targets the correct view's go-live handler
+                            _songsView?.FocusList();
                         }
                         else if (item.Item is ScripturePassage passage)
                         {
                             NavigateToScripture(false);
                             _scriptureView?.SelectPassage(passage);
+                            _scriptureView?.RefreshPreview();
+                            _scriptureView?.FocusList();
                         }
                         else if (item.Item is Announcement announcement)
                         {
                             NavigateToAnnouncements(false);
                             _announcementsView?.SelectAnnouncement(announcement);
+                            // RefreshPreview ensures primary monitor is updated even if
+                            // SelectAnnouncement was called before the view's Loaded event fired.
+                            _announcementsView?.RefreshPreview();
+                            _announcementsView?.FocusList();
                         }
                         else if (item.Item is MediaItem media)
                         {
@@ -135,11 +145,15 @@ namespace GoPresenter
                             {
                                 NavigateToPresentations(false);
                                 _presentationsView?.SelectMedia(media);
+                                _presentationsView?.RefreshPreview();
+                                _presentationsView?.FocusList();
                             }
                             else
                             {
                                 NavigateToMedia(false);
                                 _mediaView?.SelectMedia(media);
+                                _mediaView?.RefreshPreview();
+                                _mediaView?.FocusList();
                             }
                         }
                     };

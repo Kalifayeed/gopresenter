@@ -51,9 +51,17 @@ namespace GoPresenter.Views
         public void DeletePresentation() => BtnDelete_Click(this, new RoutedEventArgs());
 
         public MediaItem? SelectedMedia => _selected;
+
+        /// <summary>Focuses the presentation list so keyboard Enter triggers go-live.</summary>
+        public void FocusList() => MediaList.Focus();
         
         public void SelectMedia(MediaItem item)
         {
+            // If the list hasn't loaded yet (view just created, Loaded event pending),
+            // force a refresh so we can find the item.
+            if (MediaList.Items.Count == 0)
+                RefreshList();
+
             var match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
             if (match == null)
             {
@@ -63,14 +71,12 @@ namespace GoPresenter.Views
             if (match != null)
             {
                 _selected = match;
-                bool wasSelected = (MediaList.SelectedItem == match);
                 MediaList.SelectedItem = match;
                 MediaList.ScrollIntoView(match);
 
-                if (wasSelected && ListPrimarySlides.Items.Count > 0 && ListPrimarySlides.SelectedItem is SlideItem slide)
-                {
-                    PreviewOutputRequested?.Invoke(slide.ImagePath);
-                }
+                // Always call ShowDetail so slides are loaded and PreviewOutputRequested fires.
+                // The wasSelected guard caused preview to be skipped on cross-type transitions.
+                ShowDetail(match);
             }
         }
 

@@ -89,6 +89,9 @@ namespace GoPresenter.Views
             SetTranslation(passage.Translation);
         }
 
+        /// <summary>Focuses the verse slide list so keyboard Enter triggers go-live.</summary>
+        public void FocusList() => SlidesListPrimary?.Focus();
+
         public IReadOnlyList<string> GetAvailableTranslations() => ScriptureRepository.Translations;
 
         public void SetTranslation(string translation)

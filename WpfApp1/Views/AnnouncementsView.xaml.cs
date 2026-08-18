@@ -72,8 +72,20 @@ namespace GoPresenter.Views
         
         public Announcement? SelectedAnnouncement => _selected;
 
+        /// <summary>Focuses the announcement list so keyboard Enter triggers go-live.</summary>
+        public void FocusList() => AnnList.Focus();
+
         public void SelectAnnouncement(Announcement ann)
         {
+            // If the list hasn't loaded yet (view just created, Loaded event pending),
+            // force a refresh so we can find the item.
+            if (AnnList.Items.Count == 0)
+            {
+                if (string.IsNullOrEmpty(ann.ImagePath) && RbTabText != null) RbTabText.IsChecked = true;
+                else if (!string.IsNullOrEmpty(ann.ImagePath) && RbTabPicture != null) RbTabPicture.IsChecked = true;
+                RefreshList();
+            }
+
             var match = AnnList.Items.Cast<Announcement>().FirstOrDefault(a => a.Id == ann.Id);
             if (match == null)
             {
@@ -86,15 +98,14 @@ namespace GoPresenter.Views
             if (match != null)
             {
                 _selected = match;
-                bool wasSelected = (AnnList.SelectedItem == match);
                 AnnList.SelectedItem = match;
                 AnnList.ScrollIntoView(match);
 
-                if (wasSelected)
-                {
-                    PreviewOutputRequested?.Invoke(match);
-                    _previewedId = match.Id;
-                }
+                // Always invoke preview — AnnList_SelectionChanged only fires when the
+                // item actually changes, so if it was already selected we need to fire
+                // manually. If it wasn't selected, this is a harmless second fire.
+                PreviewOutputRequested?.Invoke(match);
+                _previewedId = match.Id;
             }
         }
 

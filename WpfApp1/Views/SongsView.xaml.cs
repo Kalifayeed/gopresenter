@@ -39,6 +39,10 @@ namespace GoPresenter.Views
         // ── State ─────────────────────────────────────────────────────────────
 
         public Song? SelectedSong => _selected;
+
+        /// <summary>Focuses the song list so keyboard Enter triggers go-live.</summary>
+        public void FocusList() => SongList.Focus();
+
         private Song? _selected;
         private bool  _isSyncing = false;
 

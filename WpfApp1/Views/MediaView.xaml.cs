@@ -170,8 +170,21 @@ namespace GoPresenter.Views
         
         public MediaItem? SelectedMedia => _selected;
         
+        /// <summary>Focuses the media list so keyboard Enter triggers go-live.</summary>
+        public void FocusList() => MediaList.Focus();
+        
         public void SelectMedia(MediaItem item)
         {
+            // If the list hasn't loaded yet (view just created, Loaded event pending),
+            // force a refresh so we can find the item.
+            if (MediaList.Items.Count == 0)
+            {
+                if (item.MediaType == "video" && RbTabVideo != null) RbTabVideo.IsChecked = true;
+                else if (item.MediaType == "feed" && RbTabFeed != null) RbTabFeed.IsChecked = true;
+                else if (item.MediaType == "image" && RbTabPicture != null) RbTabPicture.IsChecked = true;
+                RefreshList();
+            }
+
             var match = MediaList.Items.Cast<MediaItem>().FirstOrDefault(m => m.Id == item.Id);
             if (match == null)
             {
@@ -186,15 +199,14 @@ namespace GoPresenter.Views
             if (match != null)
             {
                 _selected = match;
-                bool wasSelected = (MediaList.SelectedItem == match);
                 MediaList.SelectedItem = match;
                 MediaList.ScrollIntoView(match);
                 
-                if (wasSelected)
-                {
-                    PreviewOutputRequested?.Invoke(match.FilePath);
-                    _previewedPath = match.FilePath;
-                }
+                // Always invoke preview — MediaList_SelectionChanged only fires on an
+                // actual change; if the item was already selected we need this explicit
+                // call. Also ensures the primary monitor updates on cross-type transitions.
+                PreviewOutputRequested?.Invoke(match.FilePath);
+                _previewedPath = match.FilePath;
             }
         }
 
