@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using GoPresenter.Helpers;
 using LibVLCSharp.Shared;
 
@@ -15,11 +16,18 @@ namespace GoPresenter
         private LibVLC? _libVLC;
         private LibVLCSharp.Shared.MediaPlayer? _vlcMediaPlayer;
 
+        // Ticker state
+        private DoubleAnimation? _tickerAnim;
+        private bool _scrollModeActive;
+
         public OutputWindow()
         {
             InitializeComponent();
             BlackScreenService.SettingsChanged += OnBlackScreenSettingsChanged;
             Closed += (_, _) => BlackScreenService.SettingsChanged -= OnBlackScreenSettingsChanged;
+
+            // Default text position to Bottom
+            TextBox.VerticalAlignment = VerticalAlignment.Bottom;
 
             try
             {
@@ -104,6 +112,120 @@ namespace GoPresenter
             TextBox.VerticalAlignment = alignment;
         }
 
+        public void SetOverlayStyle(bool isOverlay)
+        {
+            if (isOverlay)
+            {
+                TextBox.Background = new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)); // Translucent black
+                TextBox.CornerRadius = new CornerRadius(12);
+                TextBox.HorizontalAlignment = HorizontalAlignment.Center;
+                TextBox.Margin = new Thickness(0, 0, 0, 60);
+                TextBox.Padding = new Thickness(40, 20, 40, 20);
+                TextBox.MaxWidth = ActualWidth > 0 ? ActualWidth * 0.8 : 1200; // Limit width
+            }
+            else
+            {
+                TextBox.Background = Brushes.Transparent;
+                TextBox.CornerRadius = new CornerRadius(0);
+                TextBox.HorizontalAlignment = HorizontalAlignment.Stretch;
+                TextBox.Margin = new Thickness(0);
+                TextBox.Padding = new Thickness(60, 28, 60, 28);
+                TextBox.MaxWidth = double.PositiveInfinity;
+            }
+        }
+
+        // ── Ticker / scrolling text ───────────────────────────────────────────
+
+        /// <summary>
+        /// Starts a right-to-left scrolling ticker at the bottom of the screen.
+        /// Loops continuously until <see cref="StopScrolling"/> is called.
+        /// </summary>
+        public void ShowScrollingText(string text, string? colorHex = null)
+        {
+            EnsureNotBlackout();
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                StopScrolling();
+                return;
+            }
+
+            TickerTextBlock.Text = "   " + text + "   ";   // padding so text enters/exits cleanly
+
+            SolidColorBrush brush;
+            try { brush = !string.IsNullOrEmpty(colorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex)) : Brushes.White; }
+            catch { brush = Brushes.White; }
+            TickerTextBlock.Foreground = brush;
+
+            TickerLayer.Visibility = Visibility.Visible;
+
+            // Force layout so we can measure the text width
+            TickerTextBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double textWidth = TickerTextBlock.DesiredSize.Width;
+            double canvasWidth = ActualWidth > 0 ? ActualWidth : 1920;
+
+            // Start from right edge, scroll to fully off the left edge
+            double fromX = canvasWidth;
+            double toX   = -textWidth;
+
+            // Pixels per second — scale with length for readability (200–350 px/s)
+            double speed  = Math.Clamp(textWidth / 12.0, 200, 350);
+            double duration = Math.Abs(fromX - toX) / speed;
+
+            // Kill previous animation cleanly
+            TickerTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+            TickerTranslate.X = fromX;
+
+            _tickerAnim = new DoubleAnimation
+            {
+                From           = fromX,
+                To             = toX,
+                Duration       = TimeSpan.FromSeconds(duration),
+                RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = null
+            };
+
+            TickerTranslate.BeginAnimation(TranslateTransform.XProperty, _tickerAnim);
+        }
+
+        /// <summary>Stops and hides the scrolling ticker.</summary>
+        public void StopScrolling()
+        {
+            TickerTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+            _tickerAnim = null;
+            TickerLayer.Visibility = Visibility.Collapsed;
+            _scrollModeActive = false;
+        }
+
+        /// <summary>
+        /// Convenience toggle: when <paramref name="scroll"/> is true the next
+        /// <see cref="ShowText"/> call will be redirected to <see cref="ShowScrollingText"/>.
+        /// </summary>
+        public bool ScrollModeActive
+        {
+            get => _scrollModeActive;
+            set => _scrollModeActive = value;
+        }
+
+        /// <summary>
+        /// Smart dispatcher: sends to scrolling ticker when scroll mode is on,
+        /// otherwise shows static text at the current alignment position.
+        /// </summary>
+        public void ShowOverlayText(string text, string? colorHex = null)
+        {
+            if (_scrollModeActive)
+                ShowScrollingText(text, colorHex);
+            else
+                ShowText(text, colorHex);
+        }
+
+        /// <summary>Clears both static overlay and ticker.</summary>
+        public void ClearOverlay()
+        {
+            TextLayer.Visibility = Visibility.Collapsed;
+            StopScrolling();
+        }
+
         /// <summary>When true the output video restarts automatically on end.</summary>
         public bool LoopEnabled { get; set; }
 
@@ -125,12 +247,18 @@ namespace GoPresenter
                     {
                         media.AddOption(":dshow-vdev=Blackmagic Design");
                     }
-                    // Optimize feed to reduce lag
+
+                    // Aggressive low-latency options to eliminate feed lag
                     media.AddOption(":network-caching=0");
                     media.AddOption(":live-caching=0");
                     media.AddOption(":file-caching=0");
                     media.AddOption(":clock-jitter=0");
                     media.AddOption(":clock-synchro=0");
+                    media.AddOption(":no-audio");               // suppress audio from capture card
+                    media.AddOption(":drop-late-frames");        // drop frames instead of buffering late ones
+                    media.AddOption(":skip-frames");             // skip non-reference frames under load
+                    media.AddOption(":real-rtsp-time-offset=0"); // no offset in real-time mode
+                    media.AddOption(":avcodec-hw=any");          // enable hardware decoding if available
 
                     _vlcMediaPlayer.Play(media);
                 }

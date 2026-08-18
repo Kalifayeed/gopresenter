@@ -41,12 +41,13 @@
         <vlc:VideoView x:Name="VlcVideoView"
                        Visibility="Collapsed" />
 
+        <!-- ③ Static text overlay — default anchored to Bottom -->
         <Grid x:Name="TextLayer" Visibility="Collapsed">
             <Border x:Name="TextBox"
-                    VerticalAlignment="Center"
+                    VerticalAlignment="Bottom"
                     HorizontalAlignment="Stretch"
-                    Padding="60,40"
-                    Margin="40,20">
+                    Padding="60,28"
+                    Margin="0,0,0,0">
                 <Grid x:Name="TextContainerGrid">
                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
                         <TextBlock x:Name="MainTextBlock"
@@ -67,6 +68,29 @@
                     </Viewbox>
                 </Grid>
             </Border>
+        </Grid>
+
+        <!-- ③.b Ticker / scrolling text layer — always at the bottom -->
+        <Grid x:Name="TickerLayer" Visibility="Collapsed" VerticalAlignment="Bottom" Height="72">
+            <!-- Semi-transparent background bar -->
+            <Border Background="#CC000000"/>
+            <!-- Clipping canvas so text exits cleanly at the edges -->
+            <Canvas x:Name="TickerCanvas" ClipToBounds="True">
+                <TextBlock x:Name="TickerTextBlock"
+                           FontFamily="Segoe UI"
+                           FontSize="32"
+                           FontWeight="SemiBold"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           Canvas.Top="12">
+                    <TextBlock.Effect>
+                        <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="2" Opacity="0.8"/>
+                    </TextBlock.Effect>
+                    <TextBlock.RenderTransform>
+                        <TranslateTransform x:Name="TickerTranslate" X="0"/>
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+            </Canvas>
         </Grid>
 
         <!-- ④ Blackout overlay – sits on top of everything -->

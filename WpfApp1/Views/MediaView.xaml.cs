@@ -240,7 +240,7 @@ namespace GoPresenter.Views
                 items.Add(new MediaItem 
                 { 
                     Id = "-1", 
-                    DisplayName = "ATEM Live Feed", 
+                    DisplayName = "Live Feed", 
                     FilePath = "dshow://", 
                     MediaType = "feed", 
                     FileSizeBytes = 0 

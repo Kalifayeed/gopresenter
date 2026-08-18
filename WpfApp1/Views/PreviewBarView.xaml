@@ -87,11 +87,6 @@
                     <DockPanel Grid.Row="0" Margin="10,6" LastChildFill="False">
                         <TextBlock Text="Secondary Monitor" DockPanel.Dock="Left" Foreground="#A0AEC0" FontFamily="Segoe UI Semibold" FontSize="12" VerticalAlignment="Center" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <ComboBox x:Name="CbTextPosition" Margin="0,0,6,0" Width="70" Padding="4,2" FontSize="11" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" SelectionChanged="CbTextPosition_SelectionChanged">
-                                <ComboBoxItem Content="Top" />
-                                <ComboBoxItem Content="Center" IsSelected="True" />
-                                <ComboBoxItem Content="Bottom" />
-                            </ComboBox>
                             <Button x:Name="BtnClearSecondary" Content="Clear" Margin="0,0,6,0" Padding="8,3" FontSize="11" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" Cursor="Hand" Click="BtnClearSecondary_Click">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">

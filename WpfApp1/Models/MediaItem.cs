@@ -46,6 +46,7 @@ namespace GoPresenter.Models
             "image" => "\U0001F5BC",
             "audio" => "\U0001F3B5",
             "presentation" => "\U0001F4CA",
+            "feed" => "\U0001F4F7",
             _       => "\U0001F3AC"
         };
 

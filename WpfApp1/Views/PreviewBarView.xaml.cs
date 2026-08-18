@@ -26,19 +26,5 @@ namespace GoPresenter.Views
 
         private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
             => LiveSecondaryClicked?.Invoke(sender, e);
-
-        public event EventHandler<VerticalAlignment>? TextPositionChanged;
-
-        private void CbTextPosition_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (CbTextPosition?.SelectedItem is ComboBoxItem item && TextPositionChanged != null)
-            {
-                var position = item.Content.ToString();
-                VerticalAlignment align = VerticalAlignment.Center;
-                if (position == "Top") align = VerticalAlignment.Top;
-                else if (position == "Bottom") align = VerticalAlignment.Bottom;
-                TextPositionChanged.Invoke(this, align);
-            }
-        }
     }
 }

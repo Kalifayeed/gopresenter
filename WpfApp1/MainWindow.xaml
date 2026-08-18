@@ -599,8 +599,17 @@
                     <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
                     <Button x:Name="OptMediaAdd" Content="＋ Add Media" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptMediaAdd_Click"/>
                     <Button x:Name="OptMediaEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaEdit_Click"/>
-                    <Button x:Name="OptMediaDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptMediaDelete_Click"/>
+                    <Button x:Name="OptMediaDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptMediaDelete_Click" Margin="0,0,6,0"/>
+                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
+                    <Button x:Name="OptMediaOverlay" Content="📝 Text Overlay" Style="{StaticResource OptButtonStyle}" Background="#4A3728" Margin="0,0,6,0" Click="OptMediaOverlay_Click" Visibility="Collapsed"/>
+                    <ComboBox x:Name="OptMediaTextPosition" Width="72" Padding="4,2" FontSize="11" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" SelectionChanged="OptMediaTextPosition_SelectionChanged" VerticalAlignment="Center" Style="{StaticResource DarkComboBoxStyle}" ToolTip="Overlay text position" Margin="0,0,6,0" Visibility="Collapsed">
+                        <ComboBoxItem Content="Top"/>
+                        <ComboBoxItem Content="Center"/>
+                        <ComboBoxItem Content="Bottom" IsSelected="True"/>
+                    </ComboBox>
+                    <CheckBox x:Name="ChkOverlayMode" Content="Overlay Mode" IsChecked="False" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" ToolTip="When checked, text is shown over the current media instead of clearing it." Visibility="Collapsed"/>
                 </StackPanel>
+
 
                 <!-- 5. Presentations (PPT) Options -->
                 <StackPanel x:Name="OptionsPresentationsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
@@ -1013,6 +1022,103 @@
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter TargetName="SendBd" Property="Background" Value="#C53030"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ═══════════════════════  TEXT OVERLAY POPUP  ═══════════════════════ -->
+        <Popup x:Name="OverlayTextPopup"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+                    CornerRadius="10" Padding="18" Width="360">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
+                </Border.Effect>
+                <StackPanel>
+                    <!-- Header -->
+                    <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                        <TextBlock Text="📝 Text Overlay" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                        <Button x:Name="BtnCloseOverlayPopup" DockPanel.Dock="Right" Content="✕"
+                                Background="Transparent" Foreground="#94A3B8" BorderThickness="0"
+                                Cursor="Hand" FontSize="13" FontWeight="Bold" Padding="6,2"
+                                Click="BtnCloseOverlayPopup_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="CloseBorder" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="CloseBorder" Property="Background" Value="#334155"/>
+                                            <Setter Property="Foreground" Value="#F8FAFC"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DockPanel>
+
+                    <!-- Divider -->
+                    <Border Height="1" Background="#334155" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Display text on top of the live feed or media:" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
+                    <!-- Scroll toggle -->
+                    <CheckBox x:Name="ChkScrollOverlay"
+                              Content="🎬  Scroll right to left (ticker)"
+                              Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="12"
+                              Margin="0,0,0,10" Cursor="Hand"
+                              Checked="ChkScrollOverlay_Changed"
+                              Unchecked="ChkScrollOverlay_Changed"/>
+
+                    <TextBox x:Name="TxtOverlayText" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
+                             Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8"
+                             FontFamily="Segoe UI" FontSize="14" Margin="0,0,0,12"/>
+
+                    <!-- Actions -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="BtnClearOverlay" Content="Clear" Margin="0,0,8,0"
+                                Background="#334155" Foreground="#CBD5E1"
+                                BorderThickness="0" Padding="14,8"
+                                FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
+                                Cursor="Hand" Click="BtnClearOverlay_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="ClrBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="ClrBd" Property="Background" Value="#475569"/>
+                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Button x:Name="BtnApplyOverlay" Content="Apply Overlay"
+                                Background="#2563EB" Foreground="White"
+                                BorderThickness="0" Padding="16,8"
+                                FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                                Cursor="Hand" Click="BtnApplyOverlay_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="ApplyBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="ApplyBd" Property="Background" Value="#1D4ED8"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
