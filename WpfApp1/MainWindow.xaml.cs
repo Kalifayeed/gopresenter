@@ -1457,6 +1457,7 @@ namespace GoPresenter
                 else
                 {
                     RestorePrimaryPreviewBackground();
+                    TbPrimaryPreviewContent.Text = ann.Body ?? string.Empty;
                 }
             }
             catch { }
@@ -1497,7 +1498,7 @@ namespace GoPresenter
 
             _output.ShowText(ann.Body ?? string.Empty);
             
-            TbSecondaryPreviewContent.Text = "";
+            TbSecondaryPreviewContent.Text = ann.Body ?? string.Empty;
             TbSecondaryPreviewContent.Foreground = Brushes.White;
             UpdateOverlayButtonsVisibility();
         }
