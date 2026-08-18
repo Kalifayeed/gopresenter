@@ -604,10 +604,8 @@
                     <Button x:Name="OptMediaOverlay" Content="📝 Text Overlay" Style="{StaticResource OptButtonStyle}" Background="#4A3728" Margin="0,0,6,0" Click="OptMediaOverlay_Click" Visibility="Collapsed"/>
                     <ComboBox x:Name="OptMediaTextPosition" Width="72" Padding="4,2" FontSize="11" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" SelectionChanged="OptMediaTextPosition_SelectionChanged" VerticalAlignment="Center" Style="{StaticResource DarkComboBoxStyle}" ToolTip="Overlay text position" Margin="0,0,6,0" Visibility="Collapsed">
                         <ComboBoxItem Content="Top"/>
-                        <ComboBoxItem Content="Center"/>
                         <ComboBoxItem Content="Bottom" IsSelected="True"/>
                     </ComboBox>
-                    <CheckBox x:Name="ChkOverlayMode" Content="Overlay Mode" IsChecked="False" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" ToolTip="When checked, text is shown over the current media instead of clearing it." Visibility="Collapsed"/>
                 </StackPanel>
 
 

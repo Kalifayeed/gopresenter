@@ -614,7 +614,7 @@ namespace GoPresenter
                 {
                     "Top"    => VerticalAlignment.Top,
                     "Bottom" => VerticalAlignment.Bottom,
-                    _        => VerticalAlignment.Center
+                    _        => VerticalAlignment.Bottom
                 };
                 _output?.SetTextAlignment(align);
             }
@@ -641,10 +641,11 @@ namespace GoPresenter
                     if (OptMediaTextPosition?.SelectedItem is ComboBoxItem posItem)
                     {
                         var pos = posItem.Content.ToString();
-                        var align = pos switch { "Top" => VerticalAlignment.Top, "Bottom" => VerticalAlignment.Bottom, _ => VerticalAlignment.Center };
+                        var align = pos switch { "Top" => VerticalAlignment.Top, "Bottom" => VerticalAlignment.Bottom, _ => VerticalAlignment.Bottom };
                         _output?.SetTextAlignment(align);
                     }
                 }
+                _output?.SetOverlayStyle(true);
                 _output?.ShowOverlayText(text);
             }
             OverlayTextPopup.IsOpen = false;
@@ -1191,6 +1192,7 @@ namespace GoPresenter
                 SecondaryPreviewBorder.Visibility = Visibility.Visible;
                 _secondaryVideoDuration = TimeSpan.Zero;
                 _mediaView?.HideSecondaryProgress();
+                _isLiveFeedPlaying = false;
             }
             catch { }
         }
@@ -1295,7 +1297,7 @@ namespace GoPresenter
         {
             EnsureNotBlackout();
             
-            bool isOverlay = ChkOverlayMode?.IsChecked == true;
+            bool isOverlay = _isLiveFeedPlaying;
             if (!isOverlay)
             {
                 StopSecondaryVideo();
@@ -1311,6 +1313,21 @@ namespace GoPresenter
             _secondaryReferenceFontSize = referenceFontSize;
 
             _output.SetOverlayStyle(isOverlay);
+            
+            if (isOverlay)
+            {
+                if (OptMediaTextPosition?.SelectedItem is ComboBoxItem posItem)
+                {
+                    var pos = posItem.Content.ToString();
+                    var align = pos switch { "Top" => VerticalAlignment.Top, "Bottom" => VerticalAlignment.Bottom, _ => VerticalAlignment.Bottom };
+                    _output.SetTextAlignment(align);
+                }
+            }
+            else
+            {
+                _output.SetTextAlignment(VerticalAlignment.Center);
+            }
+
             _output.ShowText(text, colorHex, fontSize, referenceText, referenceColorHex, referenceFontSize);
             _confidenceWindow?.ShowText(text, referenceText);
 
@@ -1445,21 +1462,14 @@ namespace GoPresenter
             catch { }
         }
 
+        private bool _isLiveFeedPlaying = false;
+
         private void UpdateOverlayButtonsVisibility()
         {
-            bool isMediaLive = _secondaryFullContent?.StartsWith("MEDIA:", StringComparison.OrdinalIgnoreCase) == true;
-            
-            // Check if it's specifically a live feed (dshow://) or just any media.
-            // Based on user's wording "live Feed goes live", we'll check for dshow:// 
-            // but usually overlay is useful for all media. Let's allow all media for safety, 
-            // or specifically dshow if they meant camera. We'll allow all MEDIA.
-            
-            // Actually, let's just make it visible if ANY media is playing.
-            Visibility vis = isMediaLive ? Visibility.Visible : Visibility.Collapsed;
+            Visibility vis = _isLiveFeedPlaying ? Visibility.Visible : Visibility.Collapsed;
             
             if (OptMediaOverlay != null) OptMediaOverlay.Visibility = vis;
             if (OptMediaTextPosition != null) OptMediaTextPosition.Visibility = vis;
-            if (ChkOverlayMode != null) ChkOverlayMode.Visibility = vis;
         }
 
         private void OnAnnouncementOutput(Announcement ann)
@@ -1549,6 +1559,7 @@ namespace GoPresenter
                 TbSecondaryPreviewContent.Text = "LIVE FEED (LIVE)";
                 TbSecondaryPreviewContent.Foreground = Brushes.White;
                 _output.PlayVideo(filePath);
+                _isLiveFeedPlaying = true;
             }
             else if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
@@ -1885,24 +1896,21 @@ namespace GoPresenter
         private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
         {
             _isSecondaryCleared = true;
-            bool isOverlay = ChkOverlayMode?.IsChecked == true;
+            bool isOverlay = _isLiveFeedPlaying;
 
-            if (isOverlay)
+            if (isOverlay && _secondaryFullContent != null && !_secondaryFullContent.StartsWith("MEDIA:", StringComparison.OrdinalIgnoreCase) && !_secondaryFullContent.StartsWith("ANN:", StringComparison.OrdinalIgnoreCase))
             {
                 // Only clear the text layer
                 _output.ClearOverlay();
-                TbSecondaryPreviewContent.Text = string.Empty;
+                TbSecondaryPreviewContent.Text = "MEDIA ACTIVE";
                 TbSecondaryPreviewContent.Inlines.Clear();
-                TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
+                TbSecondaryPreviewContent.Foreground = Brushes.White;
                 TbSecondaryPreviewContent.FontSize = 13;
+                _secondaryFullContent = "MEDIA:active"; // Allows next click to bypass and clear video
                 return;
             }
 
-            SecondaryVideoPreview.Visibility = Visibility.Collapsed;
-            SecondaryVideoPreview.Stop();
-            SecondaryVideoPreview.Close();
-            SecondaryVideoPreview.Source = null;
-            SecondaryPreviewBorder.Visibility = Visibility.Visible;
+            StopSecondaryVideo();
             _output.Clear();
             
             // Re-apply default theme to output screen and secondary preview

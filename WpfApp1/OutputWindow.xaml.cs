@@ -110,6 +110,15 @@ namespace GoPresenter
         public void SetTextAlignment(VerticalAlignment alignment)
         {
             TextBox.VerticalAlignment = alignment;
+            if (TextBox.Background != Brushes.Transparent)
+            {
+                if (alignment == VerticalAlignment.Top)
+                    TextBox.Margin = new Thickness(0, 60, 0, 0);
+                else if (alignment == VerticalAlignment.Bottom)
+                    TextBox.Margin = new Thickness(0, 0, 0, 60);
+                else
+                    TextBox.Margin = new Thickness(0);
+            }
         }
 
         public void SetOverlayStyle(bool isOverlay)
@@ -119,7 +128,12 @@ namespace GoPresenter
                 TextBox.Background = new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)); // Translucent black
                 TextBox.CornerRadius = new CornerRadius(12);
                 TextBox.HorizontalAlignment = HorizontalAlignment.Center;
-                TextBox.Margin = new Thickness(0, 0, 0, 60);
+                if (TextBox.VerticalAlignment == VerticalAlignment.Top)
+                    TextBox.Margin = new Thickness(0, 60, 0, 0);
+                else if (TextBox.VerticalAlignment == VerticalAlignment.Bottom)
+                    TextBox.Margin = new Thickness(0, 0, 0, 60);
+                else
+                    TextBox.Margin = new Thickness(0);
                 TextBox.Padding = new Thickness(40, 20, 40, 20);
                 TextBox.MaxWidth = ActualWidth > 0 ? ActualWidth * 0.8 : 1200; // Limit width
             }
@@ -240,6 +254,7 @@ namespace GoPresenter
                 if (_libVLC != null && _vlcMediaPlayer != null)
                 {
                     VlcVideoView.Visibility = Visibility.Visible;
+                    ReparentOverlays(true);
                     var media = new Media(_libVLC, filePath, FromType.FromLocation);
                     
                     // For DirectShow, ensure we specify the video device if possible
@@ -266,6 +281,7 @@ namespace GoPresenter
             else
             {
                 VlcVideoView.Visibility = Visibility.Collapsed;
+                ReparentOverlays(false);
                 VideoView.Visibility  = Visibility.Visible;
                 VideoView.Source = new Uri(filePath, UriKind.Absolute);
                 VideoView.MediaEnded -= VideoView_MediaEnded; // avoid duplicate subscription
@@ -384,6 +400,7 @@ namespace GoPresenter
                     _vlcMediaPlayer.Stop();
                 }
                 VlcVideoView.Visibility = Visibility.Collapsed;
+                ReparentOverlays(false);
             }
             catch { }
         }
@@ -398,5 +415,27 @@ namespace GoPresenter
             }
         }
 
+        private void ReparentOverlays(bool toVlc)
+        {
+            if (OverlayContainer == null) return;
+            
+            if (toVlc)
+            {
+                if (OverlayContainer.Parent == RootGrid)
+                {
+                    RootGrid.Children.Remove(OverlayContainer);
+                    VlcVideoView.Content = OverlayContainer;
+                }
+            }
+            else
+            {
+                if (OverlayContainer.Parent == VlcVideoView)
+                {
+                    VlcVideoView.Content = null;
+                    RootGrid.Children.Add(OverlayContainer);
+                    System.Windows.Controls.Panel.SetZIndex(OverlayContainer, 999);
+                }
+            }
+        }
     }
 }

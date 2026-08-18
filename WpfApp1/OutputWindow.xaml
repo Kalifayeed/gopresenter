@@ -41,66 +41,69 @@
         <vlc:VideoView x:Name="VlcVideoView"
                        Visibility="Collapsed" />
 
-        <!-- ③ Static text overlay — default anchored to Bottom -->
-        <Grid x:Name="TextLayer" Visibility="Collapsed">
-            <Border x:Name="TextBox"
-                    VerticalAlignment="Bottom"
-                    HorizontalAlignment="Stretch"
-                    Padding="60,28"
-                    Margin="0,0,0,0">
-                <Grid x:Name="TextContainerGrid">
-                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-                        <TextBlock x:Name="MainTextBlock"
-                                   Text=""
-                                   FontFamily="Segoe UI"
-                                   FontSize="40"
-                                   FontWeight="SemiBold"
-                                   Foreground="White"
-                                   TextAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Center"
-                                   Width="{Binding ActualWidth, ElementName=TextContainerGrid}">
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="Black" BlurRadius="12" Direction="315" ShadowDepth="3" Opacity="0.9"/>
-                            </TextBlock.Effect>
-                        </TextBlock>
-                    </Viewbox>
-                </Grid>
-            </Border>
-        </Grid>
+        <!-- Overlay Container for reparenting (Airspace workaround) -->
+        <Grid x:Name="OverlayContainer">
+            <!-- ③ Static text overlay — default anchored to Bottom -->
+            <Grid x:Name="TextLayer" Visibility="Collapsed">
+                <Border x:Name="TextBox"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Stretch"
+                        Padding="60,28"
+                        Margin="0,0,0,0">
+                    <Grid x:Name="TextContainerGrid">
+                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                            <TextBlock x:Name="MainTextBlock"
+                                       Text=""
+                                       FontFamily="Segoe UI"
+                                       FontSize="40"
+                                       FontWeight="SemiBold"
+                                       Foreground="White"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"
+                                       Width="{Binding ActualWidth, ElementName=TextContainerGrid}">
+                                <TextBlock.Effect>
+                                    <DropShadowEffect Color="Black" BlurRadius="12" Direction="315" ShadowDepth="3" Opacity="0.9"/>
+                                </TextBlock.Effect>
+                            </TextBlock>
+                        </Viewbox>
+                    </Grid>
+                </Border>
+            </Grid>
 
-        <!-- ③.b Ticker / scrolling text layer — always at the bottom -->
-        <Grid x:Name="TickerLayer" Visibility="Collapsed" VerticalAlignment="Bottom" Height="72">
-            <!-- Semi-transparent background bar -->
-            <Border Background="#CC000000"/>
-            <!-- Clipping canvas so text exits cleanly at the edges -->
-            <Canvas x:Name="TickerCanvas" ClipToBounds="True">
-                <TextBlock x:Name="TickerTextBlock"
-                           FontFamily="Segoe UI"
-                           FontSize="32"
-                           FontWeight="SemiBold"
-                           Foreground="White"
-                           VerticalAlignment="Center"
-                           Canvas.Top="12">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="2" Opacity="0.8"/>
-                    </TextBlock.Effect>
-                    <TextBlock.RenderTransform>
-                        <TranslateTransform x:Name="TickerTranslate" X="0"/>
-                    </TextBlock.RenderTransform>
-                </TextBlock>
-            </Canvas>
-        </Grid>
+            <!-- ③.b Ticker / scrolling text layer — always at the bottom -->
+            <Grid x:Name="TickerLayer" Visibility="Collapsed" VerticalAlignment="Bottom" Height="72">
+                <!-- Semi-transparent background bar -->
+                <Border Background="#CC000000"/>
+                <!-- Clipping canvas so text exits cleanly at the edges -->
+                <Canvas x:Name="TickerCanvas" ClipToBounds="True">
+                    <TextBlock x:Name="TickerTextBlock"
+                               FontFamily="Segoe UI"
+                               FontSize="32"
+                               FontWeight="SemiBold"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               Canvas.Top="12">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="2" Opacity="0.8"/>
+                        </TextBlock.Effect>
+                        <TextBlock.RenderTransform>
+                            <TranslateTransform x:Name="TickerTranslate" X="0"/>
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                </Canvas>
+            </Grid>
 
-        <!-- ④ Blackout overlay – sits on top of everything -->
-        <Grid x:Name="BlackoutOverlay" Visibility="Collapsed">
-            <Border x:Name="BlackoutBackground" Background="Black"/>
-            <Image x:Name="BlackoutImage"
-                   Stretch="UniformToFill"
-                   Visibility="Collapsed"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"/>
+            <!-- ④ Blackout overlay – sits on top of everything -->
+            <Grid x:Name="BlackoutOverlay" Visibility="Collapsed">
+                <Border x:Name="BlackoutBackground" Background="Black"/>
+                <Image x:Name="BlackoutImage"
+                       Stretch="UniformToFill"
+                       Visibility="Collapsed"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+            </Grid>
         </Grid>
 
     </Grid>
