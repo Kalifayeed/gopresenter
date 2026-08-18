@@ -699,18 +699,8 @@
                     <RowDefinition Height="Auto"/>  <!-- action bar     -->
                 </Grid.RowDefinitions>
 
-                <!-- Empty placeholder -->
                 <StackPanel x:Name="PanelEmpty" Grid.Row="1"
                             VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Text="📖" FontSize="56" HorizontalAlignment="Center"
-                               Margin="0,0,0,16"/>
-                    <TextBlock Text="Choose a book, chapter &amp; verse range"
-                               FontFamily="Segoe UI" FontSize="16"
-                               Foreground="#2D3748" HorizontalAlignment="Center"/>
-                    <TextBlock Text="or type a keyword to search all verses"
-                               FontFamily="Segoe UI" FontSize="13"
-                               Foreground="#1E293B" HorizontalAlignment="Center"
-                               Margin="0,6,0,0"/>
                 </StackPanel>
 
                 <!-- Dual Slide lists (Primary / Secondary) -->

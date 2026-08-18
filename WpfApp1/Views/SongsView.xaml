@@ -465,21 +465,6 @@
                 <StackPanel x:Name="PanelEmpty"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center">
-                    <TextBlock Text="🎵"
-                               FontSize="52"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,12"/>
-                    <TextBlock Text="Select a song to preview its lyrics"
-                               FontFamily="Segoe UI"
-                               FontSize="16"
-                               Foreground="#2D3748"
-                               HorizontalAlignment="Center"/>
-                    <TextBlock Text="or click  ＋ Add Song  to create one"
-                               FontFamily="Segoe UI"
-                               FontSize="13"
-                               Foreground="#1E293B"
-                               HorizontalAlignment="Center"
-                               Margin="0,6,0,0"/>
                 </StackPanel>
 
                 <!-- Detail panel (visible when a song is selected) -->
