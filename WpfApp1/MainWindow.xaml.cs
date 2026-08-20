@@ -72,7 +72,7 @@ namespace GoPresenter
             _confidenceWindow = confidenceWindow;
 
             _mediaProgressTimer = new System.Windows.Threading.DispatcherTimer
-                { Interval = TimeSpan.FromMilliseconds(250) };
+                { Interval = TimeSpan.FromMilliseconds(500) };
             _mediaProgressTimer.Tick += MediaProgressTimer_Tick;
 
             var ver = typeof(MainWindow).Assembly.GetName().Version;
@@ -1218,7 +1218,7 @@ namespace GoPresenter
         {
             if (_mediaView == null) return;
 
-            // Primary preview progress
+            // Primary preview progress (primary preview IS playing, so read its position directly)
             if (PrimaryVideoPreview.Visibility == Visibility.Visible
                 && _primaryVideoDuration > TimeSpan.Zero)
             {
@@ -1234,19 +1234,20 @@ namespace GoPresenter
                 }
             }
 
-            // Secondary preview + output progress
+            // Secondary / live output progress.
+            // The secondary preview element is muted (IsMuted=True in XAML) so no audio competition.
+            // Read position from the output window which is the audio owner.
             if (SecondaryVideoPreview.Visibility == Visibility.Visible
                 && _secondaryVideoDuration > TimeSpan.Zero)
             {
-                var pos = SecondaryVideoPreview.Position;
+                var pos = _output.VideoPosition;
                 var pct = pos.TotalSeconds / _secondaryVideoDuration.TotalSeconds * 100.0;
                 _mediaView.UpdateSecondaryProgress(Math.Min(pct, 100), pos, _secondaryVideoDuration);
 
-                // Loop check
+                // Loop check — restart both preview (position) and output (playback)
                 if (pos >= _secondaryVideoDuration && _mediaView.IsSecondaryLoopEnabled)
                 {
                     SecondaryVideoPreview.Position = TimeSpan.Zero;
-                    SecondaryVideoPreview.Play();
                     _output.SetVideoPosition(TimeSpan.Zero);
                     _output.ResumeVideo();
                 }
@@ -1266,6 +1267,7 @@ namespace GoPresenter
         {
             if (_secondaryVideoDuration == TimeSpan.Zero) return;
             var target = TimeSpan.FromSeconds(percent / 100.0 * _secondaryVideoDuration.TotalSeconds);
+            // Sync both: preview for progress bar accuracy, output for actual playback
             SecondaryVideoPreview.Position = target;
             _output.SetVideoPosition(target);
         }
@@ -1533,9 +1535,9 @@ namespace GoPresenter
                 PrimaryVideoPreview.MediaOpened -= PrimaryVideoPreview_MediaOpened;
                 PrimaryVideoPreview.MediaOpened += PrimaryVideoPreview_MediaOpened;
                 PrimaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
-                // Seek to start to show a thumbnail frame without starting audio
-                PrimaryVideoPreview.Play();
-                PrimaryVideoPreview.Pause();
+                // ScrubbingEnabled=True (set in XAML) lets us seek to frame zero for a
+                // thumbnail without triggering the full audio pipeline. Play() is NOT called
+                // here so the audio decoder never starts, leaving all resources for the output window.
                 PrimaryVideoPreview.Position = TimeSpan.Zero;
             }
             else
@@ -1607,14 +1609,14 @@ namespace GoPresenter
                 SecondaryVideoPreview.MediaOpened -= SecondaryVideoPreview_MediaOpened;
                 SecondaryVideoPreview.MediaOpened += SecondaryVideoPreview_MediaOpened;
                 SecondaryVideoPreview.Source = new Uri(filePath, UriKind.Absolute);
+                // Play() is safe here because SecondaryVideoPreview has IsMuted="True" (set in XAML),
+                // so the audio device is never opened for this element — no audio pipeline competition
+                // with the output window. Play() is required to trigger MediaOpened, which sets
+                // _secondaryVideoDuration and shows the progress panel.
                 SecondaryVideoPreview.Play();
 
+                // The output window gets sole audio ownership and full decode quality.
                 _output.PlayVideo(filePath);
-
-                if (_primaryFullContent == _secondaryFullContent)
-                {
-                    PrimaryVideoPreview.Play();
-                }
 
                 TbSecondaryPreviewContent.Text = "";
             }
@@ -1670,42 +1672,34 @@ namespace GoPresenter
 
         private void OnMediaPlaySecondary()
         {
-            // Only affects the secondary (live/output) monitor
+            // Both preview (muted, position tracking) and output (audio owner) resume together
             SecondaryVideoPreview.Play();
             _output.ResumeVideo();
         }
 
         private void OnMediaPauseSecondary()
         {
-            // Only affects the secondary (live/output) monitor
+            // Both preview (muted) and output pause together
             SecondaryVideoPreview.Pause();
             _output.PauseVideo();
         }
 
         private void OnMediaRewindSecondary()
         {
-            // Only affects the secondary (live/output) monitor
             var currentPos = _output.VideoPosition;
-            if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
-                currentPos = SecondaryVideoPreview.Position;
-
             var targetPos = currentPos > TimeSpan.FromSeconds(10)
                 ? currentPos - TimeSpan.FromSeconds(10)
                 : TimeSpan.Zero;
-
+            // Sync both: preview for progress tracking, output for actual playback
             SecondaryVideoPreview.Position = targetPos;
             _output.SetVideoPosition(targetPos);
         }
 
         private void OnMediaForwardSecondary()
         {
-            // Only affects the secondary (live/output) monitor
             var currentPos = _output.VideoPosition;
-            if (currentPos == TimeSpan.Zero && SecondaryVideoPreview.Visibility == Visibility.Visible)
-                currentPos = SecondaryVideoPreview.Position;
-
             var targetPos = currentPos + TimeSpan.FromSeconds(10);
-
+            // Sync both: preview for progress tracking, output for actual playback
             SecondaryVideoPreview.Position = targetPos;
             _output.SetVideoPosition(targetPos);
         }

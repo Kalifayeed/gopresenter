@@ -35,7 +35,8 @@
                       LoadedBehavior="Manual"
                       Stretch="Uniform"
                       Volume="1"
-                      ScrubbingEnabled="False"/>
+                      ScrubbingEnabled="False"
+                      RenderOptions.BitmapScalingMode="HighQuality"/>
 
         <!-- ②.b VLC Video layer (For DirectShow / ATEM capture) -->
         <vlc:VideoView x:Name="VlcVideoView"

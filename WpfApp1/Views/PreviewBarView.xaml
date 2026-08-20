@@ -55,7 +55,8 @@
                     <Border Grid.Row="1" Margin="10,0,10,10" Background="#0D1117" CornerRadius="4">
                         <Grid>
                             <Border x:Name="PrimaryPreviewBorder" CornerRadius="4"/>
-                            <MediaElement x:Name="PrimaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="False"/>
+                            <MediaElement x:Name="PrimaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" IsMuted="True" ScrubbingEnabled="True"
+                                          RenderOptions.BitmapScalingMode="LowQuality"/>
                             <Grid x:Name="PrimaryTextContainer" Margin="8">
                                 <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
                                     <TextBlock x:Name="TbPrimaryPreviewContent"
@@ -121,7 +122,8 @@
                     <Border Grid.Row="1" Margin="10,0,10,10" Background="#0D1117" CornerRadius="4">
                         <Grid>
                             <Border x:Name="SecondaryPreviewBorder" CornerRadius="4"/>
-                            <MediaElement x:Name="SecondaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="False"/>
+                            <MediaElement x:Name="SecondaryVideoPreview" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" IsMuted="True" ScrubbingEnabled="True"
+                                          RenderOptions.BitmapScalingMode="LowQuality"/>
                             <Grid x:Name="SecondaryTextContainer" Margin="8">
                                 <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
                                     <TextBlock x:Name="TbSecondaryPreviewContent"
