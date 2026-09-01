@@ -44,6 +44,7 @@ namespace GoPresenter.Views
         public void FocusList() => SongList.Focus();
 
         private Song? _selected;
+        private Song? _liveSong;
         private bool  _isSyncing = false;
 
         // ── Construction ──────────────────────────────────────────────────────
@@ -107,6 +108,8 @@ namespace GoPresenter.Views
                 if (SlidesListPrimary.SelectedItem != null)
                 {
                     bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
+
+                    _liveSong = _selected;
 
                     if (isNewSongLive)
                     {
@@ -286,7 +289,7 @@ namespace GoPresenter.Views
                 if (SlidesListSecondary.SelectedItem is not { } slide) return;
                 var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _liveSong?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -301,7 +304,7 @@ namespace GoPresenter.Views
                     SlidesListSecondary.SelectedItem = slide;
                     var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                     if (text != null)
-                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
+                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _liveSong?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
                 }
             }
         }
@@ -409,7 +412,7 @@ namespace GoPresenter.Views
             {
                 var text = secondarySlide.GetType().GetProperty("Text")?.GetValue(secondarySlide) as string;
                 if (text != null)
-                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
+                    SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _liveSong?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -547,6 +550,8 @@ namespace GoPresenter.Views
                 {
                     bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
 
+                    _liveSong = _selected;
+
                     if (isNewSongLive)
                     {
                         SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
@@ -562,7 +567,7 @@ namespace GoPresenter.Views
                     var text = slide.GetType().GetProperty("Text")?.GetValue(slide) as string;
                     if (text != null)
                     {
-                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
+                        SendToOutputRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _liveSong?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
 
                         if (_selected != null)
                         {
