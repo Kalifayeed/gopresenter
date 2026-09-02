@@ -113,6 +113,9 @@ namespace GoPresenter
                         
                         _currentPreviewedScheduleItem = item;
 
+                        // Apply the item's custom background to the primary preview
+                        ApplyScheduleItemBackground(item, toLive: false);
+
                         if (item.Item is Song song)
                         {
                             NavigateToSongs(false);
@@ -155,6 +158,21 @@ namespace GoPresenter
                                 _mediaView?.FocusList();
                             }
                         }
+                    };
+
+                    // When the user assigns / clears a background on any schedule item, apply it
+                    // immediately if that item is the currently live or previewed item.
+                    SharedScheduleView.BackgroundChanged += item =>
+                    {
+                        if (item == null) return;
+
+                        bool isLive      = ReferenceEquals(item, _currentLiveScheduleItem);
+                        bool isPreviewed = ReferenceEquals(item, _currentPreviewedScheduleItem);
+
+                        if (isLive)
+                            ApplyScheduleItemBackground(item, toLive: true);
+                        else if (isPreviewed)
+                            ApplyScheduleItemBackground(item, toLive: false);
                     };
                 }
             };
@@ -1181,6 +1199,45 @@ namespace GoPresenter
             RestoreSecondaryPreviewBackground();
         }
 
+        /// <summary>
+        /// Applies a schedule item's custom background (if any) to either the primary preview
+        /// (toLive=false) or the live output + secondary preview (toLive=true).
+        /// Falls back to the default theme background when the item has no custom background set.
+        /// </summary>
+        private void ApplyScheduleItemBackground(ScheduleItem item, bool toLive)
+        {
+            try
+            {
+                if (item.HasCustomBackground && File.Exists(item.BackgroundImagePath))
+                {
+                    var bmp   = new BitmapImage(new Uri(item.BackgroundImagePath!, UriKind.Absolute));
+                    var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
+
+                    if (toLive)
+                    {
+                        _output.SetBackground(bmp);
+                        SecondaryPreviewBorder.Background = brush;
+                    }
+                    else
+                    {
+                        PrimaryPreviewBorder.Background = brush;
+                    }
+                }
+                else
+                {
+                    // No custom background — use default theme
+                    if (toLive)
+                        RestoreSecondaryPreviewBackground();
+                    else
+                        RestorePrimaryPreviewBackground();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ApplyScheduleItemBackground: {ex.Message}");
+            }
+        }
+
         private void StopSecondaryVideo()
         {
             try
@@ -1303,7 +1360,13 @@ namespace GoPresenter
             if (!isOverlay)
             {
                 StopSecondaryVideo();
-                RestoreDefaultBackground();
+
+                // Apply per-item custom background if the live schedule item has one;
+                // otherwise fall back to the global default theme.
+                if (_currentPreviewedScheduleItem?.HasCustomBackground == true)
+                    ApplyScheduleItemBackground(_currentPreviewedScheduleItem, toLive: true);
+                else
+                    RestoreDefaultBackground();
             }
             
             _isSecondaryCleared = false;

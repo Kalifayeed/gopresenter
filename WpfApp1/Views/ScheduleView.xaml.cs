@@ -18,6 +18,9 @@ namespace GoPresenter.Views
         
         public event Action<ScheduleItem>? ItemSelected;
 
+        /// <summary>Raised when the user sets or clears a custom background on a schedule item.</summary>
+        public event Action<ScheduleItem>? BackgroundChanged;
+
         public ScheduleView()
         {
             InitializeComponent();
@@ -60,6 +63,44 @@ namespace GoPresenter.Views
             Schedule.Remove(item);
             UpdateScheduleUI();
         }
+
+        // ── Per-item background ───────────────────────────────────────────────
+
+        private void BtnScheduleSetBg_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.Tag is not ScheduleItem item) return;
+
+            var dlg = new ThemePickerDialog
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            if (dlg.ShowDialog() == true)
+            {
+                if (dlg.Cleared)
+                {
+                    // User chose "Use global theme" — clear the override
+                    item.BackgroundImagePath = null;
+                }
+                else
+                {
+                    item.BackgroundImagePath = dlg.SelectedImagePath;
+                }
+                BackgroundChanged?.Invoke(item);
+            }
+
+            e.Handled = true;
+        }
+
+        private void BtnScheduleClearBg_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.Tag is not ScheduleItem item) return;
+            item.BackgroundImagePath = null;
+            BackgroundChanged?.Invoke(item);
+            e.Handled = true;
+        }
+
+        // ── Markers / UI ──────────────────────────────────────────────────────
 
         public void UpdateScheduleMarkers(int liveIndex = -1)
         {

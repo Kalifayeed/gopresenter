@@ -113,12 +113,33 @@
                 <DataTemplate>
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>  <!-- bg indicator -->
+                            <ColumnDefinition Width="*"/>     <!-- title -->
+                            <ColumnDefinition Width="Auto"/>  <!-- action buttons -->
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left: title -->
-                        <TextBlock Grid.Column="0" Text="{Binding Title}"
+                        <!-- Custom-background indicator dot -->
+                        <Border Grid.Column="0"
+                                Width="6" Height="6"
+                                CornerRadius="3"
+                                Background="#48BB78"
+                                VerticalAlignment="Center"
+                                Margin="0,0,5,0"
+                                ToolTip="Custom background set">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCustomBackground}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
+
+                        <!-- Title -->
+                        <TextBlock Grid.Column="1" Text="{Binding Title}"
                                    FontFamily="Segoe UI Semibold" FontSize="12"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis">
@@ -127,20 +148,50 @@
                                     <Setter Property="Foreground" Value="#E2E8F0"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                            <Setter Property="Foreground" Value="#48BB78"/> <!-- Green for Live -->
+                                            <Setter Property="Foreground" Value="#48BB78"/>
                                             <Setter Property="FontWeight" Value="Bold"/>
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsNext}" Value="True">
-                                            <Setter Property="Foreground" Value="#63B3ED"/> <!-- Blue for Next -->
+                                            <Setter Property="Foreground" Value="#63B3ED"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
 
-                        <!-- Right: reorder / remove buttons -->
-                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                        <!-- Right: background + reorder + remove buttons -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal"
                                     VerticalAlignment="Center" Margin="6,0,0,0">
+
+                            <!-- Set background image -->
+                            <Button Content="🖼" Style="{StaticResource SmallIconBtn}"
+                                    Background="Transparent" Foreground="#A0AEC0"
+                                    Margin="0,0,2,0" Padding="2,0"
+                                    ToolTip="Set background image for this item"
+                                    Tag="{Binding}"
+                                    Click="BtnScheduleSetBg_Click"/>
+
+                            <!-- Clear custom background (only shown when one is set) -->
+                            <Button Content="⊘"
+                                    ToolTip="Clear custom background"
+                                    Tag="{Binding}"
+                                    Click="BtnScheduleClearBg_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SmallIconBtn}">
+                                        <Setter Property="Background"  Value="Transparent"/>
+                                        <Setter Property="Foreground"  Value="#E53E3E"/>
+                                        <Setter Property="Margin"      Value="0,0,4,0"/>
+                                        <Setter Property="Padding"     Value="2,0"/>
+                                        <Setter Property="Visibility"  Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasCustomBackground}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
                             <Button Content="↑" Style="{StaticResource SmallIconBtn}"
                                     Background="Transparent" Foreground="#A0AEC0"
                                     Margin="0,0,2,0" Padding="2,0"

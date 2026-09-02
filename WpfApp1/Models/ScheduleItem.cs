@@ -9,8 +9,9 @@ namespace GoPresenter.Models
     /// </summary>
     public class ScheduleItem : INotifyPropertyChanged
     {
-        private bool _isActive;
-        private bool _isNext;
+        private bool    _isActive;
+        private bool    _isNext;
+        private string? _backgroundImagePath;
 
         public object Item { get; }
 
@@ -18,6 +19,25 @@ namespace GoPresenter.Models
         {
             Item = item;
         }
+
+        /// <summary>Optional per-item background image path. Overrides the global theme when set.</summary>
+        public string? BackgroundImagePath
+        {
+            get => _backgroundImagePath;
+            set
+            {
+                _backgroundImagePath = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasCustomBackground));
+                OnPropertyChanged(nameof(BackgroundLabel));
+            }
+        }
+
+        /// <summary>True when this item has a custom background assigned.</summary>
+        public bool HasCustomBackground => !string.IsNullOrWhiteSpace(_backgroundImagePath);
+
+        /// <summary>Short label shown in the schedule row when a custom background is set.</summary>
+        public string BackgroundLabel => HasCustomBackground ? "🖼" : string.Empty;
 
         public string Title
         {
