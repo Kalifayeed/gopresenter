@@ -371,32 +371,122 @@ namespace GoPresenter.Repositories
             return ReadVerses(cmd);
         }
 
-        /// <summary>Returns verses matching a keyword search. Matches all words.</summary>
-        public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 100)
+        /// <summary>
+        /// Searches all seeded verses for <paramref name="query"/> using a ranked strategy:
+        /// <list type="number">
+        ///   <item>Reference match — e.g. "John 3:16" or "Romans 8"</item>
+        ///   <item>Exact phrase — all words appear in order</item>
+        ///   <item>All words — every word appears anywhere in the verse</item>
+        ///   <item>Any word  — at least one word appears (lowest score)</item>
+        /// </list>
+        /// Results are sorted by score (highest first) then by canonical book order.
+        /// </summary>
+        public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 300)
         {
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
-            
-            var words = query.Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (string.IsNullOrWhiteSpace(query)) return new List<ScriptureVerse>();
+
+            var words = query.Split(new[] { ' ', '\t', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
             if (words.Length == 0) return new List<ScriptureVerse>();
 
-            var whereClauses = new List<string>();
+            // ── 1. Try to parse a scripture reference (e.g. "John 3", "John 3:16", "1 Cor 13:4") ──
+            var refResults = TrySearchByReference(query, translation);
+            if (refResults.Count > 0) return refResults;
+
+            // ── 2. Full-text keyword search with scoring ──
+            using var cmd = DatabaseService.Sqlite.CreateCommand();
+
+            // Build CASE expression: score 100 for exact phrase, 50 for all-words, 1 per any-word hit
+            var scoreParts = new List<string>();
+
+            // Exact phrase (highest priority)
+            scoreParts.Add($"CASE WHEN Text LIKE @phrase COLLATE NOCASE THEN 100 ELSE 0 END");
+            cmd.Parameters.AddWithValue("@phrase", $"%{query.Trim()}%");
+
+            // All-words match
+            var allWordsClauses = words.Select((w, i) => $"Text LIKE @w{i} COLLATE NOCASE").ToList();
+            string allWordsExpr = string.Join(" AND ", allWordsClauses);
+            scoreParts.Add($"CASE WHEN ({allWordsExpr}) THEN 50 ELSE 0 END");
             for (int i = 0; i < words.Length; i++)
-            {
-                whereClauses.Add($"Text LIKE @w{i} COLLATE NOCASE");
                 cmd.Parameters.AddWithValue($"@w{i}", $"%{words[i]}%");
-            }
+
+            // Per-word bonus (each matching word adds 1)
+            for (int i = 0; i < words.Length; i++)
+                scoreParts.Add($"CASE WHEN Text LIKE @w{i} COLLATE NOCASE THEN 1 ELSE 0 END");
+
+            string scoreExpr = string.Join(" + ", scoreParts);
+
+            // WHERE: at least one word must match
+            string anyWordWhere = string.Join(" OR ", words.Select((_, i) => $"Text LIKE @w{i} COLLATE NOCASE"));
+
+            // Canonical book-order sort via AllBooks position
+            // We embed it as a CASE in ORDER BY so we don't need a join
+            var bookOrderCase = new System.Text.StringBuilder("CASE Book ");
+            for (int i = 0; i < AllBooks.Count; i++)
+                bookOrderCase.Append($"WHEN '{AllBooks[i].Replace("'", "''")}' THEN {i} ");
+            bookOrderCase.Append("ELSE 99 END");
 
             cmd.CommandText = $"""
-                SELECT Id, Book, Chapter, Verse, Text, Translation
+                SELECT Id, Book, Chapter, Verse, Text, Translation,
+                       ({scoreExpr}) AS Score
                 FROM   ScriptureVerses
-                WHERE  {string.Join(" AND ", whereClauses)} AND Translation = @translation
-                ORDER  BY Book, Chapter, Verse
+                WHERE  Translation = @translation
+                  AND  ({anyWordWhere})
+                ORDER  BY Score DESC, {bookOrderCase}, Chapter, Verse
                 LIMIT  @limit
                 """;
-                
+
             cmd.Parameters.AddWithValue("@translation", translation);
             cmd.Parameters.AddWithValue("@limit", limit);
+
             return ReadVerses(cmd);
+        }
+
+        /// <summary>
+        /// Attempts to interpret <paramref name="query"/> as a scripture reference
+        /// (book, "book chapter", or "book chapter:verse") and returns the matching verses.
+        /// Returns an empty list if the query doesn't look like a reference.
+        /// </summary>
+        private static List<ScriptureVerse> TrySearchByReference(string query, string translation)
+        {
+            // Patterns: "John", "John 3", "John 3:16", "1 Corinthians 13", "1 Cor 13:4-13"
+            var m = System.Text.RegularExpressions.Regex.Match(
+                query.Trim(),
+                @"^(?<book>(?:\d\s*)?[A-Za-z][A-Za-z\s]*)(?:\s+(?<ch>\d+)(?::(?<vs>\d+)(?:-(?<ve>\d+))?)?)?$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            if (!m.Success) return new List<ScriptureVerse>();
+
+            string bookInput = m.Groups["book"].Value.Trim();
+            string chStr     = m.Groups["ch"].Value;
+            string vsStr     = m.Groups["vs"].Value;
+            string veStr     = m.Groups["ve"].Value;
+
+            // Match book name (prefix match)
+            string? matchedBook = AllBooks
+                .FirstOrDefault(b => b.Replace(" ", "").StartsWith(
+                    bookInput.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
+
+            if (matchedBook == null) return new List<ScriptureVerse>();
+
+            // Book only → return first chapter
+            if (string.IsNullOrEmpty(chStr))
+            {
+                var chapters = GetChapters(matchedBook);
+                if (chapters.Count == 0) return new List<ScriptureVerse>();
+                return GetChapter(matchedBook, chapters[0], translation);
+            }
+
+            if (!int.TryParse(chStr, out int chapter)) return new List<ScriptureVerse>();
+
+            // Book + chapter only → return whole chapter
+            if (string.IsNullOrEmpty(vsStr))
+                return GetChapter(matchedBook, chapter, translation);
+
+            // Book + chapter + verse(s)
+            int.TryParse(vsStr, out int startVerse);
+            int endVerse = int.TryParse(veStr, out int ve) ? ve : startVerse;
+
+            return GetVerses(matchedBook, chapter, startVerse, endVerse, translation);
         }
 
         /// <summary>Builds a <see cref="ScripturePassage"/> from a verse range.</summary>

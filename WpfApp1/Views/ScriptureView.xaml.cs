@@ -45,6 +45,7 @@ namespace GoPresenter.Views
         private List<ScriptureVerse>  _currentVerses  = new();
         private bool                  _loading        = false; // prevents re-entrant events
         private bool                  _isSyncing      = false;
+        private CancellationTokenSource? _searchCts  = null;  // for debounced search
 
         // ── Construction ──────────────────────────────────────────────────────
 
@@ -677,9 +678,47 @@ namespace GoPresenter.Views
 
         // ── Keyword search ────────────────────────────────────────────────────
 
+        /// <summary>Fires debounced auto-search 400 ms after the user stops typing.</summary>
+        private async void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            PanelNoResults.Visibility = Visibility.Collapsed;
+
+            var q = TbSearch.Text.Trim();
+            if (q.Length == 0)
+            {
+                ResultsList.ItemsSource = null;
+                TbStatus.Text = "Ready";
+                return;
+            }
+
+            // Cancel any pending debounce / in-flight search
+            _searchCts?.Cancel();
+            _searchCts = new CancellationTokenSource();
+            var cts = _searchCts;
+
+            try
+            {
+                // Wait 400 ms; if the user keeps typing this gets cancelled
+                await Task.Delay(400, cts.Token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+
+            if (!cts.IsCancellationRequested)
+                await RunSearchAsync(q, cts.Token);
+        }
+
         private void TbSearch_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (e.Key == System.Windows.Input.Key.Enter) RunSearch();
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                // Immediate search on Enter — cancel debounce and search now
+                _searchCts?.Cancel();
+                _searchCts = new CancellationTokenSource();
+                _ = RunSearchAsync(TbSearch.Text.Trim(), _searchCts.Token);
+            }
             else if (e.Key == System.Windows.Input.Key.Down && ResultsList.Items.Count > 0)
             {
                 ResultsList.SelectedIndex = 0;
@@ -689,24 +728,9 @@ namespace GoPresenter.Views
             }
         }
 
-        /// <summary>Auto-search after a short delay while the user is typing.</summary>
-        private void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
+        private async Task RunSearchAsync(string q, CancellationToken ct)
         {
-            // Hide no-results state while user is editing
-            PanelNoResults.Visibility = Visibility.Collapsed;
-
-            var q = TbSearch.Text.Trim();
-            if (q.Length == 0)
-            {
-                ResultsList.ItemsSource = null;
-                TbStatus.Text = "Ready";
-            }
-        }
-
-        private async void RunSearch()
-        {
-            string q = TbSearch.Text.Trim();
-            if (q.Length < 3)
+            if (q.Length < 2)
             {
                 ResultsList.ItemsSource = null;
                 TbStatus.Text = "Ready";
@@ -716,6 +740,7 @@ namespace GoPresenter.Views
             TbStatus.Text = "Searching…";
             string translation = CbTranslation.SelectedItem?.ToString() ?? "KJV";
 
+            // Download translation if needed
             if (!ScriptureRepository.IsVersionSeeded(translation))
             {
                 TbStatus.Text = $"Downloading {translation} Bible…";
@@ -724,8 +749,9 @@ namespace GoPresenter.Views
                         TbStatus.Text = $"Downloading {translation}… {p.done}/{p.total} verses"));
                 try
                 {
-                    await Task.Run(() => ScriptureRepository.SeedVersionAsync(translation, progress).GetAwaiter().GetResult());
+                    await Task.Run(() => ScriptureRepository.SeedVersionAsync(translation, progress).GetAwaiter().GetResult(), ct);
                 }
+                catch (OperationCanceledException) { return; }
                 catch (Exception ex)
                 {
                     TbStatus.Text = $"Download failed: {ex.Message}";
@@ -733,19 +759,36 @@ namespace GoPresenter.Views
                 }
             }
 
-            var results = ScriptureRepository.Search(q, translation, 100);
+            if (ct.IsCancellationRequested) return;
+
+            List<ScriptureVerse> results;
+            try
+            {
+                // Run the DB query off the UI thread so the UI stays responsive
+                results = await Task.Run(() => ScriptureRepository.Search(q, translation, 300), ct);
+            }
+            catch (OperationCanceledException) { return; }
+            catch (Exception ex)
+            {
+                TbStatus.Text = $"Search error: {ex.Message}";
+                return;
+            }
+
+            if (ct.IsCancellationRequested) return;
+
             ResultsList.ItemsSource = results;
 
             if (results.Count == 0)
             {
-                PanelNoResults.Visibility  = Visibility.Visible;
-                TbNoResultsMsg.Text        = $"No verses found for \"{q}\"";
-                TbStatus.Text              = "No results";
+                PanelNoResults.Visibility = Visibility.Visible;
+                TbNoResultsMsg.Text       = $"No verses found for \"{q}\"";
+                TbStatus.Text             = "No results";
             }
             else
             {
                 PanelNoResults.Visibility = Visibility.Collapsed;
-                TbStatus.Text = $"Found {results.Count} verses (showing up to 100).";
+                string countLabel = results.Count == 300 ? "300+" : results.Count.ToString();
+                TbStatus.Text = $"Found {countLabel} verse{(results.Count == 1 ? "" : "s")} — click a verse to preview it";
             }
         }
 

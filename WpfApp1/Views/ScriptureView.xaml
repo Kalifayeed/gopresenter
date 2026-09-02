@@ -525,7 +525,7 @@
                                  TextChanged="TbSearch_TextChanged"/>
                         <!-- Placeholder overlay -->
                         <TextBlock x:Name="TbSearchPlaceholder"
-                                   Text="e.g. faith, hope, love…"
+                                   Text="Keyword, phrase, or reference (e.g. John 3:16)…"
                                    FontFamily="Segoe UI" FontSize="12"
                                    Foreground="#4A5568"
                                    IsHitTestVisible="False"
@@ -546,7 +546,7 @@
 
                     <!-- Hint text -->
                     <TextBlock x:Name="TbSearchHint"
-                               Text="Type any word or phrase and press Enter to search"
+                               Text="Searches all Bible verses · Results appear as you type · Try 'love', 'faith', or 'John 3:16'"
                                FontFamily="Segoe UI" FontSize="11"
                                Foreground="#4A5568" TextWrapping="Wrap"/>
                 </StackPanel>
