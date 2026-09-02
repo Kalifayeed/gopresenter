@@ -604,29 +604,39 @@ namespace GoPresenter.Views
             var first = _currentVerses.First();
             var last = _currentVerses.Last();
             var passage = ScriptureRepository.GetPassage(first.Book, first.Chapter, first.Verse, last.Verse, translation);
-            
+
             string refStr = $"{first.Book} {first.Chapter}:{first.Verse}" + (last.Verse > first.Verse ? $"–{last.Verse}" : "");
 
-            // Remember which verse index was live on the secondary monitor before reloading
-            int secondaryIdx = SlidesListSecondary.SelectedIndex;
-            bool secondaryWasVisible = SlidesListSecondary.ItemsSource != null && secondaryIdx >= 0;
+            // Remember the current primary selected verse number so we can restore it after the reload
+            int primaryVerseNumber = (SlidesListPrimary.SelectedItem is ScriptureVerse pv) ? pv.Verse : -1;
+
+            // Remember which verse number was live on the secondary monitor before reloading
+            int secondaryVerseNumber = (SlidesListSecondary.SelectedItem is ScriptureVerse sv) ? sv.Verse : -1;
+            bool secondaryWasVisible = SlidesListSecondary.ItemsSource != null && secondaryVerseNumber >= 0;
 
             ShowPassage(passage.Verses, refStr);
+
+            // Restore the primary selected verse to the same verse number (ShowPassage resets it to 0)
+            if (primaryVerseNumber > 0 && passage.Verses.Count > 0)
+            {
+                var restoreVerse = passage.Verses.FirstOrDefault(v => v.Verse == primaryVerseNumber)
+                                   ?? passage.Verses.Last();
+                SlidesListPrimary.SelectedItem = restoreVerse;
+                SlidesListPrimary.ScrollIntoView(restoreVerse);
+                PreviewNextOutputRequested?.Invoke(restoreVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), restoreVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
+            }
 
             // If the secondary monitor was already showing a verse, update it to the new translation
             if (secondaryWasVisible && passage.Verses.Count > 0)
             {
-                int newIdx = Math.Min(secondaryIdx, passage.Verses.Count - 1);
+                var restoreLive = passage.Verses.FirstOrDefault(v => v.Verse == secondaryVerseNumber)
+                                  ?? passage.Verses.Last();
                 SlidesListSecondary.ItemsSource = passage.Verses;
                 _isSyncing = true;
-                SlidesListSecondary.SelectedIndex = newIdx;
+                SlidesListSecondary.SelectedItem = restoreLive;
                 _isSyncing = false;
-                if (SlidesListSecondary.SelectedItem is ScriptureVerse liveVerse)
-                {
-                    if (SlidesListSecondary.SelectedItem != null)
-                        SlidesListSecondary.ScrollIntoView(SlidesListSecondary.SelectedItem);
-                    SendToOutputRequested?.Invoke(liveVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), liveVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
-                }
+                SlidesListSecondary.ScrollIntoView(restoreLive);
+                SendToOutputRequested?.Invoke(restoreLive.MainText, GetSelectedColor(), GetSelectedFontSize(), restoreLive.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
