@@ -60,6 +60,13 @@ namespace GoPresenter.Models
         public int    EndVerse    { get; set; }
         public string Translation { get; set; } = "KJV";
 
+        /// <summary>
+        /// The specific verse number that was selected (highlighted) in the slide list when
+        /// this passage was added to the schedule. Zero means no specific verse remembered —
+        /// fall back to the first verse.
+        /// </summary>
+        public int SelectedVerseNumber { get; set; } = 0;
+
         public List<ScriptureVerse> Verses { get; set; } = new();
 
         public string Reference =>

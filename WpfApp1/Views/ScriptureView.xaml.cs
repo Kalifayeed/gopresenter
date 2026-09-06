@@ -28,6 +28,11 @@ namespace GoPresenter.Views
             get
             {
                 if (_currentVerses == null || _currentVerses.Count == 0) return null;
+                // Capture which slide the user currently has highlighted so the schedule
+                // can restore the exact verse when navigating back.
+                int selectedVerseNumber = (SlidesListPrimary?.SelectedItem is ScriptureVerse sv)
+                    ? sv.Verse
+                    : _currentVerses.First().Verse;
                 return new ScripturePassage
                 {
                     Book = _currentVerses.First().Book,
@@ -35,7 +40,8 @@ namespace GoPresenter.Views
                     StartVerse = _currentVerses.First().Verse,
                     EndVerse = _currentVerses.Last().Verse,
                     Translation = _currentVerses.First().Translation,
-                    Verses = _currentVerses.ToList()
+                    Verses = _currentVerses.ToList(),
+                    SelectedVerseNumber = selectedVerseNumber
                 };
             }
         }
@@ -88,6 +94,25 @@ namespace GoPresenter.Views
         {
             ShowPassage(passage.Verses, passage.Reference);
             SetTranslation(passage.Translation);
+
+            // Restore the verse that was highlighted when this passage was added to the schedule.
+            if (passage.SelectedVerseNumber > 0)
+            {
+                var targetVerse = passage.Verses.FirstOrDefault(v => v.Verse == passage.SelectedVerseNumber);
+                if (targetVerse != null)
+                {
+                    SlidesListPrimary.SelectedItem = targetVerse;
+                    SlidesListPrimary.ScrollIntoView(targetVerse);
+                    // Also update the preview to show that verse
+                    PreviewNextOutputRequested?.Invoke(
+                        targetVerse.MainText,
+                        GetSelectedColor(),
+                        GetSelectedFontSize(),
+                        targetVerse.ReferenceText,
+                        GetSelectedReferenceColor(),
+                        GetSelectedReferenceFontSize());
+                }
+            }
         }
 
         /// <summary>Focuses the verse slide list so keyboard Enter triggers go-live.</summary>
