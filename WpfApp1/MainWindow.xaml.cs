@@ -26,6 +26,11 @@ namespace GoPresenter
         private string? _popupPendingImagePath;
         private bool _isPopupInitializing = false;
 
+        // Display-change debounce: waits for the OS to finish reconfiguring before applying
+        private readonly System.Windows.Threading.DispatcherTimer _displayChangeDebounce;
+        // Reconnect poller: retries output placement when the configured monitor is absent
+        private readonly System.Windows.Threading.DispatcherTimer _outputReconnectTimer;
+
         // Media progress timer (250 ms tick while a video is active)
         private readonly System.Windows.Threading.DispatcherTimer _mediaProgressTimer;
         private TimeSpan _primaryVideoDuration  = TimeSpan.Zero;
@@ -75,6 +80,20 @@ namespace GoPresenter
                 { Interval = TimeSpan.FromMilliseconds(500) };
             _mediaProgressTimer.Tick += MediaProgressTimer_Tick;
 
+            // Debounce display-change events: fire UpdateOutputStatus 2 s after the last event
+            _displayChangeDebounce = new System.Windows.Threading.DispatcherTimer
+                { Interval = TimeSpan.FromSeconds(2) };
+            _displayChangeDebounce.Tick += (s, _) =>
+            {
+                _displayChangeDebounce.Stop();
+                UpdateOutputStatus();
+            };
+
+            // Reconnect poller: every 5 s try to re-seat the output window when disconnected
+            _outputReconnectTimer = new System.Windows.Threading.DispatcherTimer
+                { Interval = TimeSpan.FromSeconds(5) };
+            _outputReconnectTimer.Tick += (s, _) => UpdateOutputStatus();
+
             var ver = typeof(MainWindow).Assembly.GetName().Version;
             string versionStr = ver != null 
                 ? (ver.Revision > 0 ? $"v{ver.Major}.{ver.Minor}.{ver.Build}.{ver.Revision}" : $"v{ver.Major}.{ver.Minor}.{ver.Build}") 
@@ -90,6 +109,8 @@ namespace GoPresenter
             {
                 SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
                 BlackScreenService.SettingsChanged -= OnGlobalBlackScreenSettingsChanged;
+                _displayChangeDebounce.Stop();
+                _outputReconnectTimer.Stop();
                 _output?.Close();
                 _confidenceWindow?.Close();
             };
@@ -194,7 +215,10 @@ namespace GoPresenter
 
         private void SystemEvents_DisplaySettingsChanged(object? sender, System.EventArgs e)
         {
-            UpdateOutputStatus();
+            // Windows fires this while it is still reconfiguring displays.
+            // Restart the debounce timer so we only act 2 s after the last event.
+            _displayChangeDebounce.Stop();
+            _displayChangeDebounce.Start();
         }
 
         // ── Navigation ────────────────────────────────────────────────────────
@@ -2096,6 +2120,7 @@ namespace GoPresenter
 
                 if (outputConfig == "NONE")
                 {
+                    _outputReconnectTimer.Stop();
                     _output.Hide();
                     OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
                     OutputStatusText.Text = "Disabled";
@@ -2115,12 +2140,22 @@ namespace GoPresenter
 
                     if (selectedScreen != null)
                     {
+                        // Stop reconnect polling — we have the display
+                        _outputReconnectTimer.Stop();
+
+                        // Reset window state before repositioning so the output always fills
+                        // the target screen correctly after a reconnect or minimise event.
+                        _output.WindowState = WindowState.Normal;
+
                         _output.WindowStartupLocation = WindowStartupLocation.Manual;
                         _output.Left = selectedScreen.WpfBounds.Left;
                         _output.Top = selectedScreen.WpfBounds.Top;
                         _output.Width = selectedScreen.WpfBounds.Width;
                         _output.Height = selectedScreen.WpfBounds.Height;
                         _output.Show();
+                        // Activate ensures the OS fully repaints the window on the display
+                        // after a reconnect (projector/TV cast wake-up).
+                        _output.Activate();
 
                         int screenIdx = screens.IndexOf(selectedScreen) + 1;
                         string screenLabel = screenIdx > 0 ? $"Screen {screenIdx}" : "Display";
@@ -2138,9 +2173,14 @@ namespace GoPresenter
                     }
                     else
                     {
+                        // Configured monitor not found — hide and start reconnect poller
                         _output.Hide();
                         OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
                         OutputStatusText.Text = "Disconnected";
+
+                        // Poll every 5 s so we auto-reconnect when the monitor comes back
+                        if (!_outputReconnectTimer.IsEnabled)
+                            _outputReconnectTimer.Start();
                     }
                 }
 
@@ -2156,12 +2196,14 @@ namespace GoPresenter
                         WpfScreenHelper.Screen? confScreen = screens.FirstOrDefault(s => s.DeviceName == confidenceConfig);
                         if (confScreen != null)
                         {
+                            _confidenceWindow.WindowState = WindowState.Normal;
                             _confidenceWindow.WindowStartupLocation = WindowStartupLocation.Manual;
                             _confidenceWindow.Left = confScreen.WpfBounds.Left;
                             _confidenceWindow.Top = confScreen.WpfBounds.Top;
                             _confidenceWindow.Width = confScreen.WpfBounds.Width;
                             _confidenceWindow.Height = confScreen.WpfBounds.Height;
                             _confidenceWindow.Show();
+                            _confidenceWindow.Activate();
                         }
                         else
                         {
