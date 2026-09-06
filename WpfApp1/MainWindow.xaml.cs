@@ -31,6 +31,12 @@ namespace GoPresenter
         // Reconnect poller: retries output placement when the configured monitor is absent
         private readonly System.Windows.Threading.DispatcherTimer _outputReconnectTimer;
 
+        // Position lock: stores the exact screen rect the output window must always occupy.
+        // When anything moves or resizes the window, the snap handlers restore it immediately.
+        private System.Windows.Rect _outputLockedBounds   = System.Windows.Rect.Empty;
+        private System.Windows.Rect _confidenceLockedBounds = System.Windows.Rect.Empty;
+        private bool _suppressSnap = false; // prevents snap handlers from triggering each other
+
         // Media progress timer (250 ms tick while a video is active)
         private readonly System.Windows.Threading.DispatcherTimer _mediaProgressTimer;
         private TimeSpan _primaryVideoDuration  = TimeSpan.Zero;
@@ -111,6 +117,8 @@ namespace GoPresenter
                 BlackScreenService.SettingsChanged -= OnGlobalBlackScreenSettingsChanged;
                 _displayChangeDebounce.Stop();
                 _outputReconnectTimer.Stop();
+                UnsubscribeOutputLockEvents();
+                UnsubscribeConfidenceLockEvents();
                 _output?.Close();
                 _confidenceWindow?.Close();
             };
@@ -2110,6 +2118,97 @@ namespace GoPresenter
             }
         }
 
+        // ── Position-lock helpers ─────────────────────────────────────────────
+
+        private void SubscribeOutputLockEvents()
+        {
+            // Unsubscribe first to avoid double-subscribing on repeated calls
+            UnsubscribeOutputLockEvents();
+            _output.LocationChanged += Output_LocationChanged;
+            _output.SizeChanged     += Output_SizeChanged;
+            _output.StateChanged    += Output_StateChanged;
+        }
+
+        private void UnsubscribeOutputLockEvents()
+        {
+            _output.LocationChanged -= Output_LocationChanged;
+            _output.SizeChanged     -= Output_SizeChanged;
+            _output.StateChanged    -= Output_StateChanged;
+        }
+
+        private void SubscribeConfidenceLockEvents()
+        {
+            if (_confidenceWindow == null) return;
+            UnsubscribeConfidenceLockEvents();
+            _confidenceWindow.LocationChanged += Confidence_LocationChanged;
+            _confidenceWindow.SizeChanged     += Confidence_SizeChanged;
+            _confidenceWindow.StateChanged    += Confidence_StateChanged;
+        }
+
+        private void UnsubscribeConfidenceLockEvents()
+        {
+            if (_confidenceWindow == null) return;
+            _confidenceWindow.LocationChanged -= Confidence_LocationChanged;
+            _confidenceWindow.SizeChanged     -= Confidence_SizeChanged;
+            _confidenceWindow.StateChanged    -= Confidence_StateChanged;
+        }
+
+        // Output window snap-back handlers
+        private void Output_LocationChanged(object? sender, EventArgs e) => SnapOutput();
+        private void Output_SizeChanged(object? sender, SizeChangedEventArgs e) => SnapOutput();
+        private void Output_StateChanged(object? sender, EventArgs e)
+        {
+            if (_output.WindowState != WindowState.Normal)
+            {
+                _suppressSnap = true;
+                _output.WindowState = WindowState.Normal;
+                _suppressSnap = false;
+            }
+            SnapOutput();
+        }
+
+        private void SnapOutput()
+        {
+            if (_suppressSnap || _outputLockedBounds.IsEmpty) return;
+            _suppressSnap = true;
+            try
+            {
+                _output.Left   = _outputLockedBounds.Left;
+                _output.Top    = _outputLockedBounds.Top;
+                _output.Width  = _outputLockedBounds.Width;
+                _output.Height = _outputLockedBounds.Height;
+            }
+            finally { _suppressSnap = false; }
+        }
+
+        // Confidence window snap-back handlers
+        private void Confidence_LocationChanged(object? sender, EventArgs e) => SnapConfidence();
+        private void Confidence_SizeChanged(object? sender, SizeChangedEventArgs e) => SnapConfidence();
+        private void Confidence_StateChanged(object? sender, EventArgs e)
+        {
+            if (_confidenceWindow?.WindowState != WindowState.Normal)
+            {
+                _suppressSnap = true;
+                if (_confidenceWindow != null) _confidenceWindow.WindowState = WindowState.Normal;
+                _suppressSnap = false;
+            }
+            SnapConfidence();
+        }
+
+        private void SnapConfidence()
+        {
+            if (_suppressSnap || _confidenceLockedBounds.IsEmpty || _confidenceWindow == null) return;
+            _suppressSnap = true;
+            try
+            {
+                _confidenceWindow.Left   = _confidenceLockedBounds.Left;
+                _confidenceWindow.Top    = _confidenceLockedBounds.Top;
+                _confidenceWindow.Width  = _confidenceLockedBounds.Width;
+                _confidenceWindow.Height = _confidenceLockedBounds.Height;
+            }
+            finally { _suppressSnap = false; }
+        }
+
         private void UpdateOutputStatus()
         {
             Dispatcher.Invoke(() =>
@@ -2148,14 +2247,25 @@ namespace GoPresenter
                         _output.WindowState = WindowState.Normal;
 
                         _output.WindowStartupLocation = WindowStartupLocation.Manual;
-                        _output.Left = selectedScreen.WpfBounds.Left;
-                        _output.Top = selectedScreen.WpfBounds.Top;
-                        _output.Width = selectedScreen.WpfBounds.Width;
+                        _output.Left   = selectedScreen.WpfBounds.Left;
+                        _output.Top    = selectedScreen.WpfBounds.Top;
+                        _output.Width  = selectedScreen.WpfBounds.Width;
                         _output.Height = selectedScreen.WpfBounds.Height;
+                        // Stay on top so no other window can cover the audience display.
+                        _output.Topmost = true;
                         _output.Show();
                         // Activate ensures the OS fully repaints the window on the display
                         // after a reconnect (projector/TV cast wake-up).
                         _output.Activate();
+
+                        // Record the exact bounds and subscribe to snap events so any
+                        // accidental move/resize/minimise is immediately corrected.
+                        _outputLockedBounds = new System.Windows.Rect(
+                            selectedScreen.WpfBounds.Left,
+                            selectedScreen.WpfBounds.Top,
+                            selectedScreen.WpfBounds.Width,
+                            selectedScreen.WpfBounds.Height);
+                        SubscribeOutputLockEvents();
 
                         int screenIdx = screens.IndexOf(selectedScreen) + 1;
                         string screenLabel = screenIdx > 0 ? $"Screen {screenIdx}" : "Display";
@@ -2173,7 +2283,10 @@ namespace GoPresenter
                     }
                     else
                     {
-                        // Configured monitor not found — hide and start reconnect poller
+                        // Configured monitor not found — clear lock, hide, start reconnect poller
+                        _outputLockedBounds = System.Windows.Rect.Empty;
+                        UnsubscribeOutputLockEvents();
+                        _output.Topmost = false;
                         _output.Hide();
                         OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
                         OutputStatusText.Text = "Disconnected";
@@ -2189,6 +2302,8 @@ namespace GoPresenter
                 {
                     if (confidenceConfig == "NONE" || string.IsNullOrEmpty(confidenceConfig))
                     {
+                        _confidenceLockedBounds = System.Windows.Rect.Empty;
+                        UnsubscribeConfidenceLockEvents();
                         _confidenceWindow.Hide();
                     }
                     else
@@ -2198,15 +2313,25 @@ namespace GoPresenter
                         {
                             _confidenceWindow.WindowState = WindowState.Normal;
                             _confidenceWindow.WindowStartupLocation = WindowStartupLocation.Manual;
-                            _confidenceWindow.Left = confScreen.WpfBounds.Left;
-                            _confidenceWindow.Top = confScreen.WpfBounds.Top;
-                            _confidenceWindow.Width = confScreen.WpfBounds.Width;
+                            _confidenceWindow.Left   = confScreen.WpfBounds.Left;
+                            _confidenceWindow.Top    = confScreen.WpfBounds.Top;
+                            _confidenceWindow.Width  = confScreen.WpfBounds.Width;
                             _confidenceWindow.Height = confScreen.WpfBounds.Height;
+                            _confidenceWindow.Topmost = true;
                             _confidenceWindow.Show();
                             _confidenceWindow.Activate();
+
+                            _confidenceLockedBounds = new System.Windows.Rect(
+                                confScreen.WpfBounds.Left,
+                                confScreen.WpfBounds.Top,
+                                confScreen.WpfBounds.Width,
+                                confScreen.WpfBounds.Height);
+                            SubscribeConfidenceLockEvents();
                         }
                         else
                         {
+                            _confidenceLockedBounds = System.Windows.Rect.Empty;
+                            UnsubscribeConfidenceLockEvents();
                             _confidenceWindow.Hide();
                         }
                     }
