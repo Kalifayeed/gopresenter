@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace GoPresenter
@@ -42,6 +43,43 @@ namespace GoPresenter
         public void HideEmergency()
         {
             EmergencyOverlay.Visibility = Visibility.Collapsed;
+        }
+
+        public void SetBackground(ImageSource? source, Stretch stretch = Stretch.UniformToFill)
+        {
+            StopVideo();
+            if (source == null)
+            {
+                BackgroundImage.Source = null;
+                BackgroundImage.Visibility = Visibility.Collapsed;
+                BackgroundLayer.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                BackgroundImage.Source = source;
+                BackgroundImage.Stretch = stretch;
+                BackgroundImage.Visibility = Visibility.Visible;
+                BackgroundLayer.Visibility = Visibility.Visible;
+            }
+        }
+
+        public void PlayVideo(string filePath)
+        {
+            SetBackground(null);
+            try
+            {
+                VideoView.Source = new Uri(filePath, UriKind.Absolute);
+                VideoView.Visibility = Visibility.Visible;
+                VideoView.Play();
+            }
+            catch { }
+        }
+
+        public void StopVideo()
+        {
+            VideoView.Stop();
+            VideoView.Visibility = Visibility.Collapsed;
+            VideoView.Source = null;
         }
     }
 }

@@ -509,46 +509,87 @@
             </Border>
 
             <!-- ── SEARCH panel (keyword / random text) ── -->
-            <Border x:Name="PanelSearch" Grid.Row="4" Background="#131929" Padding="12,6"
+            <Border x:Name="PanelSearch" Grid.Row="4" Background="#131929" Padding="12,8"
                     BorderBrush="#1E293B" BorderThickness="0,0,0,1"
                     Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="SEARCH ALL VERSES" FontFamily="Segoe UI Semibold"
+                    <TextBlock Text="WORD SEARCH" FontFamily="Segoe UI Semibold"
                                FontSize="10" Foreground="#4A5568" FontWeight="Bold"
-                               Margin="0,0,0,4"/>
+                               Margin="0,0,0,6"/>
 
-                    <!-- Search box -->
-                    <Grid Margin="0,0,0,4">
-                        <TextBox x:Name="TbSearch"
-                                 Style="{StaticResource DarkSpinner}"
-                                 KeyDown="TbSearch_KeyDown"
-                                 TextChanged="TbSearch_TextChanged"/>
-                        <!-- Placeholder overlay -->
-                        <TextBlock x:Name="TbSearchPlaceholder"
-                                   Text="Keyword, phrase, or reference (e.g. John 3:16)…"
-                                   FontFamily="Segoe UI" FontSize="12"
-                                   Foreground="#4A5568"
-                                   IsHitTestVisible="False"
-                                   VerticalAlignment="Center"
-                                   Margin="4,0,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=TbSearch}" Value="">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
+                    <!-- Search box with clear button -->
+                    <Border BorderBrush="#4A5568" BorderThickness="0,0,0,1" Background="Transparent">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#4A5568"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="#3182CE"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid Margin="0,0,0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <TextBox x:Name="TbSearch"
+                                         Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0"
+                                         BorderThickness="0" FontFamily="Segoe UI" FontSize="13" Padding="4,3"
+                                         KeyDown="TbSearch_KeyDown"
+                                         TextChanged="TbSearch_TextChanged"/>
+                                <!-- Placeholder overlay -->
+                                <TextBlock x:Name="TbSearchPlaceholder"
+                                           Text="Words, phrase, or ref (e.g. love, ps 23, jn 3:16)…"
+                                           FontFamily="Segoe UI" FontSize="12"
+                                           Foreground="#4A5568"
+                                           IsHitTestVisible="False"
+                                           VerticalAlignment="Center"
+                                           Margin="4,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=TbSearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <!-- Clear button -->
+                            <Button x:Name="BtnSearchClear" Grid.Column="1"
+                                    Content="✕" FontSize="11" Foreground="#718096"
+                                    Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                    Padding="6,2" VerticalAlignment="Center"
+                                    Visibility="Collapsed"
+                                    Click="BtnSearchClear_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
+                                                <Setter Property="Foreground" Value="#E2E8F0"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                    </Border>
 
                     <!-- Hint text -->
                     <TextBlock x:Name="TbSearchHint"
-                               Text="Searches all Bible verses · Results appear as you type · Try 'love', 'faith', or 'John 3:16'"
+                               Text="Tip: try 'grace', 'faith hope love', 'ps 23', 'jn 3:16', '1co 13:4'"
                                FontFamily="Segoe UI" FontSize="11"
-                               Foreground="#4A5568" TextWrapping="Wrap"/>
+                               Foreground="#4A5568" TextWrapping="Wrap"
+                               Margin="0,5,0,0"/>
                 </StackPanel>
             </Border>
 

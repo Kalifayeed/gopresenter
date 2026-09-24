@@ -67,20 +67,21 @@ namespace GoPresenter.Views
             }
         }
 
-        private void ResetButton(Button btn)
+        private static void ResetButton(Button btn)
         {
             btn.Background = Brushes.Transparent;
-            btn.Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            btn.Foreground = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // #718096 muted
             btn.BorderBrush = Brushes.Transparent;
-            btn.BorderThickness = new Thickness(0);
+            btn.BorderThickness = new Thickness(0, 0, 0, 2);
         }
 
-        private void SetActiveButton(Button btn)
+        private static void SetActiveButton(Button btn)
         {
-            btn.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
-            btn.Foreground = Brushes.White;
-            btn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
-            btn.BorderThickness = new Thickness(1);
+            // ProPresenter-style: bright foreground + accent bottom border
+            btn.Background = new SolidColorBrush(Color.FromArgb(30, 0x3B, 0x82, 0xF6)); // subtle blue tint
+            btn.Foreground = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)); // #E2E8F0 near-white
+            btn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)); // #3B82F6 blue
+            btn.BorderThickness = new Thickness(0, 0, 0, 2);
         }
 
         private MainWindow? FindMainWindow()

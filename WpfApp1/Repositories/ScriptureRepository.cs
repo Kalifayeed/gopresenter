@@ -136,6 +136,9 @@ namespace GoPresenter.Repositories
                 CREATE INDEX IF NOT EXISTS idx_scripture_text    ON ScriptureVerses(Text);
                 """;
             idxCmd.ExecuteNonQuery();
+
+            // Rebuild FTS5 index to include newly seeded verses
+            DatabaseService.RebuildFts5Index();
         }
 
         /// <summary>
@@ -317,6 +320,9 @@ namespace GoPresenter.Repositories
                 CREATE INDEX IF NOT EXISTS idx_scripture_text    ON ScriptureVerses(Text);
                 """;
             idxCmd.ExecuteNonQuery();
+
+            // Rebuild FTS5 index to include newly seeded verses
+            DatabaseService.RebuildFts5Index();
         }
 
         // ── Queries ───────────────────────────────────────────────────────────
@@ -374,7 +380,8 @@ namespace GoPresenter.Repositories
         /// <summary>
         /// Searches all seeded verses for <paramref name="query"/> using a ranked strategy:
         /// <list type="number">
-        ///   <item>Reference match — e.g. "John 3:16" or "Romans 8"</item>
+        ///   <item>Reference match — e.g. "John 3:16", "Romans 8", "1 Cor 13:4-13", "ps 23"</item>
+        ///   <item>FTS5 full-text search with porter stemming (if FTS5 available)</item>
         ///   <item>Exact phrase — all words appear in order</item>
         ///   <item>All words — every word appears anywhere in the verse</item>
         ///   <item>Any word  — at least one word appears (lowest score)</item>
@@ -383,16 +390,103 @@ namespace GoPresenter.Repositories
         /// </summary>
         public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 300)
         {
-            if (string.IsNullOrWhiteSpace(query)) return new List<ScriptureVerse>();
+            if (string.IsNullOrWhiteSpace(query)) return new();
 
             var words = query.Split(new[] { ' ', '\t', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0) return new List<ScriptureVerse>();
+            if (words.Length == 0) return new();
 
-            // ── 1. Try to parse a scripture reference (e.g. "John 3", "John 3:16", "1 Cor 13:4") ──
+            // ── 1. Try to parse a scripture reference first ──────────────────────────
             var refResults = TrySearchByReference(query, translation);
             if (refResults.Count > 0) return refResults;
 
-            // ── 2. Full-text keyword search with scoring ──
+            // ── 2. Try FTS5 search (fast, stemmed, ranked) ──────────────────────────
+            try
+            {
+                var ftsResults = SearchFts5(query, translation, limit);
+                if (ftsResults.Count > 0) return ftsResults;
+            }
+            catch
+            {
+                // FTS5 not available or index not yet built — fall through to LIKE search
+            }
+
+            // ── 3. Fallback: scored LIKE keyword search ──────────────────────────────
+            return SearchLike(query, words, translation, limit);
+        }
+
+        /// <summary>
+        /// Uses the FTS5 virtual table for fast, stemmed, ranked full-text search.
+        /// Falls back gracefully if FTS5 is unavailable.
+        /// </summary>
+        private static List<ScriptureVerse> SearchFts5(string query, string translation, int limit)
+        {
+            // Build a valid FTS5 query: wrap multi-word phrase in quotes, OR-join alternatives
+            string ftsQuery = BuildFts5Query(query);
+
+            using var cmd = DatabaseService.Sqlite.CreateCommand();
+
+            // Canonical book-order sort
+            var bookOrderCase = BuildBookOrderCase();
+
+            cmd.CommandText = $"""
+                SELECT sv.Id, sv.Book, sv.Chapter, sv.Verse, sv.Text, sv.Translation,
+                       bm25(ScriptureVersesFts) AS Rank
+                FROM   ScriptureVersesFts
+                JOIN   ScriptureVerses sv ON sv.Id = ScriptureVersesFts.rowid
+                WHERE  ScriptureVersesFts MATCH @fts
+                  AND  sv.Translation = @translation
+                ORDER  BY Rank, {bookOrderCase}, sv.Chapter, sv.Verse
+                LIMIT  @limit
+                """;
+
+            cmd.Parameters.AddWithValue("@fts", ftsQuery);
+            cmd.Parameters.AddWithValue("@translation", translation);
+            cmd.Parameters.AddWithValue("@limit", limit);
+
+            return ReadVerses(cmd);
+        }
+
+        /// <summary>
+        /// Builds an FTS5-compatible query string from a raw user query.
+        /// • Wraps the whole phrase in quotes for phrase matching
+        /// • Falls back to OR-joining individual words for partial matches
+        /// </summary>
+        private static string BuildFts5Query(string query)
+        {
+            // Sanitise: remove FTS5 special characters
+            string clean = System.Text.RegularExpressions.Regex.Replace(query.Trim(), @"[""'()\[\]{}^~*?:\\]", " ").Trim();
+            if (string.IsNullOrWhiteSpace(clean)) return "\"\"";
+
+            var words = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 1)
+                return $"\"{words[0]}\""; // single word — exact token match
+
+            // Multi-word: exact phrase OR (all words present anywhere)
+            string phrase = $"\"{string.Join(" ", words)}\"";
+            string wordAnd = string.Join(" AND ", words.Select(w => $"\"{w}\""));
+            
+            // FTS5 will score the exact phrase match higher because it matches both sides of the OR
+            return $"{phrase} OR ({wordAnd})";
+        }
+
+        /// <summary>
+        /// Builds a CASE…WHEN expression that maps book names to canonical order integers.
+        /// Used in ORDER BY so results follow the Bible's canonical book order.
+        /// </summary>
+        private static string BuildBookOrderCase()
+        {
+            var sb = new System.Text.StringBuilder("CASE sv.Book ");
+            for (int i = 0; i < AllBooks.Count; i++)
+                sb.Append($"WHEN '{AllBooks[i].Replace("'", "''")}' THEN {i} ");
+            sb.Append("ELSE 99 END");
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Fallback scored LIKE search when FTS5 is unavailable.
+        /// </summary>
+        private static List<ScriptureVerse> SearchLike(string query, string[] words, string translation, int limit)
+        {
             using var cmd = DatabaseService.Sqlite.CreateCommand();
 
             // Build CASE expression: score 100 for exact phrase, 50 for all-words, 1 per any-word hit
@@ -418,12 +512,7 @@ namespace GoPresenter.Repositories
             // WHERE: at least one word must match
             string anyWordWhere = string.Join(" OR ", words.Select((_, i) => $"Text LIKE @w{i} COLLATE NOCASE"));
 
-            // Canonical book-order sort via AllBooks position
-            // We embed it as a CASE in ORDER BY so we don't need a join
-            var bookOrderCase = new System.Text.StringBuilder("CASE Book ");
-            for (int i = 0; i < AllBooks.Count; i++)
-                bookOrderCase.Append($"WHEN '{AllBooks[i].Replace("'", "''")}' THEN {i} ");
-            bookOrderCase.Append("ELSE 99 END");
+            string bookOrderCase = BuildBookOrderCase().Replace("sv.Book", "Book");
 
             cmd.CommandText = $"""
                 SELECT Id, Book, Chapter, Verse, Text, Translation,
@@ -444,39 +533,39 @@ namespace GoPresenter.Repositories
         /// <summary>
         /// Attempts to interpret <paramref name="query"/> as a scripture reference
         /// (book, "book chapter", or "book chapter:verse") and returns the matching verses.
+        /// Supports full names, common abbreviations (ps, jn, gen, 1co, etc.),
+        /// and ranges (John 3:16-18, 1 Cor 13:4-13).
         /// Returns an empty list if the query doesn't look like a reference.
         /// </summary>
         private static List<ScriptureVerse> TrySearchByReference(string query, string translation)
         {
-            // Patterns: "John", "John 3", "John 3:16", "1 Corinthians 13", "1 Cor 13:4-13"
+            // Patterns: "John", "John 3", "John 3:16", "1 Corinthians 13", "1 Cor 13:4-13",
+            //           "ps 23", "jn 3:16", "1co 13"
             var m = System.Text.RegularExpressions.Regex.Match(
                 query.Trim(),
                 @"^(?<book>(?:\d\s*)?[A-Za-z][A-Za-z\s]*)(?:\s+(?<ch>\d+)(?::(?<vs>\d+)(?:-(?<ve>\d+))?)?)?$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-            if (!m.Success) return new List<ScriptureVerse>();
+            if (!m.Success) return new();
 
             string bookInput = m.Groups["book"].Value.Trim();
             string chStr     = m.Groups["ch"].Value;
             string vsStr     = m.Groups["vs"].Value;
             string veStr     = m.Groups["ve"].Value;
 
-            // Match book name (prefix match)
-            string? matchedBook = AllBooks
-                .FirstOrDefault(b => b.Replace(" ", "").StartsWith(
-                    bookInput.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
-
-            if (matchedBook == null) return new List<ScriptureVerse>();
+            // Match book name: first try abbreviation map, then prefix match
+            string? matchedBook = ResolveBookName(bookInput);
+            if (matchedBook == null) return new();
 
             // Book only → return first chapter
             if (string.IsNullOrEmpty(chStr))
             {
                 var chapters = GetChapters(matchedBook);
-                if (chapters.Count == 0) return new List<ScriptureVerse>();
+                if (chapters.Count == 0) return new();
                 return GetChapter(matchedBook, chapters[0], translation);
             }
 
-            if (!int.TryParse(chStr, out int chapter)) return new List<ScriptureVerse>();
+            if (!int.TryParse(chStr, out int chapter)) return new();
 
             // Book + chapter only → return whole chapter
             if (string.IsNullOrEmpty(vsStr))
@@ -487,6 +576,61 @@ namespace GoPresenter.Repositories
             int endVerse = int.TryParse(veStr, out int ve) ? ve : startVerse;
 
             return GetVerses(matchedBook, chapter, startVerse, endVerse, translation);
+        }
+
+        /// <summary>
+        /// Resolves a raw book input string (full name, abbreviation, or prefix)
+        /// to a canonical book name from <see cref="AllBooks"/>.
+        /// </summary>
+        private static string? ResolveBookName(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return null;
+
+            string stripped = input.Replace(" ", "").ToLowerInvariant();
+
+            // 1. Common abbreviation map (covers propresenter-style and BibleGateway abbreviations)
+            var abbrevMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                // Old Testament
+                { "gen",  "Genesis" }, { "ex",   "Exodus" }, { "exod", "Exodus" },
+                { "lev",  "Leviticus" }, { "num",  "Numbers" }, { "deut", "Deuteronomy" },
+                { "deu",  "Deuteronomy" }, { "josh", "Joshua" }, { "jdg",  "Judges" },
+                { "judg", "Judges" }, { "rth",  "Ruth" },
+                { "1sa",  "1 Samuel" }, { "1sam", "1 Samuel" }, { "2sa",  "2 Samuel" }, { "2sam", "2 Samuel" },
+                { "1ki",  "1 Kings" }, { "1kgs", "1 Kings" }, { "2ki",  "2 Kings" }, { "2kgs", "2 Kings" },
+                { "1ch",  "1 Chronicles" }, { "1chr", "1 Chronicles" }, { "2ch",  "2 Chronicles" }, { "2chr", "2 Chronicles" },
+                { "ezr",  "Ezra" }, { "neh",  "Nehemiah" }, { "est",  "Esther" },
+                { "job",  "Job" }, { "ps",   "Psalms" }, { "psa",  "Psalms" }, { "psalm", "Psalms" },
+                { "pro",  "Proverbs" }, { "prov", "Proverbs" }, { "ecc",  "Ecclesiastes" }, { "eccl", "Ecclesiastes" },
+                { "song", "Song of Solomon" }, { "sos",  "Song of Solomon" }, { "sol",  "Song of Solomon" },
+                { "isa",  "Isaiah" }, { "jer",  "Jeremiah" }, { "lam",  "Lamentations" },
+                { "eze",  "Ezekiel" }, { "ezek", "Ezekiel" }, { "dan",  "Daniel" }, { "hos",  "Hosea" },
+                { "joe",  "Joel" }, { "amo",  "Amos" }, { "oba",  "Obadiah" }, { "jon",  "Jonah" },
+                { "mic",  "Micah" }, { "nah",  "Nahum" }, { "hab",  "Habakkuk" }, { "zep",  "Zephaniah" },
+                { "hag",  "Haggai" }, { "zec",  "Zechariah" }, { "zech", "Zechariah" }, { "mal",  "Malachi" },
+                // New Testament
+                { "mat",  "Matthew" }, { "matt", "Matthew" }, { "mar",  "Mark" }, { "mrk",  "Mark" },
+                { "luk",  "Luke" }, { "jn",   "John" }, { "joh",  "John" }, { "act",  "Acts" },
+                { "rom",  "Romans" },
+                { "1co",  "1 Corinthians" }, { "1cor", "1 Corinthians" }, { "2co",  "2 Corinthians" }, { "2cor", "2 Corinthians" },
+                { "gal",  "Galatians" }, { "eph",  "Ephesians" }, { "php",  "Philippians" }, { "phil", "Philippians" },
+                { "col",  "Colossians" },
+                { "1th",  "1 Thessalonians" }, { "1thes", "1 Thessalonians" }, { "2th",  "2 Thessalonians" }, { "2thes", "2 Thessalonians" },
+                { "1ti",  "1 Timothy" }, { "1tim", "1 Timothy" }, { "2ti",  "2 Timothy" }, { "2tim", "2 Timothy" },
+                { "tit",  "Titus" }, { "phm",  "Philemon" }, { "phlm", "Philemon" },
+                { "heb",  "Hebrews" }, { "jas",  "James" },
+                { "1pe",  "1 Peter" }, { "1pet", "1 Peter" }, { "2pe",  "2 Peter" }, { "2pet", "2 Peter" },
+                { "1jo",  "1 John" }, { "1jn",  "1 John" }, { "2jo",  "2 John" }, { "2jn",  "2 John" },
+                { "3jo",  "3 John" }, { "3jn",  "3 John" },
+                { "jud",  "Jude" }, { "rev",  "Revelation" }, { "rvl",  "Revelation" }
+            };
+
+            if (abbrevMap.TryGetValue(stripped, out string? mapped))
+                return mapped;
+
+            // 2. Prefix match against full book names (space-stripped comparison)
+            return AllBooks.FirstOrDefault(b =>
+                b.Replace(" ", "").StartsWith(stripped, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>Builds a <see cref="ScripturePassage"/> from a verse range.</summary>

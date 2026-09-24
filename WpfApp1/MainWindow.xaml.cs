@@ -1212,12 +1212,14 @@ namespace GoPresenter
                 {
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
                     _output.SetBackground(bmp);
+                    _confidenceWindow?.SetBackground(bmp);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
                 {
                     _output.SetBackground(null);
+                    _confidenceWindow?.SetBackground(null);
                     var blackBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                     SecondaryPreviewBorder.Background = blackBrush;
                 }
@@ -1248,6 +1250,7 @@ namespace GoPresenter
                     if (toLive)
                     {
                         _output.SetBackground(bmp);
+                    _confidenceWindow?.SetBackground(bmp);
                         SecondaryPreviewBorder.Background = brush;
                     }
                     else
@@ -1583,6 +1586,7 @@ namespace GoPresenter
                 {
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
                     _output.SetBackground(bmp, Stretch.Uniform);
+                    _confidenceWindow?.SetBackground(bmp, Stretch.Uniform);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
                     SecondaryPreviewBorder.Background = brush;
                 }
@@ -1657,6 +1661,7 @@ namespace GoPresenter
                 TbSecondaryPreviewContent.Text = "LIVE FEED (LIVE)";
                 TbSecondaryPreviewContent.Foreground = Brushes.White;
                 _output.PlayVideo(filePath);
+                _confidenceWindow?.PlayVideo(filePath);
                 _isLiveFeedPlaying = true;
             }
             else if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
@@ -1667,6 +1672,7 @@ namespace GoPresenter
                 {
                     var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute));
                     _output.SetBackground(bmp, Stretch.Uniform);
+                    _confidenceWindow?.SetBackground(bmp, Stretch.Uniform);
                     _output.ShowText(""); // Clear any left over text
 
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
@@ -1712,6 +1718,7 @@ namespace GoPresenter
 
                 // The output window gets sole audio ownership and full decode quality.
                 _output.PlayVideo(filePath);
+                _confidenceWindow?.PlayVideo(filePath);
 
                 TbSecondaryPreviewContent.Text = "";
             }
@@ -1824,6 +1831,7 @@ namespace GoPresenter
             {
                 var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute));
                 _output.SetBackground(bmp, Stretch.Uniform);
+                    _confidenceWindow?.SetBackground(bmp, Stretch.Uniform);
                 _output.ShowText(""); 
 
                 var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
@@ -1848,11 +1856,13 @@ namespace GoPresenter
                 {
                     var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath))) { Stretch = Stretch.UniformToFill };
                     _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
+                    _confidenceWindow?.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
                 {
                     _output.SetBackground(null);
+                    _confidenceWindow?.SetBackground(null);
                     var defaultBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
                     SecondaryPreviewBorder.Background = defaultBrush;
                 }
@@ -1908,6 +1918,25 @@ namespace GoPresenter
                     BtnClearSecondary_Click(this, new RoutedEventArgs());
                 }
                 e.Handled = true;
+            }
+            // F1–F6: quick section switching (ProPresenter-style)
+            else if (e.OriginalSource is not System.Windows.Controls.TextBox)
+            {
+                string? section = e.Key switch
+                {
+                    System.Windows.Input.Key.F1 => "Songs",
+                    System.Windows.Input.Key.F2 => "Scripture",
+                    System.Windows.Input.Key.F3 => "Announcements",
+                    System.Windows.Input.Key.F4 => "Media",
+                    System.Windows.Input.Key.F5 => "Presentations",
+                    System.Windows.Input.Key.F6 => "Themes",
+                    _ => null
+                };
+                if (section != null)
+                {
+                    NavigateToSection(section);
+                    e.Handled = true;
+                }
             }
         }
 
@@ -2376,4 +2405,5 @@ namespace GoPresenter
         }
     }
 }
+
 

@@ -11,9 +11,22 @@
         Background="Black"
         ShowInTaskbar="False"
         Icon="app_icon.ico">
-    <Grid>
-        <!-- Main Content (mirrors output text roughly) -->
-        <Border Padding="40">
+    <Grid x:Name="RootGrid">
+        <!-- ① Background image layer (for Themes, PPTs, Images) -->
+        <Border x:Name="BackgroundLayer">
+            <Border.Background>
+                <SolidColorBrush x:Name="BackgroundBrush" Color="Black"/>
+            </Border.Background>
+            <Image x:Name="BackgroundImage" Stretch="UniformToFill" Visibility="Collapsed"/>
+        </Border>
+
+        <!-- ② Video layers -->
+        <MediaElement x:Name="VideoView" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="False"/>
+        <!-- <vlc:VideoView x:Name="VlcVideoView" Visibility="Collapsed" /> --> 
+        <!-- Note: We omit VLC for confidence to save CPU/memory unless necessary, but let's just use MediaElement for basic mirroring -->
+
+        <!-- Main Content (Text) -->
+        <Border Padding="40" Background="#88000000"> <!-- Add semi-transparent background so text is readable over images -->
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>

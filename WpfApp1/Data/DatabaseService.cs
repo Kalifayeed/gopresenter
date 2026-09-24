@@ -167,6 +167,51 @@ namespace GoPresenter.Data
                 );
                 """;
             cmd.ExecuteNonQuery();
+
+            // Standard indexes for browsing
+            using var idxCmd = _sqlite.CreateCommand();
+            idxCmd.CommandText = """
+                CREATE INDEX IF NOT EXISTS idx_scripture_book_ch ON ScriptureVerses(Book, Chapter);
+                CREATE INDEX IF NOT EXISTS idx_scripture_translation ON ScriptureVerses(Translation);
+                """;
+            idxCmd.ExecuteNonQuery();
+
+            // FTS5 virtual table for fast full-text search
+            // We create it as a content table backed by ScriptureVerses so no data duplication.
+            // The table is rebuilt lazily on first search if missing.
+            using var ftsCmd = _sqlite.CreateCommand();
+            ftsCmd.CommandText = """
+                CREATE VIRTUAL TABLE IF NOT EXISTS ScriptureVersesFts
+                USING fts5(
+                    Text,
+                    Book UNINDEXED,
+                    Chapter UNINDEXED,
+                    Verse UNINDEXED,
+                    Translation UNINDEXED,
+                    content='ScriptureVerses',
+                    content_rowid='Id',
+                    tokenize='porter unicode61 remove_diacritics 2'
+                );
+                """;
+            try { ftsCmd.ExecuteNonQuery(); } catch { /* FTS5 may not be available in all builds */ }
+        }
+
+        /// <summary>
+        /// Rebuilds the FTS5 index from the ScriptureVerses table.
+        /// Call after seeding a new translation.
+        /// </summary>
+        public static void RebuildFts5Index()
+        {
+            try
+            {
+                using var cmd = _sqlite!.CreateCommand();
+                cmd.CommandText = "INSERT INTO ScriptureVersesFts(ScriptureVersesFts) VALUES('rebuild');";
+                cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DB] FTS5 rebuild failed (non-critical): {ex.Message}");
+            }
         }
 
         private static void CreateLiteDbSchema()

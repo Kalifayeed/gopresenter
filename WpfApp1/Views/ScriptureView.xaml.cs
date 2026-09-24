@@ -709,6 +709,11 @@ namespace GoPresenter.Views
             PanelNoResults.Visibility = Visibility.Collapsed;
 
             var q = TbSearch.Text.Trim();
+
+            // Show/hide the clear button
+            if (BtnSearchClear != null)
+                BtnSearchClear.Visibility = string.IsNullOrEmpty(q) ? Visibility.Collapsed : Visibility.Visible;
+
             if (q.Length == 0)
             {
                 ResultsList.ItemsSource = null;
@@ -733,6 +738,15 @@ namespace GoPresenter.Views
 
             if (!cts.IsCancellationRequested)
                 await RunSearchAsync(q, cts.Token);
+        }
+
+        private void BtnSearchClear_Click(object sender, RoutedEventArgs e)
+        {
+            TbSearch.Clear();
+            TbSearch.Focus();
+            ResultsList.ItemsSource = null;
+            PanelNoResults.Visibility = Visibility.Collapsed;
+            TbStatus.Text = "Ready";
         }
 
         private void TbSearch_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
