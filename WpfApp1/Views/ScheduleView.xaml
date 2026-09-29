@@ -93,7 +93,18 @@
                 <Button DockPanel.Dock="Right" Content="Clear All"
                         Style="{StaticResource SmallIconBtn}"
                         Background="#2D3748" Foreground="#A0AEC0"
+                        ToolTip="Remove every item from the schedule"
                         Click="BtnClearSchedule_Click"/>
+                <Button DockPanel.Dock="Right" Content="💾"
+                        Style="{StaticResource SmallIconBtn}"
+                        Background="#2D3748" Foreground="#A0AEC0" Margin="0,0,6,0"
+                        ToolTip="Save this schedule to a file"
+                        Click="BtnSaveSchedule_Click"/>
+                <Button DockPanel.Dock="Right" Content="📂"
+                        Style="{StaticResource SmallIconBtn}"
+                        Background="#2D3748" Foreground="#A0AEC0" Margin="0,0,6,0"
+                        ToolTip="Open a saved schedule"
+                        Click="BtnOpenSchedule_Click"/>
             </DockPanel>
         </Border>
 

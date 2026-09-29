@@ -36,6 +36,18 @@ namespace GoPresenter.Repositories
             "1 John","2 John","3 John","Jude","Revelation"
         };
 
+        // ── Connection scoping ────────────────────────────────────────────────
+
+        /// <summary>
+        /// Connection used by the current async flow. Background seeding/search set this to
+        /// a dedicated connection; everything else uses the shared UI-thread connection.
+        /// </summary>
+        private static readonly AsyncLocal<SqliteConnection?> _scopedConnection = new();
+        private static SqliteConnection Db => _scopedConnection.Value ?? DatabaseService.Sqlite;
+
+        /// <summary>Only one translation is downloaded/inserted at a time.</summary>
+        private static readonly SemaphoreSlim _seedLock = new(1, 1);
+
         // ── Seeding ───────────────────────────────────────────────────────────
 
         public static readonly IReadOnlyList<string> Translations = new[] 
@@ -62,7 +74,7 @@ namespace GoPresenter.Repositories
         /// </summary>
         public static bool IsVersionSeeded(string translation)
         {
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            using var cmd = Db.CreateCommand();
             cmd.CommandText = "SELECT COUNT(1) FROM ScriptureVerses WHERE Translation = @t";
             cmd.Parameters.AddWithValue("@t", translation);
             return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
@@ -92,8 +104,8 @@ namespace GoPresenter.Repositories
             var list = await JsonSerializer.DeserializeAsync<List<BollsVerseItem>>(stream, options);
             if (list == null || list.Count == 0) return;
 
-            using var tx = DatabaseService.Sqlite.BeginTransaction();
-            using var insertCmd = DatabaseService.Sqlite.CreateCommand();
+            using var tx = Db.BeginTransaction();
+            using var insertCmd = Db.CreateCommand();
             insertCmd.Transaction = tx;
             insertCmd.CommandText = """
                 INSERT OR IGNORE INTO ScriptureVerses (Book, Chapter, Verse, Text, Translation)
@@ -130,7 +142,7 @@ namespace GoPresenter.Repositories
             progress?.Report((total, total));
 
             // Ensure indices exist
-            using var idxCmd = DatabaseService.Sqlite.CreateCommand();
+            using var idxCmd = Db.CreateCommand();
             idxCmd.CommandText = """
                 CREATE INDEX IF NOT EXISTS idx_scripture_book_ch ON ScriptureVerses(Book, Chapter);
                 CREATE INDEX IF NOT EXISTS idx_scripture_text    ON ScriptureVerses(Text);
@@ -138,7 +150,7 @@ namespace GoPresenter.Repositories
             idxCmd.ExecuteNonQuery();
 
             // Rebuild FTS5 index to include newly seeded verses
-            DatabaseService.RebuildFts5Index();
+            DatabaseService.RebuildFts5Index(Db);
         }
 
         /// <summary>
@@ -147,6 +159,31 @@ namespace GoPresenter.Repositories
         public static async Task SeedVersionAsync(string version, IProgress<(int done, int total)>? progress = null)
         {
             if (IsVersionSeeded(version)) return;
+
+            await _seedLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                using var conn = DatabaseService.OpenConnection();
+                _scopedConnection.Value = conn;
+                try
+                {
+                    // Re-check under the lock: another caller may have seeded it meanwhile.
+                    if (IsVersionSeeded(version)) return;
+                    await SeedVersionCoreAsync(version, progress).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _scopedConnection.Value = null;
+                }
+            }
+            finally
+            {
+                _seedLock.Release();
+            }
+        }
+
+        private static async Task SeedVersionCoreAsync(string version, IProgress<(int done, int total)>? progress)
+        {
 
             if (version.Equals("MSG", StringComparison.OrdinalIgnoreCase))
             {
@@ -216,16 +253,24 @@ namespace GoPresenter.Repositories
 
             var sqlContent = await sqlHttp.GetStringAsync(bibleInfo.url);
 
+            // A previously interrupted download may have left the staging table behind,
+            // which would make the dump's CREATE TABLE fail on every retry.
+            using (var dropCmd = Db.CreateCommand())
+            {
+                dropCmd.CommandText = $"DROP TABLE IF EXISTS \"{bibleInfo.tableName}\";";
+                dropCmd.ExecuteNonQuery();
+            }
+
             // Execute the raw SQL dump to create and populate the translation table
-            using (var cmd = DatabaseService.Sqlite.CreateCommand())
+            using (var cmd = Db.CreateCommand())
             {
                 cmd.CommandText = sqlContent;
                 cmd.ExecuteNonQuery();
             }
 
             // Migrate data to ScriptureVerses and map book codes to full names
-            using var tx = DatabaseService.Sqlite.BeginTransaction();
-            using var migrateCmd = DatabaseService.Sqlite.CreateCommand();
+            using var tx = Db.BeginTransaction();
+            using var migrateCmd = Db.CreateCommand();
             migrateCmd.Transaction = tx;
             
             string caseStatement = """
@@ -314,7 +359,7 @@ namespace GoPresenter.Repositories
             progress?.Report((100, 100));
 
             // Ensure indices exist
-            using var idxCmd = DatabaseService.Sqlite.CreateCommand();
+            using var idxCmd = Db.CreateCommand();
             idxCmd.CommandText = """
                 CREATE INDEX IF NOT EXISTS idx_scripture_book_ch ON ScriptureVerses(Book, Chapter);
                 CREATE INDEX IF NOT EXISTS idx_scripture_text    ON ScriptureVerses(Text);
@@ -322,7 +367,7 @@ namespace GoPresenter.Repositories
             idxCmd.ExecuteNonQuery();
 
             // Rebuild FTS5 index to include newly seeded verses
-            DatabaseService.RebuildFts5Index();
+            DatabaseService.RebuildFts5Index(Db);
         }
 
         // ── Queries ───────────────────────────────────────────────────────────
@@ -330,7 +375,7 @@ namespace GoPresenter.Repositories
         /// <summary>Returns all unique chapter numbers for the given book.</summary>
         public static List<int> GetChapters(string book)
         {
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            using var cmd = Db.CreateCommand();
             cmd.CommandText = """
                 SELECT DISTINCT Chapter FROM ScriptureVerses
                 WHERE Book = @book ORDER BY Chapter
@@ -345,7 +390,7 @@ namespace GoPresenter.Repositories
         /// <summary>Returns all verses for a given book + chapter.</summary>
         public static List<ScriptureVerse> GetChapter(string book, int chapter, string translation = "KJV")
         {
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            using var cmd = Db.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
@@ -361,7 +406,7 @@ namespace GoPresenter.Repositories
         /// <summary>Returns a specific verse range (inclusive).</summary>
         public static List<ScriptureVerse> GetVerses(string book, int chapter, int startVerse, int endVerse, string translation = "KJV")
         {
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            using var cmd = Db.CreateCommand();
             cmd.CommandText = """
                 SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
@@ -391,6 +436,23 @@ namespace GoPresenter.Repositories
         public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 300)
         {
             if (string.IsNullOrWhiteSpace(query)) return new();
+
+            // Search runs on a worker thread; give it its own connection.
+            using var conn = DatabaseService.OpenConnection();
+            var previous = _scopedConnection.Value;
+            _scopedConnection.Value = conn;
+            try
+            {
+                return SearchCore(query, translation, limit);
+            }
+            finally
+            {
+                _scopedConnection.Value = previous;
+            }
+        }
+
+        private static List<ScriptureVerse> SearchCore(string query, string translation, int limit)
+        {
 
             var words = query.Split(new[] { ' ', '\t', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
             if (words.Length == 0) return new();
@@ -423,7 +485,7 @@ namespace GoPresenter.Repositories
             // Build a valid FTS5 query: wrap multi-word phrase in quotes, OR-join alternatives
             string ftsQuery = BuildFts5Query(query);
 
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            using var cmd = Db.CreateCommand();
 
             // Canonical book-order sort
             var bookOrderCase = BuildBookOrderCase();
@@ -487,7 +549,7 @@ namespace GoPresenter.Repositories
         /// </summary>
         private static List<ScriptureVerse> SearchLike(string query, string[] words, string translation, int limit)
         {
-            using var cmd = DatabaseService.Sqlite.CreateCommand();
+            using var cmd = Db.CreateCommand();
 
             // Build CASE expression: score 100 for exact phrase, 50 for all-words, 1 per any-word hit
             var scoreParts = new List<string>();

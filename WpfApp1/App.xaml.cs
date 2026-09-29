@@ -20,24 +20,28 @@ namespace GoPresenter
 
             DispatcherUnhandledException += (sender, args) =>
             {
+                WriteCrashLog(args.Exception);
                 try
                 {
-                    System.IO.File.WriteAllText("crash.log", args.Exception.ToString());
-                    MessageBox.Show($"Unhandled Exception:\n\n{args.Exception.Message}\n\n{args.Exception.StackTrace}", "GoPresenter Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(
+                        $"Something went wrong, but GoPresenter will keep running so your service isn't interrupted.\n\n{args.Exception.Message}\n\nDetails were saved to:\n{CrashLogPath}",
+                        "GoPresenter Error", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
                 catch { }
+                // Keep the app alive during a live service instead of terminating.
+                args.Handled = true;
             };
 
             AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
             {
-                try
-                {
-                    if (args.ExceptionObject is Exception ex)
-                    {
-                        System.IO.File.WriteAllText("crash.log", ex.ToString());
-                    }
-                }
-                catch { }
+                if (args.ExceptionObject is Exception ex)
+                    WriteCrashLog(ex);
+            };
+
+            TaskScheduler.UnobservedTaskException += (sender, args) =>
+            {
+                WriteCrashLog(args.Exception);
+                args.SetObserved();
             };
 
             // Initialize databases on startup
@@ -65,6 +69,20 @@ namespace GoPresenter
             }
 
             _mainWindow.Show();
+        }
+
+        // The install directory (Program Files) is not writable, so logs go to AppData.
+        private static readonly string CrashLogPath = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GoPresenter", "crash.log");
+
+        private static void WriteCrashLog(Exception ex)
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CrashLogPath)!);
+                System.IO.File.AppendAllText(CrashLogPath, $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss} ====\n{ex}\n\n");
+            }
+            catch { }
         }
 
         protected override void OnExit(ExitEventArgs e)

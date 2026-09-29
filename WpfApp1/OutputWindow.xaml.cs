@@ -208,7 +208,8 @@ namespace GoPresenter
             TickerTranslate.BeginAnimation(TranslateTransform.XProperty, null);
             _tickerAnim = null;
             TickerLayer.Visibility = Visibility.Collapsed;
-            _scrollModeActive = false;
+            // Note: _scrollModeActive mirrors the operator's "Scroll" checkbox and is
+            // intentionally left untouched so the next overlay honours it.
         }
 
         /// <summary>
@@ -340,18 +341,21 @@ namespace GoPresenter
             }
         }
 
-        /// <summary>Clears all content layers.</summary>
+        /// <summary>
+        /// Clears all content layers. The blackout overlay is deliberately left alone:
+        /// blackout is toggled independently by the operator and must stay in sync with
+        /// the Blackout button state.
+        /// </summary>
         public void Clear()
         {
             StopVideo();
+            StopScrolling();
+            MainTextBlock.Inlines.Clear();
             MainTextBlock.Text         = string.Empty;
             TextLayer.Visibility       = Visibility.Collapsed;
             BackgroundImage.Visibility = Visibility.Collapsed;
             BackgroundBrush.Color      = Colors.Black;
             VideoView.Visibility       = Visibility.Collapsed;
-            BlackoutOverlay.Visibility = Visibility.Collapsed;
-            BlackoutImage.Source       = null;
-            BlackoutImage.Visibility   = Visibility.Collapsed;
         }
 
         /// <summary>Activates the blackout overlay (instant blank screen or custom image/logo).</summary>

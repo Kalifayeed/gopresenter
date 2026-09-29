@@ -198,14 +198,21 @@ namespace GoPresenter.Views
             await LoadSlidesAsync(item.FilePath);
         }
 
+        private int _loadVersion;
+
         private async Task LoadSlidesAsync(string pptPath)
         {
+            // ShowDetail can fire twice for one click (selection + re-click); only the most
+            // recent load may populate the list, otherwise slides get duplicated.
+            int version = ++_loadVersion;
             Slides.Clear();
             LoadingOverlay.Visibility = Visibility.Visible;
 
             try
             {
                 var slides = await Task.Run(() => ExtractSlides(pptPath));
+                if (version != _loadVersion) return;
+                Slides.Clear();
                 foreach (var s in slides) Slides.Add(s);
                 
                 if (Slides.Count > 0)
@@ -216,11 +223,13 @@ namespace GoPresenter.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error loading presentation: " + ex.Message);
+                if (version == _loadVersion)
+                    MessageBox.Show("Error loading presentation: " + ex.Message, "Presentation", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
-                LoadingOverlay.Visibility = Visibility.Collapsed;
+                if (version == _loadVersion)
+                    LoadingOverlay.Visibility = Visibility.Collapsed;
             }
         }
 
@@ -230,16 +239,38 @@ namespace GoPresenter.Views
             string tempDir = Path.Combine(Path.GetTempPath(), "GoPresenter_Slides");
             Directory.CreateDirectory(tempDir);
             
-            string cacheFolder = Path.Combine(tempDir, Path.GetFileNameWithoutExtension(path) + "_" + Math.Abs(path.GetHashCode()));
+            // string.GetHashCode() is randomised per process in .NET, so it can't key a disk
+            // cache. Use a stable hash of the path + last write time, which also invalidates
+            // the cache when the presentation is edited.
+            string cacheKey = $"{Path.GetFullPath(path).ToLowerInvariant()}|{File.GetLastWriteTimeUtc(path).Ticks}";
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(cacheKey)))[..16];
+            string cacheFolder = Path.Combine(tempDir, Path.GetFileNameWithoutExtension(path) + "_" + hash);
             Directory.CreateDirectory(cacheFolder);
+
+            // Fast path: slides already exported for this exact file version.
+            string doneMarker = Path.Combine(cacheFolder, ".complete");
+            if (File.Exists(doneMarker))
+            {
+                var cached = Directory.GetFiles(cacheFolder, "slide_*.jpg")
+                    .Select(f => (file: f, n: int.TryParse(Path.GetFileNameWithoutExtension(f).Substring(6), out var n) ? n : 0))
+                    .Where(x => x.n > 0)
+                    .OrderBy(x => x.n)
+                    .Select(x => new SlideItem { ImagePath = x.file, SlideName = $"Slide {x.n}" })
+                    .ToList();
+                if (cached.Count > 0) return cached;
+            }
             
             Type? pptType = Type.GetTypeFromProgID("PowerPoint.Application");
             if (pptType == null) throw new Exception("PowerPoint is not installed on this system.");
             
             dynamic? pptApp = null;
             dynamic? presentation = null;
+            bool pptWasAlreadyRunning = false;
             try
             {
+                // PowerPoint is single-instance: if the user already has it open we attach to
+                // that instance, and must not Quit() it afterwards.
+                pptWasAlreadyRunning = System.Diagnostics.Process.GetProcessesByName("POWERPNT").Length > 0;
                 pptApp = Activator.CreateInstance(pptType);
                 if (pptApp == null) throw new Exception("Failed to start PowerPoint.");
                 
@@ -256,11 +287,17 @@ namespace GoPresenter.Views
                     }
                     result.Add(new SlideItem { ImagePath = outPath, SlideName = $"Slide {i}" });
                 }
+                File.WriteAllText(doneMarker, count.ToString());
             }
             finally
             {
-                if (presentation != null) presentation.Close();
-                if (pptApp != null) pptApp.Quit();
+                try { if (presentation != null) presentation.Close(); } catch { }
+                try
+                {
+                    if (pptApp is { } app && !pptWasAlreadyRunning && (int)app.Presentations.Count == 0)
+                        app.Quit();
+                }
+                catch { }
             }
             
             return result;

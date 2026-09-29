@@ -59,8 +59,7 @@ namespace GoPresenter.Data
             Directory.CreateDirectory(AppDataDir);
 
             // ── SQLite ────────────────────────────────────────────────────────
-            _sqlite = new SqliteConnection($"Data Source={SqlitePath}");
-            _sqlite.Open();
+            _sqlite = OpenConnection();
 
             // Enable WAL for better concurrent reads
             using (var cmd = _sqlite.CreateCommand())
@@ -89,7 +88,8 @@ namespace GoPresenter.Data
             // Ensure Bible versions are seeded on startup
             Task.Run(async () =>
             {
-                var versions = new[] { "NIV", "NLT", "AMP", "KJV", "NKJV", "ESV", "NASB", "MSG", "TPT" };
+                // KJV first: it is the default translation the Scripture view waits on.
+                var versions = new[] { "KJV", "NIV", "NLT", "AMP", "NKJV", "ESV", "NASB", "MSG", "TPT" };
                 foreach (var version in versions)
                 {
                     try
@@ -103,6 +103,24 @@ namespace GoPresenter.Data
                     }
                 }
             });
+        }
+
+        /// <summary>
+        /// Opens a new SQLite connection to the application database.
+        /// The shared <see cref="Sqlite"/> connection belongs to the UI thread; background
+        /// work (Bible downloads, searches) must use its own connection, because a
+        /// SqliteConnection is not thread-safe and an open transaction on it would make
+        /// every UI query fail with "pending local transaction".
+        /// </summary>
+        public static SqliteConnection OpenConnection()
+        {
+            // Default Timeout = seconds a command waits on a locked database before failing.
+            var conn = new SqliteConnection($"Data Source={SqlitePath};Default Timeout=120");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "PRAGMA busy_timeout=120000;";
+            cmd.ExecuteNonQuery();
+            return conn;
         }
 
         /// <summary>Cleanly closes both databases. Call on application exit.</summary>
@@ -200,11 +218,11 @@ namespace GoPresenter.Data
         /// Rebuilds the FTS5 index from the ScriptureVerses table.
         /// Call after seeding a new translation.
         /// </summary>
-        public static void RebuildFts5Index()
+        public static void RebuildFts5Index(SqliteConnection? connection = null)
         {
             try
             {
-                using var cmd = _sqlite!.CreateCommand();
+                using var cmd = (connection ?? _sqlite!).CreateCommand();
                 cmd.CommandText = "INSERT INTO ScriptureVersesFts(ScriptureVersesFts) VALUES('rebuild');";
                 cmd.ExecuteNonQuery();
             }

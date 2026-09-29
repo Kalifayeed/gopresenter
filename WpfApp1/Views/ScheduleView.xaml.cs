@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using GoPresenter.Helpers;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -21,10 +24,123 @@ namespace GoPresenter.Views
         /// <summary>Raised when the user sets or clears a custom background on a schedule item.</summary>
         public event Action<ScheduleItem>? BackgroundChanged;
 
+        private bool _suspendAutoSave;
+
         public ScheduleView()
         {
             InitializeComponent();
             ScheduleList.ItemsSource = Schedule;
+
+            // Keep an automatic backup so the running order survives a restart or crash.
+            Schedule.CollectionChanged += (_, args) =>
+            {
+                if (args.NewItems != null)
+                    foreach (ScheduleItem item in args.NewItems) item.PropertyChanged += ScheduleItem_PropertyChanged;
+                if (args.OldItems != null)
+                    foreach (ScheduleItem item in args.OldItems) item.PropertyChanged -= ScheduleItem_PropertyChanged;
+                AutoSave();
+            };
+        }
+
+        private void ScheduleItem_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ScheduleItem.BackgroundImagePath)) AutoSave();
+        }
+
+        private void AutoSave()
+        {
+            if (_suspendAutoSave) return;
+            try { SchedulePersistence.Save(SchedulePersistence.AutoSavePath, Schedule); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Schedule auto-save failed: {ex.Message}"); }
+        }
+
+        /// <summary>Restores the schedule from the automatic backup (called once at startup).</summary>
+        public void RestoreAutoSave()
+        {
+            if (!File.Exists(SchedulePersistence.AutoSavePath)) return;
+            try
+            {
+                var (items, _) = SchedulePersistence.Load(SchedulePersistence.AutoSavePath);
+                ReplaceSchedule(items);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Schedule restore failed: {ex.Message}");
+            }
+        }
+
+        private void ReplaceSchedule(List<ScheduleItem> items)
+        {
+            _suspendAutoSave = true;
+            try
+            {
+                Schedule.Clear();
+                foreach (var item in items) Schedule.Add(item);
+            }
+            finally
+            {
+                _suspendAutoSave = false;
+            }
+            UpdateScheduleUI();
+            AutoSave();
+        }
+
+        private void BtnSaveSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            if (Schedule.Count == 0)
+            {
+                MessageBox.Show("The schedule is empty — add some items first.", "Save Schedule",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title      = "Save Schedule",
+                Filter     = SchedulePersistence.FileFilter,
+                DefaultExt = ".gpschedule",
+                FileName   = $"Service {DateTime.Now:yyyy-MM-dd}"
+            };
+            if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+
+            try
+            {
+                SchedulePersistence.Save(dlg.FileName, Schedule);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not save the schedule.\n\n{ex.Message}", "Save Schedule",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnOpenSchedule_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title  = "Open Schedule",
+                Filter = SchedulePersistence.FileFilter
+            };
+            if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+
+            if (Schedule.Count > 0 &&
+                MessageBox.Show("Replace the current schedule with the one you are opening?", "Open Schedule",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                var (items, skipped) = SchedulePersistence.Load(dlg.FileName);
+                ReplaceSchedule(items);
+                if (skipped > 0)
+                    MessageBox.Show($"{skipped} item(s) could not be found in the library and were skipped.",
+                        "Open Schedule", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not open the schedule.\n\n{ex.Message}", "Open Schedule",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         public void AddItem(ScheduleItem item)
@@ -35,6 +151,10 @@ namespace GoPresenter.Views
 
         private void BtnClearSchedule_Click(object sender, RoutedEventArgs e)
         {
+            if (Schedule.Count == 0) return;
+            if (MessageBox.Show($"Remove all {Schedule.Count} item(s) from the schedule?", "Clear Schedule",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
             Schedule.Clear();
             UpdateScheduleUI();
         }

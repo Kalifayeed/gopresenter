@@ -12,30 +12,40 @@
         ShowInTaskbar="False"
         Icon="app_icon.ico">
     <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>    <!-- stage content -->
+            <RowDefinition Height="Auto"/> <!-- emergency banner (own row so it never overlaps text) -->
+        </Grid.RowDefinitions>
+
         <!-- ① Background image layer (for Themes, PPTs, Images) -->
-        <Border x:Name="BackgroundLayer">
+        <Border x:Name="BackgroundLayer" Grid.Row="0">
             <Border.Background>
                 <SolidColorBrush x:Name="BackgroundBrush" Color="Black"/>
             </Border.Background>
             <Image x:Name="BackgroundImage" Stretch="UniformToFill" Visibility="Collapsed"/>
         </Border>
 
-        <!-- ② Video layers -->
-        <MediaElement x:Name="VideoView" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" ScrubbingEnabled="False"/>
-        <!-- <vlc:VideoView x:Name="VlcVideoView" Visibility="Collapsed" /> --> 
-        <!-- Note: We omit VLC for confidence to save CPU/memory unless necessary, but let's just use MediaElement for basic mirroring -->
+        <!-- ② Video layer (muted mirror of the live output) -->
+        <MediaElement x:Name="VideoView" Grid.Row="0" Visibility="Collapsed" LoadedBehavior="Manual" Stretch="Uniform" Volume="0" IsMuted="True" ScrubbingEnabled="False"/>
 
-        <!-- Main Content (Text) -->
-        <Border Padding="40" Background="#88000000"> <!-- Add semi-transparent background so text is readable over images -->
+        <!-- ③ Main Content (Text) -->
+        <Border Grid.Row="0" Padding="40,30" Background="#88000000"> <!-- semi-transparent so text is readable over images -->
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                
-                <TextBlock x:Name="ClockText" Grid.Row="0" Foreground="White" FontSize="30" FontFamily="Segoe UI" HorizontalAlignment="Right"/>
-                
+
+                <!-- Header: status on the left, clock on the right -->
+                <DockPanel Grid.Row="0" LastChildFill="False">
+                    <Border x:Name="StatusBadge" DockPanel.Dock="Left" CornerRadius="6" Padding="14,4"
+                            Background="#C53030" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="StatusText" Foreground="White" FontSize="24" FontWeight="Bold" FontFamily="Segoe UI"/>
+                    </Border>
+                    <TextBlock x:Name="ClockText" DockPanel.Dock="Right" Foreground="White" FontSize="30" FontFamily="Segoe UI"/>
+                </DockPanel>
+
                 <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="0,20">
                     <TextBlock x:Name="MainTextBlock"
                                Foreground="White"
@@ -43,33 +53,50 @@
                                FontFamily="Segoe UI"
                                FontWeight="Bold"
                                TextAlignment="Center"
-                               TextWrapping="Wrap"/>
+                               TextWrapping="Wrap"
+                               MaxWidth="1800"/>
                 </Viewbox>
+
+                <!-- Next-up strip: what the operator has queued in preview -->
+                <Border x:Name="NextPanel" Grid.Row="2" BorderBrush="#55FFFFFF" BorderThickness="0,1,0,0"
+                        Padding="0,12,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="NEXT" Foreground="#63B3ED" FontSize="26"
+                                   FontWeight="Bold" FontFamily="Segoe UI" Margin="0,0,20,0" VerticalAlignment="Top"/>
+                        <TextBlock x:Name="NextTextBlock" Foreground="#CBD5E0" FontSize="26" FontFamily="Segoe UI"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="110"/>
+                    </DockPanel>
+                </Border>
             </Grid>
         </Border>
 
-        <!-- Emergency Overlay – bottom banner, does not cover main content -->
+        <!-- ④ Emergency banner – fully opaque, in its own row -->
         <Border x:Name="EmergencyOverlay"
-                VerticalAlignment="Bottom"
-                Background="#EE220000"
+                Grid.Row="1"
+                Background="#B91C1C"
                 Visibility="Collapsed"
                 Padding="30,18">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="🚨 EMERGENCY ALERT 🚨"
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="🚨 EMERGENCY"
                            Foreground="White"
-                           FontSize="28"
+                           FontSize="32"
                            FontWeight="Bold"
                            VerticalAlignment="Center"
-                           Margin="0,0,24,0"/>
+                           Margin="0,0,28,0"/>
                 <TextBlock x:Name="EmergencyText"
+                           Grid.Column="1"
                            Foreground="White"
-                           FontSize="28"
+                           FontSize="32"
                            FontWeight="Bold"
                            TextAlignment="Left"
                            TextWrapping="Wrap"
-                           VerticalAlignment="Center"
-                           MaxWidth="1000"/>
-            </StackPanel>
+                           VerticalAlignment="Center"/>
+            </Grid>
         </Border>
     </Grid>
 </Window>

@@ -136,6 +136,9 @@ namespace GoPresenter
 
                 if (SharedScheduleView != null)
                 {
+                    // Bring back the running order from the last session.
+                    SharedScheduleView.RestoreAutoSave();
+
                     SharedScheduleView.ItemSelected += item =>
                     {
                         if (item == null) return;
@@ -359,7 +362,7 @@ namespace GoPresenter
             if (_songsView == null)
             {
                 _songsView = new SongsView();
-                _songsView.SendToOutputRequested  += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
+                _songsView.SendToOutputRequested  += (text, color, size, refText, refColor, refSize) => { SetLiveTextOwner(_songsView); OnSendToOutput(text, color, size, refText, refColor, refSize); };
                 _songsView.PreviewNextRequested   += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
                 _songsView.ItemWentLive += (item) => {
                     _currentLiveView = _songsView;
@@ -387,7 +390,7 @@ namespace GoPresenter
             if (_scriptureView == null)
             {
                 _scriptureView = new ScriptureView();
-                _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor, refSize) => OnSendToOutput(text, color, size, refText, refColor, refSize);
+                _scriptureView.SendToOutputRequested += (text, color, size, refText, refColor, refSize) => { SetLiveTextOwner(_scriptureView); OnSendToOutput(text, color, size, refText, refColor, refSize); };
                 _scriptureView.PreviewNextOutputRequested += (text, color, size, refText, refColor, refSize) => OnPreviewNext(text, color, size, refText, refColor, refSize);
                 _scriptureView.ItemWentLive += (item) => {
                     _currentLiveView = _scriptureView;
@@ -1119,21 +1122,111 @@ namespace GoPresenter
             EmergencyPopup.IsOpen = false;
         }
 
+        private void TxtEmergencyMessage_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter &&
+                (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+            {
+                BtnSendEmergency_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
         private void BtnSendEmergency_Click(object sender, RoutedEventArgs e)
         {
             string msg = TxtEmergencyMessage.Text.Trim();
-            if (!string.IsNullOrEmpty(msg))
+            if (string.IsNullOrEmpty(msg)) return;
+
+            // Speaker-only: the alert goes to the confidence monitor and never to the audience output.
+            _confidenceWindow?.ShowEmergency(msg);
+            SetEmergencyIndicator(true);
+
+            if (_confidenceWindow == null || !_confidenceWindow.IsVisible)
             {
-                _confidenceWindow?.ShowEmergency(msg);
-                EmergencyPopup.IsOpen = false;
+                // Keep the popup open so the operator sees that nobody is receiving the alert yet.
+                TbEmergencyStatus.Text = "⚠ No Confidence Monitor is connected/configured. The alert is armed and will appear as soon as one is set up in 🖥️ Monitors.";
+                TbEmergencyStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xF6, 0xAD, 0x55));
+                return;
             }
+            EmergencyPopup.IsOpen = false;
         }
 
         private void BtnClearEmergency_Click(object sender, RoutedEventArgs e)
         {
             TxtEmergencyMessage.Text = "";
             _confidenceWindow?.HideEmergency();
+            SetEmergencyIndicator(false);
+
+            // Re-sync the stage display with what is actually live right now, so no
+            // stale verse/lyric that was cleared during the alert is left behind.
+            UpdateConfidenceLive();
+            UpdateConfidenceNext();
             EmergencyPopup.IsOpen = false;
+        }
+
+        private void SetEmergencyIndicator(bool active)
+        {
+            BtnEmergency.Content    = active ? "🚨  ALERT ACTIVE" : "🚨  Emergency";
+            BtnEmergency.Foreground = active ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xF5, 0x65, 0x65));
+            BtnEmergency.Background = active ? new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C)) : Brushes.Transparent;
+            TbEmergencyStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            TbEmergencyStatus.Text  = active
+                ? "An alert is showing on the Confidence Monitor. Use Clear Alert to remove it."
+                : "Tip: Ctrl+Enter sends the alert.";
+        }
+
+        // ── Confidence (stage) monitor sync ───────────────────────────────────
+
+        /// <summary>
+        /// Makes the confidence monitor's main text reflect the current live state.
+        /// Called after every change to the audience output.
+        /// </summary>
+        private void UpdateConfidenceLive()
+        {
+            if (_confidenceWindow == null) return;
+
+            _confidenceWindow.SetStatus(_isBlackout ? "⚫ BLACKOUT" : null);
+
+            var live = _secondaryFullContent;
+            if (_isSecondaryCleared || string.IsNullOrEmpty(live))
+            {
+                _confidenceWindow.Clear();
+            }
+            else if (live.StartsWith("ANN:"))
+            {
+                var ann = _secondaryAnnouncement;
+                _confidenceWindow.ShowText(string.IsNullOrWhiteSpace(ann?.Body) ? ann?.Title : ann!.Body);
+            }
+            else if (live.StartsWith("MEDIA:") || live.StartsWith("PPT:"))
+            {
+                // Background/video are mirrored separately; there is no text to show.
+                _confidenceWindow.Clear();
+            }
+            else
+            {
+                _confidenceWindow.ShowText(live, _secondaryReferenceText);
+            }
+        }
+
+        /// <summary>Shows what is queued on the primary preview in the confidence "NEXT" strip.</summary>
+        private void UpdateConfidenceNext()
+        {
+            if (_confidenceWindow == null) return;
+
+            var next = _primaryFullContent;
+            string? label = null;
+            if (!string.IsNullOrEmpty(next))
+            {
+                if (next.StartsWith("ANN:"))
+                    label = "📢 " + (_primaryAnnouncement?.Title ?? "Announcement");
+                else if (next.StartsWith("MEDIA:"))
+                    label = "🎬 " + System.IO.Path.GetFileName(next.Substring(6));
+                else if (next.StartsWith("PPT:"))
+                    label = "📊 " + System.IO.Path.GetFileNameWithoutExtension(next.Substring(4)).Replace('_', ' ');
+                else if (next != _secondaryFullContent || _isSecondaryCleared)
+                    label = next;
+            }
+            _confidenceWindow.ShowNext(label);
         }
 
         public void ApplySavedMonitorConfiguration()
@@ -1177,6 +1270,10 @@ namespace GoPresenter
             MainContentArea.Content = null;
         }
 
+        /// <summary>Loads (and caches) a decoded image; throws if it cannot be read so callers' try/catch still apply.</summary>
+        private static BitmapImage LoadImage(string path)
+            => ImageCache.Load(path) ?? throw new FileNotFoundException("Image could not be loaded.", path);
+
         private void RestorePrimaryPreviewBackground()
         {
             PrimaryVideoPreview.Visibility = Visibility.Collapsed;
@@ -1190,7 +1287,7 @@ namespace GoPresenter
                 var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
                 if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
                 {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                    var bmp = LoadImage(defaultTheme.BackgroundImagePath);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
                     PrimaryPreviewBorder.Background = brush;
                 }
@@ -1210,7 +1307,7 @@ namespace GoPresenter
                 var defaultTheme = GoPresenter.Repositories.ThemeRepository.GetDefault();
                 if (defaultTheme != null && !string.IsNullOrWhiteSpace(defaultTheme.BackgroundImagePath))
                 {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(defaultTheme.BackgroundImagePath, UriKind.Absolute));
+                    var bmp = LoadImage(defaultTheme.BackgroundImagePath);
                     _output.SetBackground(bmp);
                     _confidenceWindow?.SetBackground(bmp);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
@@ -1244,7 +1341,7 @@ namespace GoPresenter
             {
                 if (item.HasCustomBackground && File.Exists(item.BackgroundImagePath))
                 {
-                    var bmp   = new BitmapImage(new Uri(item.BackgroundImagePath!, UriKind.Absolute));
+                    var bmp   = LoadImage(item.BackgroundImagePath);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
 
                     if (toLive)
@@ -1341,7 +1438,9 @@ namespace GoPresenter
                 {
                     SecondaryVideoPreview.Position = TimeSpan.Zero;
                     _output.SetVideoPosition(TimeSpan.Zero);
+                    _confidenceWindow?.SetVideoPosition(TimeSpan.Zero);
                     _output.ResumeVideo();
+                    _confidenceWindow?.ResumeVideo();
                 }
             }
         }
@@ -1362,6 +1461,7 @@ namespace GoPresenter
             // Sync both: preview for progress bar accuracy, output for actual playback
             SecondaryVideoPreview.Position = target;
             _output.SetVideoPosition(target);
+            _confidenceWindow?.SetVideoPosition(target);
         }
 
         private void PrimaryVideoPreview_MediaOpened(object sender, RoutedEventArgs e)
@@ -1429,7 +1529,8 @@ namespace GoPresenter
             }
 
             _output.ShowText(text, colorHex, fontSize, referenceText, referenceColorHex, referenceFontSize);
-            _confidenceWindow?.ShowText(text, referenceText);
+            UpdateConfidenceLive();
+            UpdateConfidenceNext();
 
             // Secondary preview = what is now live on screen
             TbSecondaryPreviewContent.Inlines.Clear();
@@ -1536,6 +1637,7 @@ namespace GoPresenter
                     TbPrimaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = Math.Max(10, Math.Min(32, referenceFontSize * 0.35)) });
                 }
             }
+            UpdateConfidenceNext();
         }
 
         private void OnAnnouncementPreview(Announcement ann)
@@ -1550,7 +1652,7 @@ namespace GoPresenter
             {
                 if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
                 {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
+                    var bmp = LoadImage(ann.ImagePath);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
                     PrimaryPreviewBorder.Background = brush;
                 }
@@ -1561,6 +1663,7 @@ namespace GoPresenter
                 }
             }
             catch { }
+            UpdateConfidenceNext();
         }
 
         private bool _isLiveFeedPlaying = false;
@@ -1584,7 +1687,7 @@ namespace GoPresenter
             {
                 if (!string.IsNullOrWhiteSpace(ann.ImagePath) && System.IO.File.Exists(ann.ImagePath))
                 {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(ann.ImagePath, UriKind.Absolute));
+                    var bmp = LoadImage(ann.ImagePath);
                     _output.SetBackground(bmp, Stretch.Uniform);
                     _confidenceWindow?.SetBackground(bmp, Stretch.Uniform);
                     var brush = new ImageBrush(bmp) { Stretch = Stretch.Uniform };
@@ -1597,11 +1700,17 @@ namespace GoPresenter
             }
             catch { }
 
+            _output.SetOverlayStyle(false);
+            _output.SetTextAlignment(VerticalAlignment.Center);
             _output.ShowText(ann.Body ?? string.Empty);
-            
+            SetLiveTextOwner(null);
+
+            TbSecondaryPreviewContent.Inlines.Clear();
             TbSecondaryPreviewContent.Text = ann.Body ?? string.Empty;
             TbSecondaryPreviewContent.Foreground = Brushes.White;
             UpdateOverlayButtonsVisibility();
+            UpdateConfidenceLive();
+            UpdateConfidenceNext();
         }
 
         private void OnMediaPreview(string filePath)
@@ -1622,7 +1731,7 @@ namespace GoPresenter
                 StopPrimaryVideo();
                 try
                 {
-                    var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute))) { Stretch = Stretch.Uniform };
+                    var brush = new ImageBrush(LoadImage(filePath)) { Stretch = Stretch.Uniform };
                     PrimaryPreviewBorder.Background = brush;
                 }
                 catch { }
@@ -1644,6 +1753,7 @@ namespace GoPresenter
                 StopPrimaryVideo();
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
             }
+            UpdateConfidenceNext();
         }
 
         private void OnMediaOutput(string filePath)
@@ -1660,6 +1770,7 @@ namespace GoPresenter
                 SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E53E3E")); // Red to indicate LIVE
                 TbSecondaryPreviewContent.Text = "LIVE FEED (LIVE)";
                 TbSecondaryPreviewContent.Foreground = Brushes.White;
+                _output.ShowText(""); // don't leave the previous slide's text on top of the feed
                 _output.PlayVideo(filePath);
                 _confidenceWindow?.PlayVideo(filePath);
                 _isLiveFeedPlaying = true;
@@ -1670,7 +1781,7 @@ namespace GoPresenter
                 // Background image
                 try
                 {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(filePath, UriKind.Absolute));
+                    var bmp = LoadImage(filePath);
                     _output.SetBackground(bmp, Stretch.Uniform);
                     _confidenceWindow?.SetBackground(bmp, Stretch.Uniform);
                     _output.ShowText(""); // Clear any left over text
@@ -1716,6 +1827,10 @@ namespace GoPresenter
                 // _secondaryVideoDuration and shows the progress panel.
                 SecondaryVideoPreview.Play();
 
+                // A regular video replaces any live camera feed and any leftover slide text.
+                _isLiveFeedPlaying = false;
+                _output.ShowText("");
+
                 // The output window gets sole audio ownership and full decode quality.
                 _output.PlayVideo(filePath);
                 _confidenceWindow?.PlayVideo(filePath);
@@ -1729,7 +1844,10 @@ namespace GoPresenter
                 TbSecondaryPreviewContent.Text = "";
             }
 
+            SetLiveTextOwner(null);
             UpdateOverlayButtonsVisibility();
+            UpdateConfidenceLive();
+            UpdateConfidenceNext();
         }
 
         // ── Primary monitor transport controls ────────────────────────────────
@@ -1777,6 +1895,7 @@ namespace GoPresenter
             // Both preview (muted, position tracking) and output (audio owner) resume together
             SecondaryVideoPreview.Play();
             _output.ResumeVideo();
+            _confidenceWindow?.ResumeVideo();
         }
 
         private void OnMediaPauseSecondary()
@@ -1784,6 +1903,7 @@ namespace GoPresenter
             // Both preview (muted) and output pause together
             SecondaryVideoPreview.Pause();
             _output.PauseVideo();
+            _confidenceWindow?.PauseVideo();
         }
 
         private void OnMediaRewindSecondary()
@@ -1795,6 +1915,7 @@ namespace GoPresenter
             // Sync both: preview for progress tracking, output for actual playback
             SecondaryVideoPreview.Position = targetPos;
             _output.SetVideoPosition(targetPos);
+            _confidenceWindow?.SetVideoPosition(targetPos);
         }
 
         private void OnMediaForwardSecondary()
@@ -1804,6 +1925,7 @@ namespace GoPresenter
             // Sync both: preview for progress tracking, output for actual playback
             SecondaryVideoPreview.Position = targetPos;
             _output.SetVideoPosition(targetPos);
+            _confidenceWindow?.SetVideoPosition(targetPos);
         }
 
         private void OnPresentationPreview(string slidePath)
@@ -1814,10 +1936,11 @@ namespace GoPresenter
             
             try
             {
-                var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute))) { Stretch = Stretch.Uniform };
+                var brush = new ImageBrush(LoadImage(slidePath)) { Stretch = Stretch.Uniform };
                 PrimaryPreviewBorder.Background = brush;
             }
             catch { }
+            UpdateConfidenceNext();
         }
 
         private void OnPresentationOutput(string slidePath)
@@ -1829,7 +1952,7 @@ namespace GoPresenter
             _secondaryFullContent = "PPT:" + slidePath;
             try
             {
-                var bmp = new System.Windows.Media.Imaging.BitmapImage(new Uri(slidePath, UriKind.Absolute));
+                var bmp = LoadImage(slidePath);
                 _output.SetBackground(bmp, Stretch.Uniform);
                     _confidenceWindow?.SetBackground(bmp, Stretch.Uniform);
                 _output.ShowText(""); 
@@ -1841,9 +1964,13 @@ namespace GoPresenter
             {
                 System.Diagnostics.Debug.WriteLine($"Error showing slide: {ex.Message}");
             }
-            
+
+            TbSecondaryPreviewContent.Inlines.Clear();
             TbSecondaryPreviewContent.Text = "";
+            SetLiveTextOwner(null);
             UpdateOverlayButtonsVisibility();
+            UpdateConfidenceLive();
+            UpdateConfidenceNext();
         }
 
         private void OnThemeOutput(Theme theme)
@@ -1854,9 +1981,9 @@ namespace GoPresenter
             {
                 if (!string.IsNullOrWhiteSpace(theme.BackgroundImagePath))
                 {
-                    var brush = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath))) { Stretch = Stretch.UniformToFill };
-                    _output.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
-                    _confidenceWindow?.SetBackground(new System.Windows.Media.Imaging.BitmapImage(new Uri(theme.BackgroundImagePath)));
+                    var brush = new ImageBrush(LoadImage(theme.BackgroundImagePath)) { Stretch = Stretch.UniformToFill };
+                    _output.SetBackground(LoadImage(theme.BackgroundImagePath));
+                    _confidenceWindow?.SetBackground(LoadImage(theme.BackgroundImagePath));
                     SecondaryPreviewBorder.Background = brush;
                 }
                 else
@@ -1919,6 +2046,15 @@ namespace GoPresenter
                 }
                 e.Handled = true;
             }
+            else if (e.Key == System.Windows.Input.Key.E && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
+            {
+                if (e.OriginalSource is System.Windows.Controls.TextBox)
+                    return;
+
+                // Ctrl+E: open the emergency alert panel
+                BtnEmergency_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+            }
             // F1–F6: quick section switching (ProPresenter-style)
             else if (e.OriginalSource is not System.Windows.Controls.TextBox)
             {
@@ -1965,6 +2101,8 @@ namespace GoPresenter
             }
             else
             {
+                if (MainContentArea.Content is SongsView or ScriptureView)
+                    SetLiveTextOwner(MainContentArea.Content);
                 OnSendToOutput(_primaryFullContent, _primaryColorHex, _primaryFontSize, _primaryReferenceText, _primaryReferenceColorHex, _primaryReferenceFontSize);
                 if (MainContentArea.Content is SongsView sv) sv.MakeLive(_primaryFullContent);
                 else if (MainContentArea.Content is ScriptureView scv) scv.MakeLive(_primaryFullContent);
@@ -1980,68 +2118,113 @@ namespace GoPresenter
             PrimaryVideoPreview.Source = null;
             PrimaryPreviewBorder.Visibility = Visibility.Visible;
             RestorePrimaryPreviewBackground();
+            TbPrimaryPreviewContent.Inlines.Clear();
             TbPrimaryPreviewContent.Text = "No slide selected";
             TbPrimaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
             TbPrimaryPreviewContent.FontSize = 13;
+            UpdateConfidenceNext();
         }
 
         private void BtnLiveSecondary_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_secondaryFullContent)) return;
-
-            if (_secondaryFullContent.StartsWith("MEDIA:"))
+            // After a Clear, restore whatever was live before it (Ctrl+C toggles).
+            var content = _secondaryFullContent;
+            object? owner = _liveTextOwner;
+            if (_isSecondaryCleared && _clearedSecondaryContent != null)
             {
-                OnMediaOutput(_secondaryFullContent.Substring(6));
+                content = _clearedSecondaryContent;
+                owner   = _clearedLiveTextOwner;
             }
-            else if (_secondaryFullContent.StartsWith("ANN:"))
+            if (string.IsNullOrEmpty(content) || content == LiveFeedOverlayMarker) return;
+
+            if (content.StartsWith("MEDIA:"))
+            {
+                OnMediaOutput(content.Substring(6));
+            }
+            else if (content.StartsWith("ANN:"))
             {
                 if (_secondaryAnnouncement != null)
                 {
                     OnAnnouncementOutput(_secondaryAnnouncement);
                 }
             }
-            else if (_secondaryFullContent.StartsWith("PPT:"))
+            else if (content.StartsWith("PPT:"))
             {
-                string slidePath = _secondaryFullContent.Substring(4);
+                string slidePath = content.Substring(4);
                 OnPresentationOutput(slidePath);
                 _presentationsView?.MakeLive(slidePath);
             }
             else
             {
-                OnSendToOutput(_secondaryFullContent, _secondaryColorHex, _secondaryFontSize, _secondaryReferenceText, _secondaryReferenceColorHex, _secondaryReferenceFontSize);
+                SetLiveTextOwner(owner);
+                OnSendToOutput(content, _secondaryColorHex, _secondaryFontSize, _secondaryReferenceText, _secondaryReferenceColorHex, _secondaryReferenceFontSize);
             }
+            _clearedSecondaryContent = null;
+            _clearedLiveTextOwner = null;
         }
 
         private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
         {
-            _isSecondaryCleared = true;
             bool isOverlay = _isLiveFeedPlaying;
 
             if (isOverlay && _secondaryFullContent != null && !_secondaryFullContent.StartsWith("MEDIA:", StringComparison.OrdinalIgnoreCase) && !_secondaryFullContent.StartsWith("ANN:", StringComparison.OrdinalIgnoreCase))
             {
-                // Only clear the text layer
+                // Only clear the text layer; the live feed keeps running.
                 _output.ClearOverlay();
-                TbSecondaryPreviewContent.Text = "MEDIA ACTIVE";
+                SetLiveTextOwner(null);
                 TbSecondaryPreviewContent.Inlines.Clear();
+                TbSecondaryPreviewContent.Text = "MEDIA ACTIVE";
                 TbSecondaryPreviewContent.Foreground = Brushes.White;
                 TbSecondaryPreviewContent.FontSize = 13;
-                _secondaryFullContent = "MEDIA:active"; // Allows next click to bypass and clear video
+                _secondaryFullContent = LiveFeedOverlayMarker; // Allows next click to bypass and clear video
+                UpdateConfidenceLive();
                 return;
             }
 
+            // Remember what was live so Ctrl+C / "Live" can bring it straight back.
+            if (!_isSecondaryCleared && !string.IsNullOrEmpty(_secondaryFullContent) && _secondaryFullContent != LiveFeedOverlayMarker)
+            {
+                _clearedSecondaryContent = _secondaryFullContent;
+                _clearedLiveTextOwner    = _liveTextOwner;
+            }
+            _isSecondaryCleared = true;
+            SetLiveTextOwner(null);
+
             StopSecondaryVideo();
             _output.Clear();
-            
+
             // Re-apply default theme to output screen and secondary preview
             RestoreSecondaryPreviewBackground();
-            
+
             TbSecondaryPreviewContent.Inlines.Clear();
             TbSecondaryPreviewContent.Text = string.Empty;
             TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
             TbSecondaryPreviewContent.FontSize = 13;
-            
+
             _secondaryFullContent = null;
             UpdateOverlayButtonsVisibility();
+            UpdateConfidenceLive();
+            UpdateConfidenceNext();
+        }
+
+        // ── Live text ownership ───────────────────────────────────────────────
+
+        private const string LiveFeedOverlayMarker = "MEDIA:active";
+        private object? _liveTextOwner;
+        private string? _clearedSecondaryContent;
+        private object? _clearedLiveTextOwner;
+
+        /// <summary>
+        /// Records which view (Songs / Scripture) currently owns the live text. Only the
+        /// owner may push implicit updates (font/colour/translation changes) to the output,
+        /// so changing a style after a Clear — or while another item is live — can no
+        /// longer resurrect stale text on the audience or confidence screens.
+        /// </summary>
+        private void SetLiveTextOwner(object? owner)
+        {
+            _liveTextOwner = owner;
+            if (_songsView != null)     _songsView.OwnsLiveOutput     = ReferenceEquals(owner, _songsView);
+            if (_scriptureView != null) _scriptureView.OwnsLiveOutput = ReferenceEquals(owner, _scriptureView);
         }
 
         private void BtnBlackout_Click(object sender, RoutedEventArgs e)
@@ -2062,12 +2245,25 @@ namespace GoPresenter
                 RestoreSecondaryPreviewState();
             }
             UpdateOutputStatus();
+            UpdateConfidenceLive();
         }
+
+        // Snapshot of the live preview taken when blackout starts, restored on resume.
+        private Brush? _preBlackoutPreviewBrush;
+        private bool _preBlackoutVideoVisible;
+        private bool _hasPreBlackoutSnapshot;
 
         private void UpdateSecondaryPreviewBlackout()
         {
             try
             {
+                if (!_hasPreBlackoutSnapshot)
+                {
+                    _preBlackoutPreviewBrush = SecondaryPreviewBorder.Background;
+                    _preBlackoutVideoVisible = SecondaryVideoPreview.Visibility == Visibility.Visible;
+                    _hasPreBlackoutSnapshot  = true;
+                }
+
                 var mode = BlackScreenService.GetMode();
                 var imgSource = BlackScreenService.GetBlackoutImageSource();
 
@@ -2095,7 +2291,20 @@ namespace GoPresenter
         {
             try
             {
-                RestoreSecondaryPreviewBackground();
+                // Only restore the operator's preview panel. The output window kept its
+                // content underneath the blackout overlay, so it must not be touched here
+                // (re-applying the theme would wipe a live slide/image and stop video).
+                if (_hasPreBlackoutSnapshot)
+                {
+                    SecondaryPreviewBorder.Background = _preBlackoutPreviewBrush;
+                    if (_preBlackoutVideoVisible)
+                    {
+                        SecondaryVideoPreview.Visibility = Visibility.Visible;
+                        SecondaryPreviewBorder.Visibility = Visibility.Collapsed;
+                    }
+                }
+                _hasPreBlackoutSnapshot = false;
+                _preBlackoutPreviewBrush = null;
 
                 if (_isSecondaryCleared || string.IsNullOrEmpty(_secondaryFullContent))
                 {
@@ -2141,9 +2350,12 @@ namespace GoPresenter
             if (_isBlackout)
             {
                 _isBlackout = false;
+                _hasPreBlackoutSnapshot = false; // new content replaces the snapshot
+                _preBlackoutPreviewBrush = null;
                 BtnBlackout.Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
                 BtnBlackout.Content    = "Blackout";
                 UpdateOutputStatus();
+                _confidenceWindow?.SetStatus(null);
             }
         }
 

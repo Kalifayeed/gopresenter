@@ -36,6 +36,13 @@ namespace GoPresenter.Views
         public event Action<bool>? SelectionStateChanged;
         public event Action<object>? ItemWentLive;
 
+        /// <summary>
+        /// Set by MainWindow: true while this view's slide is the text currently on the
+        /// audience output. Style/translation changes only re-push to the output when set,
+        /// so they can't bring back content that was cleared or replaced.
+        /// </summary>
+        public bool OwnsLiveOutput { get; set; }
+
         // ── State ─────────────────────────────────────────────────────────────
 
         public Song? SelectedSong => _selected;
@@ -408,7 +415,7 @@ namespace GoPresenter.Views
                     PreviewNextRequested?.Invoke(text, GetSelectedColor(), GetSelectedFontSize(), _selected?.GetReferenceText(), GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
 
-            if (SlidesListSecondary?.SelectedItem is { } secondarySlide)
+            if (OwnsLiveOutput && SlidesListSecondary?.SelectedItem is { } secondarySlide)
             {
                 var text = secondarySlide.GetType().GetProperty("Text")?.GetValue(secondarySlide) as string;
                 if (text != null)

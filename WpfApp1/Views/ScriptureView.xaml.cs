@@ -23,6 +23,13 @@ namespace GoPresenter.Views
         public event Action<bool>? SelectionStateChanged;
         public event Action<object>? ItemWentLive;
 
+        /// <summary>
+        /// Set by MainWindow: true while this view's slide is the text currently on the
+        /// audience output. Style/translation changes only re-push to the output when set,
+        /// so they can't bring back content that was cleared or replaced.
+        /// </summary>
+        public bool OwnsLiveOutput { get; set; }
+
         public ScripturePassage? SelectedPassage
         {
             get
@@ -212,10 +219,17 @@ namespace GoPresenter.Views
             string? currentSelection = CbTranslation.SelectedItem as string;
             
             _loading = true;
-            foreach (var t in ScriptureRepository.Translations)
+            // Loaded fires every time the view is re-attached (section switches), so only
+            // populate the translation lists once — otherwise they fill with duplicates.
+            if (CbTranslation.Items.Count == 0)
             {
-                CbTranslation.Items.Add(t);
-                LbQuickVersions.Items.Add(t);
+                foreach (var t in ScriptureRepository.Translations)
+                    CbTranslation.Items.Add(t);
+            }
+            if (LbQuickVersions.Items.Count == 0)
+            {
+                foreach (var t in ScriptureRepository.Translations)
+                    LbQuickVersions.Items.Add(t);
             }
             
             if (currentSelection != null && CbTranslation.Items.Contains(currentSelection))
@@ -662,7 +676,8 @@ namespace GoPresenter.Views
                 SlidesListSecondary.SelectedItem = restoreLive;
                 _isSyncing = false;
                 SlidesListSecondary.ScrollIntoView(restoreLive);
-                SendToOutputRequested?.Invoke(restoreLive.MainText, GetSelectedColor(), GetSelectedFontSize(), restoreLive.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
+                if (OwnsLiveOutput)
+                    SendToOutputRequested?.Invoke(restoreLive.MainText, GetSelectedColor(), GetSelectedFontSize(), restoreLive.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
         }
 
@@ -1033,7 +1048,7 @@ namespace GoPresenter.Views
                 PreviewNextOutputRequested?.Invoke(primaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), primaryVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }
 
-            if (SlidesListSecondary?.SelectedItem is ScriptureVerse secondaryVerse)
+            if (OwnsLiveOutput && SlidesListSecondary?.SelectedItem is ScriptureVerse secondaryVerse)
             {
                 SendToOutputRequested?.Invoke(secondaryVerse.MainText, GetSelectedColor(), GetSelectedFontSize(), secondaryVerse.ReferenceText, GetSelectedReferenceColor(), GetSelectedReferenceFontSize());
             }

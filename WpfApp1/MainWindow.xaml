@@ -977,11 +977,14 @@
                     <!-- Divider -->
                     <Border Height="1" Background="#334155" Margin="0,0,0,14"/>
 
-                    <TextBlock Text="Enter message to display on the Confidence Monitor:" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,8" TextWrapping="Wrap"/>
-                    
+                    <TextBlock Text="Enter message for the speaker. It appears only on the Confidence Monitor — never on the audience screen — and stays visible over any song, scripture, media, announcement or PPT until cleared:" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
                     <TextBox x:Name="TxtEmergencyMessage" Height="80" TextWrapping="Wrap" AcceptsReturn="True"
                              Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8"
-                             FontFamily="Segoe UI" FontSize="14" Margin="0,0,0,14"/>
+                             FontFamily="Segoe UI" FontSize="14" Margin="0,0,0,10"
+                             PreviewKeyDown="TxtEmergencyMessage_PreviewKeyDown"/>
+                    <TextBlock x:Name="TbEmergencyStatus" Text="Tip: Ctrl+Enter sends the alert." FontFamily="Segoe UI" FontSize="11"
+                               Foreground="#64748B" Margin="0,0,0,14" TextWrapping="Wrap"/>
 
                     <!-- Actions -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

@@ -115,9 +115,15 @@ namespace GoPresenter.Views
             {
                 try
                 {
+                    // Theme names are a unique index; "background.jpg" from two folders must not collide.
+                    var baseName = System.IO.Path.GetFileNameWithoutExtension(dlg.FileName);
+                    var existing = ThemeRepository.GetAll().Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var name = baseName;
+                    for (int n = 2; existing.Contains(name); n++) name = $"{baseName} ({n})";
+
                     var newTheme = new Theme
                     {
-                        Name = System.IO.Path.GetFileNameWithoutExtension(dlg.FileName),
+                        Name = name,
                         BackgroundImagePath = dlg.FileName,
                         IsDefault = false
                     };
