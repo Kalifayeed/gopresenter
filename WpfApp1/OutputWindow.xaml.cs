@@ -126,9 +126,10 @@ namespace GoPresenter
         }
 
         /// <summary>
-        /// Fits the current slide into the text area: the operator's font size when it fits, smaller only
-        /// when needed, with balanced line lengths. Full-screen text stays inside a title-safe margin
-        /// (projectors often crop the edges); overlay text is limited to the upper/lower part of the screen.
+        /// Fits the current slide into its safe box: the operator's font size when it fits, smaller only
+        /// when needed (so even the largest font never spills off screen), with balanced line lengths.
+        /// Full-screen text stays inside a title-safe margin (projectors often crop the edges); overlay text
+        /// is limited to the upper/lower part of the screen.
         /// </summary>
         private void LayoutSlideText()
         {
@@ -138,7 +139,7 @@ namespace GoPresenter
             double h = ActualHeight > 0 ? ActualHeight : 1080;
 
             if (!_isOverlay)
-                TextBox.Padding = new Thickness(w * 0.05, h * 0.06, w * 0.05, h * 0.06);
+                TextBox.Padding = SlideTextLayout.SafeArea(new Size(w, h));
 
             var pad    = TextBox.Padding;
             var margin = TextBox.Margin;

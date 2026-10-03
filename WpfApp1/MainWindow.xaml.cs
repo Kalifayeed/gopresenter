@@ -1605,43 +1605,84 @@ namespace GoPresenter
             UpdateConfidenceNext();
 
             // Secondary preview = what is now live on screen
-            TbSecondaryPreviewContent.Inlines.Clear();
-            TbSecondaryPreviewContent.Text = string.Empty;
-            TbSecondaryPreviewContent.FontSize = Math.Max(10, Math.Min(32, fontSize * 0.35));
-
-            SolidColorBrush mainBrush;
-            try 
-            {
-                mainBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
-            } 
-            catch 
-            {
-                mainBrush = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
-            }
-
-            if (string.IsNullOrEmpty(referenceText))
-            {
-                TbSecondaryPreviewContent.Foreground = mainBrush;
-                TbSecondaryPreviewContent.Text = text ?? string.Empty;
-            }
-            else
-            {
-                TbSecondaryPreviewContent.Foreground = mainBrush;
-                if (!string.IsNullOrEmpty(text))
-                    TbSecondaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run(text));
-
-                SolidColorBrush refBrush;
-                try
-                {
-                    refBrush = !string.IsNullOrEmpty(referenceColorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(referenceColorHex)) : Brushes.White;
-                }
-                catch
-                {
-                    refBrush = Brushes.White;
-                }
-                TbSecondaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = Math.Max(10, Math.Min(32, referenceFontSize * 0.35)) });
-            }
+            ShowSlidePreview(TbSecondaryPreviewContent, _previewBar.SecondaryTextContainer,
+                             text, colorHex, fontSize, referenceText, referenceColorHex, referenceFontSize);
             UpdateOverlayButtonsVisibility();
+        }
+
+        // ── Slide previews ────────────────────────────────────────────────────
+
+        private sealed record SlidePreviewArgs(string? Text, string ColorHex, double FontSize,
+                                               string? Reference, string? ReferenceColorHex, double ReferenceFontSize);
+
+        private readonly Dictionary<TextBlock, SlidePreviewArgs> _slidePreviews = new();
+        private bool _renderingSlidePreview;
+
+        /// <summary>
+        /// Shows a slide in a preview pane as an exact miniature of the audience screen — same safe box,
+        /// same shrinking, same line breaks — so a font that is too large shows up here exactly as it
+        /// will look on the projector instead of being silently clamped.
+        /// </summary>
+        private void ShowSlidePreview(TextBlock block, FrameworkElement pane, string? text, string colorHex, double fontSize,
+                                      string? reference, string? referenceColorHex, double referenceFontSize)
+        {
+            WatchPreviewPane(block, pane);
+            _slidePreviews[block] = new SlidePreviewArgs(text, colorHex, fontSize, reference, referenceColorHex, referenceFontSize);
+            RenderSlidePreview(block, pane);
+        }
+
+        private void RenderSlidePreview(TextBlock block, FrameworkElement pane)
+        {
+            if (!_slidePreviews.TryGetValue(block, out var a)) return;
+
+            var screen = new Size(_output.ActualWidth  > 0 ? _output.ActualWidth  : 1920,
+                                  _output.ActualHeight > 0 ? _output.ActualHeight : 1080);
+            double k = pane.ActualWidth > 0 && pane.ActualHeight > 0
+                ? Math.Min(pane.ActualWidth / screen.Width, pane.ActualHeight / screen.Height)
+                : 0.25; // pane not laid out yet; SizeChanged renders it again
+            var box = SlideTextLayout.SafeBox(screen);
+
+            _renderingSlidePreview = true;
+            try
+            {
+                block.FontWeight = FontWeights.SemiBold; // same weight as the output, so lines break identically
+                block.Foreground = ParseBrush(a.ColorHex, Color.FromRgb(0x8B, 0x94, 0x9E));
+                var refBrush = ParseBrush(a.ReferenceColorHex, Colors.White);
+                var (scale, width) = SlideTextLayout.Fit(block, a.Text, a.FontSize * k, a.Reference, a.ReferenceFontSize * k,
+                                                         new Size(box.Width * k, box.Height * k));
+                SlideTextLayout.SetContent(block, a.Text, a.FontSize * k * scale, a.Reference, a.ReferenceFontSize * k * scale, refBrush);
+                // The block spans the pane (its width is bound to it); centre the balanced lines with padding.
+                double side = Math.Max(0, (pane.ActualWidth - width) / 2);
+                block.Padding = new Thickness(side, 0, side, 0);
+            }
+            finally { _renderingSlidePreview = false; }
+        }
+
+        /// <summary>
+        /// Re-renders a slide preview when its pane is resized, and forgets the slide (and its centring
+        /// padding) as soon as other code writes status text such as "MEDIA ACTIVE" into the same block.
+        /// </summary>
+        private void WatchPreviewPane(TextBlock block, FrameworkElement pane)
+        {
+            if (block.Tag is "watched") return;
+            block.Tag = "watched";
+
+            pane.SizeChanged += (_, _) => RenderSlidePreview(block, pane);
+            System.ComponentModel.DependencyPropertyDescriptor
+                .FromProperty(TextBlock.TextProperty, typeof(TextBlock))
+                .AddValueChanged(block, (_, _) =>
+                {
+                    if (_renderingSlidePreview) return;
+                    _slidePreviews.Remove(block);
+                    block.Padding = new Thickness(0);
+                    block.FontWeight = FontWeights.Normal;
+                });
+        }
+
+        private static SolidColorBrush ParseBrush(string? hex, Color fallback)
+        {
+            try { return string.IsNullOrEmpty(hex) ? new SolidColorBrush(fallback) : new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
+            catch { return new SolidColorBrush(fallback); }
         }
 
         /// <summary>
@@ -1681,41 +1722,8 @@ namespace GoPresenter
             }
             else
             {
-                TbPrimaryPreviewContent.Inlines.Clear();
-                TbPrimaryPreviewContent.Text = string.Empty;
-                TbPrimaryPreviewContent.FontSize = Math.Max(10, Math.Min(32, fontSize * 0.35));
-
-                SolidColorBrush mainBrush;
-                try 
-                {
-                    mainBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex));
-                } 
-                catch 
-                {
-                    mainBrush = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
-                }
-
-                if (string.IsNullOrEmpty(referenceText))
-                {
-                    TbPrimaryPreviewContent.Foreground = mainBrush;
-                    TbPrimaryPreviewContent.Text = nextLyrics;
-                }
-                else
-                {
-                    TbPrimaryPreviewContent.Foreground = mainBrush;
-                    TbPrimaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run(nextLyrics));
-
-                    SolidColorBrush refBrush;
-                    try
-                    {
-                        refBrush = !string.IsNullOrEmpty(referenceColorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(referenceColorHex)) : Brushes.White;
-                    }
-                    catch
-                    {
-                        refBrush = Brushes.White;
-                    }
-                    TbPrimaryPreviewContent.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = Math.Max(10, Math.Min(32, referenceFontSize * 0.35)) });
-                }
+                ShowSlidePreview(TbPrimaryPreviewContent, _previewBar.PrimaryTextContainer,
+                                 nextLyrics, colorHex, fontSize, referenceText, referenceColorHex, referenceFontSize);
             }
             UpdateConfidenceNext();
         }

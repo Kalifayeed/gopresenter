@@ -17,9 +17,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="app_icon.ico">
+    <!-- Embedded, so the windows' Icon="app_icon.ico" never depends on the loose file being installed;
+         the loose copy is still placed next to the exe. -->
+    <Resource Include="app_icon.ico" />
+    <None Update="app_icon.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
