@@ -73,7 +73,7 @@ namespace GoPresenter.Views
             if (PanelEmpty.Parent is Grid parentGrid3)
             {
                 parentGrid3.Children.Remove(PanelEmpty);
-                Grid.SetRow(PanelEmpty, 1);
+                Grid.SetRow(PanelEmpty, 2);
                 Grid.SetColumn(PanelEmpty, 0);
                 PrimaryPanelGrid.Children.Add(PanelEmpty);
             }
@@ -117,6 +117,7 @@ namespace GoPresenter.Views
                     bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
 
                     _liveSong = _selected;
+                    TbSecondaryItemName.Text = _liveSong?.Title ?? "—";
 
                     if (isNewSongLive)
                     {
@@ -206,6 +207,7 @@ namespace GoPresenter.Views
         private void ShowDetail(Song? song)
         {
             _selected = song;
+            TbPrimaryItemName.Text = song?.Title ?? "—";
 
             BtnEdit.IsEnabled        = song != null;
             BtnDelete.IsEnabled      = song != null;
@@ -558,6 +560,7 @@ namespace GoPresenter.Views
                     bool isNewSongLive = (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource);
 
                     _liveSong = _selected;
+                    TbSecondaryItemName.Text = _liveSong?.Title ?? "—";
 
                     if (isNewSongLive)
                     {

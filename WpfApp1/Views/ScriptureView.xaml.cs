@@ -80,7 +80,7 @@ namespace GoPresenter.Views
             if (PanelEmpty.Parent is Grid parentGrid3)
             {
                 parentGrid3.Children.Remove(PanelEmpty);
-                Grid.SetRow(PanelEmpty, 1);
+                Grid.SetRow(PanelEmpty, 2);
                 Grid.SetColumn(PanelEmpty, 0);
                 PrimaryPanelGrid.Children.Add(PanelEmpty);
             }
@@ -89,6 +89,24 @@ namespace GoPresenter.Views
         }
 
         public UIElement PreviewPanel => PrimaryPanelGrid;
+
+        /// <summary>Shows which passage is loaded in the preview and live lists.</summary>
+        private void UpdateItemNames()
+        {
+            TbPrimaryItemName.Text   = DescribeVerses(SlidesListPrimary.ItemsSource);
+            TbSecondaryItemName.Text = DescribeVerses(SlidesListSecondary.ItemsSource);
+        }
+
+        private static string DescribeVerses(System.Collections.IEnumerable? source)
+        {
+            var verses = source?.OfType<ScriptureVerse>().ToList();
+            if (verses == null || verses.Count == 0) return "—";
+
+            var first = verses[0];
+            var last  = verses[^1];
+            var range = last.Verse > first.Verse ? $"{first.Verse}-{last.Verse}" : $"{first.Verse}";
+            return $"{first.Book} {first.Chapter}:{range} ({first.Translation})";
+        }
         public UIElement LivePanel => SecondaryPanelGrid;
 
         public void OpenDropdown(UIElement target)
@@ -151,6 +169,7 @@ namespace GoPresenter.Views
                     if (isNewPassageLive)
                     {
                         SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                        UpdateItemNames();
                     }
                     
                     _isSyncing = true;
@@ -672,6 +691,7 @@ namespace GoPresenter.Views
                 var restoreLive = passage.Verses.FirstOrDefault(v => v.Verse == secondaryVerseNumber)
                                   ?? passage.Verses.Last();
                 SlidesListSecondary.ItemsSource = passage.Verses;
+                UpdateItemNames();
                 _isSyncing = true;
                 SlidesListSecondary.SelectedItem = restoreLive;
                 _isSyncing = false;
@@ -901,6 +921,7 @@ namespace GoPresenter.Views
             SelectionStateChanged?.Invoke(_currentVerses.Count > 0);
 
             SlidesListPrimary.ItemsSource = verses;
+            UpdateItemNames();
             if (verses.Count > 0)
             {
                 SlidesListPrimary.SelectedIndex = 0;
@@ -1144,6 +1165,7 @@ namespace GoPresenter.Views
                     if (SlidesListSecondary.ItemsSource != SlidesListPrimary.ItemsSource)
                     {
                         SlidesListSecondary.ItemsSource = SlidesListPrimary.ItemsSource;
+                        UpdateItemNames();
                     }
 
                     if (SelectedPassage != null)

@@ -487,12 +487,18 @@
                         <Grid Grid.Column="0" x:Name="PrimaryPanelGrid">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                            <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0">
                                 <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
                             </Border>
-                            <ListBox x:Name="SlidesListPrimary" Grid.Row="1"
+                            <!-- Name of the item currently loaded in this list -->
+                            <Border Grid.Row="1" Background="#1A202C" BorderBrush="#2D3748" BorderThickness="1,0,1,1" Padding="12,5" CornerRadius="0,0,4,4" Margin="0,0,0,8">
+                                <TextBlock x:Name="TbPrimaryItemName" Text="—" Foreground="#F7FAFC" FontFamily="Segoe UI Semibold" FontSize="13"
+                                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Border>
+                            <ListBox x:Name="SlidesListPrimary" Grid.Row="2"
                                      Background="Transparent" BorderThickness="0"
                                      HorizontalContentAlignment="Stretch"
                                      SelectionChanged="SlidesListPrimary_SelectionChanged"
@@ -510,12 +516,18 @@
                         <Grid Grid.Column="2" x:Name="SecondaryPanelGrid">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                            <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0">
                                 <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
                             </Border>
-                            <ListBox x:Name="SlidesListSecondary" Grid.Row="1"
+                            <!-- Name of the item currently loaded in this list -->
+                            <Border Grid.Row="1" Background="#1A202C" BorderBrush="#2C5282" BorderThickness="1,0,1,1" Padding="12,5" CornerRadius="0,0,4,4" Margin="0,0,0,8">
+                                <TextBlock x:Name="TbSecondaryItemName" Text="—" Foreground="#F7FAFC" FontFamily="Segoe UI Semibold" FontSize="13"
+                                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Border>
+                            <ListBox x:Name="SlidesListSecondary" Grid.Row="2"
                                      Background="Transparent" BorderThickness="0"
                                      HorizontalContentAlignment="Stretch"
                                      SelectionChanged="SlidesListSecondary_SelectionChanged"
