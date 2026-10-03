@@ -1,5 +1,6 @@
 using System.Windows;
 using GoPresenter.Data;
+using GoPresenter.Helpers;
 using WpfScreenHelper;
 
 namespace GoPresenter
@@ -17,6 +18,15 @@ namespace GoPresenter
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            // A second copy would fail on the locked databases and fight over the output screens;
+            // hand over to the copy that is already running instead.
+            if (!SingleInstance.TryClaim(() => Dispatcher.BeginInvoke(BringMainWindowToFront)))
+            {
+                SingleInstance.ActivateExisting();
+                Shutdown();
+                return;
+            }
 
             DispatcherUnhandledException += (sender, args) =>
             {
@@ -85,9 +95,18 @@ namespace GoPresenter
             catch { }
         }
 
+        /// <summary>Shows the operator window on top of everything, restoring it if minimised.</summary>
+        private void BringMainWindowToFront()
+        {
+            if (_mainWindow == null) return;   // still starting up — it will appear by itself
+            if (!_mainWindow.IsVisible) _mainWindow.Show();
+            SingleInstance.BringToFront(_mainWindow);
+        }
+
         protected override void OnExit(ExitEventArgs e)
         {
             DatabaseService.Shutdown();
+            SingleInstance.Release();
             base.OnExit(e);
         }
     }
