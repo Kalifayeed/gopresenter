@@ -1498,10 +1498,13 @@ namespace GoPresenter
 
                 // Apply per-item custom background if the live schedule item has one;
                 // otherwise fall back to the global default theme.
-                if (_currentPreviewedScheduleItem?.HasCustomBackground == true)
-                    ApplyScheduleItemBackground(_currentPreviewedScheduleItem, toLive: true);
+                // Use the LIVE item, not the previewed one: once an item goes live the schedule
+                // auto-advances the preview to the next item, whose background must not leak onto
+                // the slides of the item that is still on screen.
+                if (_currentLiveScheduleItem?.HasCustomBackground == true)
+                    ApplyScheduleItemBackground(_currentLiveScheduleItem, toLive: true);
                 else
-                    RestoreDefaultBackground();
+                    RestoreSecondaryPreviewBackground();
             }
             
             _isSecondaryCleared = false;
@@ -1585,6 +1588,14 @@ namespace GoPresenter
         {
             StopPrimaryVideo();
             RestorePrimaryPreviewBackground();
+
+            // Keep the previewed schedule item's custom background on the operator preview.
+            var previewed = _currentPreviewedScheduleItem;
+            if (previewed?.HasCustomBackground == true &&
+                (IsSameContent(previewed.Item, _songsView?.SelectedSong) ||
+                 IsSameContent(previewed.Item, _scriptureView?.SelectedPassage)))
+                ApplyScheduleItemBackground(previewed, toLive: false);
+
             _primaryFullContent = nextLyrics;
             _primaryColorHex = colorHex;
             _primaryFontSize = fontSize;
@@ -2601,7 +2612,14 @@ namespace GoPresenter
             if (_currentPreviewedScheduleItem != null && 
                 IsSameContent(_currentPreviewedScheduleItem.Item, itemThatWentLive))
             {
+                var previousLive = _currentLiveScheduleItem;
                 _currentLiveScheduleItem = _currentPreviewedScheduleItem;
+
+                // Songs send their first slide before raising ItemWentLive, so the output may still
+                // carry the previous live item's background — correct it now that the live item is known.
+                if (!ReferenceEquals(previousLive, _currentLiveScheduleItem))
+                    ApplyLiveTextBackground(_currentLiveScheduleItem);
+
                 int liveIndex = SharedScheduleView.Schedule.IndexOf(_currentLiveScheduleItem);
                 if (liveIndex >= 0)
                 {
@@ -2614,6 +2632,28 @@ namespace GoPresenter
                     }
                 }
             }
+            else if (_currentLiveScheduleItem != null &&
+                     !IsSameContent(_currentLiveScheduleItem.Item, itemThatWentLive))
+            {
+                // Something outside the schedule went live — stop applying the old item's background.
+                _currentLiveScheduleItem = null;
+                ApplyLiveTextBackground(null);
+            }
+        }
+
+        /// <summary>
+        /// Re-applies the live background for text items (songs / scripture) once the live
+        /// schedule item changes. Media, announcements and presentations manage their own backgrounds.
+        /// </summary>
+        private void ApplyLiveTextBackground(ScheduleItem? liveItem)
+        {
+            if (_isLiveFeedPlaying || _isBlackout) return;
+            if (!ReferenceEquals(_liveTextOwner, _songsView) && !ReferenceEquals(_liveTextOwner, _scriptureView)) return;
+
+            if (liveItem?.HasCustomBackground == true)
+                ApplyScheduleItemBackground(liveItem, toLive: true);
+            else
+                RestoreSecondaryPreviewBackground();
         }
     }
 }
