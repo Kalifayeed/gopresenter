@@ -20,6 +20,32 @@ namespace GoPresenter
         private DoubleAnimation? _tickerAnim;
         private bool _scrollModeActive;
 
+        // Current slide, kept so it can be laid out again when the window is resized or moved to another screen
+        private string? _slideText;
+        private string? _slideReference;
+        private double  _slideFontSize = 40;
+        private double  _slideReferenceFontSize = 40;
+        private Brush?  _slideReferenceBrush;
+        private bool    _isOverlay;
+
+        private bool _allowClose;
+
+        /// <summary>
+        /// Closes the window for good (application exit). Any other close request — Alt+F4 or a stray
+        /// system close — is refused, because a closed window can never be shown again mid-service.
+        /// </summary>
+        public void CloseForShutdown()
+        {
+            _allowClose = true;
+            Close();
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (!_allowClose) e.Cancel = true;
+            base.OnClosing(e);
+        }
+
         public OutputWindow()
         {
             InitializeComponent();
@@ -28,6 +54,7 @@ namespace GoPresenter
 
             // Default text position to Bottom
             TextBox.VerticalAlignment = VerticalAlignment.Bottom;
+            SizeChanged += (_, _) => LayoutSlideText();
 
             try
             {
@@ -65,10 +92,6 @@ namespace GoPresenter
                 return;
             }
 
-            MainTextBlock.Inlines.Clear();
-            MainTextBlock.Text = string.Empty;
-            MainTextBlock.FontSize = fontSize;
-
             SolidColorBrush mainBrush;
             try
             {
@@ -79,32 +102,53 @@ namespace GoPresenter
                 mainBrush = Brushes.White;
             }
 
-            if (string.IsNullOrEmpty(referenceText))
+            SolidColorBrush refBrush;
+            try
             {
-                MainTextBlock.Foreground = mainBrush;
-                MainTextBlock.Text = text ?? string.Empty;
+                refBrush = !string.IsNullOrEmpty(referenceColorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(referenceColorHex)) : Brushes.White;
             }
-            else
+            catch
             {
-                MainTextBlock.Foreground = mainBrush;
-                if (!string.IsNullOrEmpty(text))
-                    MainTextBlock.Inlines.Add(new System.Windows.Documents.Run(text));
+                refBrush = Brushes.White;
+            }
 
-                SolidColorBrush refBrush;
-                try
-                {
-                    refBrush = !string.IsNullOrEmpty(referenceColorHex) ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(referenceColorHex)) : Brushes.White;
-                }
-                catch
-                {
-                    refBrush = Brushes.White;
-                }
-                MainTextBlock.Inlines.Add(new System.Windows.Documents.Run("\n\n" + referenceText) { Foreground = refBrush, FontSize = referenceFontSize });
-            }
+            MainTextBlock.Foreground = mainBrush;
+            _slideText              = text;
+            _slideReference         = referenceText;
+            _slideFontSize          = fontSize;
+            _slideReferenceFontSize = referenceFontSize;
+            _slideReferenceBrush    = refBrush;
+            LayoutSlideText();
 
             // Do not stop video or hide video view here to allow text overlay
             BackgroundLayer.Visibility = Visibility.Visible;
             TextLayer.Visibility       = Visibility.Visible;
+        }
+
+        /// <summary>
+        /// Fits the current slide into the text area: the operator's font size when it fits, smaller only
+        /// when needed, with balanced line lengths. Full-screen text stays inside a title-safe margin
+        /// (projectors often crop the edges); overlay text is limited to the upper/lower part of the screen.
+        /// </summary>
+        private void LayoutSlideText()
+        {
+            if (string.IsNullOrEmpty(_slideText) && string.IsNullOrEmpty(_slideReference)) return;
+
+            double w = ActualWidth  > 0 ? ActualWidth  : 1920;
+            double h = ActualHeight > 0 ? ActualHeight : 1080;
+
+            if (!_isOverlay)
+                TextBox.Padding = new Thickness(w * 0.05, h * 0.06, w * 0.05, h * 0.06);
+
+            var pad    = TextBox.Padding;
+            var margin = TextBox.Margin;
+            double areaHeight = _isOverlay ? h * 0.4 : h;
+            var box = new Size(
+                Math.Min(w, TextBox.MaxWidth) - pad.Left - pad.Right - margin.Left - margin.Right,
+                areaHeight - pad.Top - pad.Bottom - margin.Top - margin.Bottom);
+
+            SlideTextLayout.Apply(MainTextBlock, _slideText, _slideFontSize,
+                                  _slideReference, _slideReferenceFontSize, _slideReferenceBrush, box);
         }
 
         public void SetTextAlignment(VerticalAlignment alignment)
@@ -123,6 +167,7 @@ namespace GoPresenter
 
         public void SetOverlayStyle(bool isOverlay)
         {
+            _isOverlay = isOverlay;
             if (isOverlay)
             {
                 TextBox.Background = new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)); // Translucent black
@@ -143,7 +188,7 @@ namespace GoPresenter
                 TextBox.CornerRadius = new CornerRadius(0);
                 TextBox.HorizontalAlignment = HorizontalAlignment.Stretch;
                 TextBox.Margin = new Thickness(0);
-                TextBox.Padding = new Thickness(60, 28, 60, 28);
+                TextBox.Padding = new Thickness(96, 64, 96, 64); // refined to a title-safe margin per screen in LayoutSlideText
                 TextBox.MaxWidth = double.PositiveInfinity;
             }
         }
@@ -350,6 +395,7 @@ namespace GoPresenter
         {
             StopVideo();
             StopScrolling();
+            _slideText = _slideReference = null;
             MainTextBlock.Inlines.Clear();
             MainTextBlock.Text         = string.Empty;
             TextLayer.Visibility       = Visibility.Collapsed;

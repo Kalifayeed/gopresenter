@@ -371,7 +371,7 @@ namespace GoPresenter.Views
 
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new MediaEditDialog(Window.GetWindow(this));
+            var dlg = new MediaEditDialog(Window.GetWindow(this), forPresentation: true);
             if (dlg.ShowDialog() != true || dlg.Result is not { } newItem) return;
 
             try
@@ -434,7 +434,7 @@ namespace GoPresenter.Views
 
         private void OpenEditDialog(MediaItem item)
         {
-            var dlg = new MediaEditDialog(Window.GetWindow(this), item);
+            var dlg = new MediaEditDialog(Window.GetWindow(this), item, forPresentation: true);
             if (dlg.ShowDialog() != true || dlg.Result is not { } updated) return;
 
             try

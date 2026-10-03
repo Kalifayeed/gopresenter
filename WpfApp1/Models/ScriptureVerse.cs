@@ -15,30 +15,31 @@ namespace GoPresenter.Models
         /// <summary>Human-readable reference, e.g. "John 3:16".</summary>
         public string Reference => $"{Book} {Chapter}:{Verse}";
 
-        private string WrapText(string text, int maxLineLength = 55)
+        private static readonly System.Text.RegularExpressions.Regex TrailingNotes =
+            new(@"(?:\s*\{[^}]*\})+\s*$", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static readonly System.Text.RegularExpressions.Regex SuppliedWords =
+            new(@"\{([^}]*)\}", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static readonly System.Text.RegularExpressions.Regex Whitespace =
+            new(@"\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
+        /// Verse text as it should appear on screen. The KJV source marks words supplied by the
+        /// translators as {is} and appends translator notes as trailing {…: Heb. …} groups; the notes
+        /// are dropped and supplied words keep their text without braces. Line wrapping is left to the
+        /// display, which balances lines for the screen size.
+        /// </summary>
+        public string MainText => CleanForDisplay(Text);
+
+        public static string CleanForDisplay(string? text)
         {
-            if (string.IsNullOrEmpty(text)) return text;
-            var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var sb = new System.Text.StringBuilder();
-            var currentLine = "";
+            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+            if (text.IndexOf('{') < 0 && text.IndexOf('�') < 0) return text.Trim();
 
-            foreach (var word in words)
-            {
-                if (currentLine.Length + word.Length > maxLineLength)
-                {
-                    sb.AppendLine(currentLine.TrimEnd());
-                    currentLine = "";
-                }
-                currentLine += word + " ";
-            }
-            if (!string.IsNullOrWhiteSpace(currentLine))
-                sb.AppendLine(currentLine.TrimEnd());
-                
-            return sb.ToString().TrimEnd();
+            var cleaned = TrailingNotes.Replace(text, "");
+            cleaned = SuppliedWords.Replace(cleaned, "$1");
+            cleaned = cleaned.Replace("�", "");
+            return Whitespace.Replace(cleaned, " ").Trim();
         }
-
-        /// <summary>Wrapped text without citation.</summary>
-        public string MainText => WrapText(Text);
 
         /// <summary>Citation text.</summary>
         public string ReferenceText => $"— {Reference} ({Translation})";

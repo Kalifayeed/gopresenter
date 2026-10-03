@@ -18,18 +18,11 @@ namespace GoPresenter.Models
 
         // ── Derived helpers ───────────────────────────────────────────────────
 
-        /// <summary>Splits the lyrics into individual slides (paragraphs).</summary>
-        public IReadOnlyList<string> GetSlides()
-        {
-            if (string.IsNullOrWhiteSpace(Lyrics))
-                return Array.Empty<string>();
-
-            return Lyrics
-                .Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(s => s.Trim())
-                .Where(s => s.Length > 0)
-                .ToList();
-        }
+        /// <summary>
+        /// Splits the lyrics into individual slides (paragraphs). A line holding only spaces also counts as
+        /// a blank line, so two sections never merge into one oversized slide.
+        /// </summary>
+        public IReadOnlyList<string> GetSlides() => GoPresenter.Helpers.LyricsTools.SplitSlides(Lyrics);
 
         public string GetReferenceText()
         {

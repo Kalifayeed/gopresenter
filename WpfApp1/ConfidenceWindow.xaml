@@ -10,6 +10,7 @@
         Topmost="False"
         Background="Black"
         ShowInTaskbar="False"
+        ShowActivated="False"
         Icon="app_icon.ico">
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
@@ -46,16 +47,18 @@
                     <TextBlock x:Name="ClockText" DockPanel.Dock="Right" Foreground="White" FontSize="30" FontFamily="Segoe UI"/>
                 </DockPanel>
 
-                <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="0,20">
-                    <TextBlock x:Name="MainTextBlock"
-                               Foreground="White"
-                               FontSize="60"
-                               FontFamily="Segoe UI"
-                               FontWeight="Bold"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap"
-                               MaxWidth="1800"/>
-                </Viewbox>
+                <!-- Text is fitted to this area in code (see SlideTextLayout); the Viewbox is only a safety net -->
+                <Border x:Name="TextHost" Grid.Row="1" Margin="0,20">
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                        <TextBlock x:Name="MainTextBlock"
+                                   Foreground="White"
+                                   FontSize="60"
+                                   FontFamily="Segoe UI"
+                                   FontWeight="Bold"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                    </Viewbox>
+                </Border>
 
                 <!-- Next-up strip: what the operator has queued in preview -->
                 <Border x:Name="NextPanel" Grid.Row="2" BorderBrush="#55FFFFFF" BorderThickness="0,1,0,0"

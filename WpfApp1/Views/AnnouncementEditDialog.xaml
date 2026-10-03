@@ -5,8 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Add Announcement"
-        Width="640" Height="560"
-        MinWidth="480" MinHeight="440"
+        Width="640" SizeToContent="Height"
+        MinWidth="480" MinHeight="340"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="#1A1A2E"
@@ -42,7 +42,7 @@
                                 CornerRadius="6">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="Center"/>
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsFocused" Value="True">
@@ -87,159 +87,150 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>  <!-- Row 0: Type selector -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 2: Title -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 4: Image -->
-            <RowDefinition Height="Auto"/>  <!-- Row 5: Body (shares same space logically, we'll toggle visibility) -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 7: Date range -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 9: IsActive -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 11: Hint -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>  <!-- Row 13: Buttons -->
+            <RowDefinition Height="*"/>     <!-- Fields (scroll when the screen is short) -->
+            <RowDefinition Height="Auto"/>  <!-- Footer: always-visible buttons -->
         </Grid.RowDefinitions>
 
-        <!-- ── Type Selector ── -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal">
-            <RadioButton x:Name="RbText"
-                         Content="Text Announcement"
-                         Foreground="#E2E8F0"
-                         FontFamily="Segoe UI"
-                         FontSize="14"
-                         IsChecked="True"
-                         Margin="0,0,20,0"
-                         Checked="RbType_Checked"/>
-            <RadioButton x:Name="RbImage"
-                         Content="Image Announcement"
-                         Foreground="#E2E8F0"
-                         FontFamily="Segoe UI"
-                         FontSize="14"
-                         Checked="RbType_Checked"/>
-        </StackPanel>
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,24,28,16">
 
-        <!-- ── Text Details Panel (Title, Body, Dates, IsActive) ── -->
-        <StackPanel Grid.Row="2" Grid.RowSpan="10" x:Name="PanelTextDetails">
-            <StackPanel>
-                <TextBlock Text="TITLE *" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="TbTitle"
-                         Style="{StaticResource InputBox}"
-                         MaxLength="300"
-                         ToolTip="Announcement title (required)"/>
-            </StackPanel>
-            
-            <StackPanel Margin="0,16,0,0">
-                <TextBlock Text="BODY" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="TbBody"
-                         Style="{StaticResource InputBox}"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         VerticalScrollBarVisibility="Auto"
-                         Height="100"
-                         VerticalContentAlignment="Top"/>
-            </StackPanel>
+                <!-- ── Type Selector ── -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <RadioButton x:Name="RbText"
+                                 Content="Text Announcement"
+                                 Foreground="#E2E8F0"
+                                 FontFamily="Segoe UI"
+                                 FontSize="14"
+                                 IsChecked="True"
+                                 Margin="0,0,20,0"
+                                 Checked="RbType_Checked"/>
+                    <RadioButton x:Name="RbImage"
+                                 Content="Image Announcement"
+                                 Foreground="#E2E8F0"
+                                 FontFamily="Segoe UI"
+                                 FontSize="14"
+                                 Checked="RbType_Checked"/>
+                </StackPanel>
 
-            <Grid Margin="0,16,0,0">
+                <!-- ── Text Details Panel (Title, Body, Dates, IsActive) ── -->
+                <StackPanel x:Name="PanelTextDetails">
+                    <TextBlock Text="TITLE *" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="TbTitle"
+                             Style="{StaticResource InputBox}"
+                             MaxLength="300"
+                             ToolTip="Announcement title (required)"/>
+
+                    <TextBlock Text="BODY" Style="{StaticResource FieldLabel}" Margin="0,16,0,5"/>
+                    <TextBox x:Name="TbBody"
+                             Style="{StaticResource InputBox}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="110"
+                             VerticalContentAlignment="Top"/>
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="START DATE" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TbStartDate"
+                                     Style="{StaticResource InputBox}"
+                                     MaxLength="10"
+                                     ToolTip="YYYY-MM-DD"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="END DATE" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TbEndDate"
+                                     Style="{StaticResource InputBox}"
+                                     MaxLength="10"
+                                     ToolTip="YYYY-MM-DD"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Background="#0F3460"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,16,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox x:Name="CbIsActive"
+                                      IsChecked="True"
+                                      VerticalAlignment="Center"
+                                      Foreground="#E2E8F0"/>
+                            <TextBlock Text="Show on screen"
+                                       Foreground="#A0AEC0"
+                                       FontFamily="Segoe UI"
+                                       FontSize="14"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="#0F3460" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
+                        <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
+                            <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
+                            <Run>Separate start and end dates with format YYYY-MM-DD. Leave blank for no date restriction.</Run>
+                        </TextBlock>
+                    </Border>
+                </StackPanel>
+
+                <!-- ── Image Panel ── -->
+                <StackPanel x:Name="PanelImage" Visibility="Collapsed">
+                    <TextBlock Text="UPLOAD IMAGE" Style="{StaticResource FieldLabel}"/>
+                    <Border Background="#16213E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6" Height="250" Cursor="Hand" MouseLeftButtonDown="BtnBrowseImage_Click">
+                        <Grid>
+                            <TextBlock x:Name="TbImagePrompt" Text="Click here to upload an image" Foreground="#A0AEC0" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
+                            <Image x:Name="ImgPreview" Stretch="Uniform" Margin="4"/>
+                        </Grid>
+                    </Border>
+                    <Button x:Name="BtnClearImage" Content="Clear Image" Style="{StaticResource ActionBtn}" Background="#742A2A" Foreground="#E2E8F0" Margin="0,16,0,0" HorizontalAlignment="Left" Click="BtnClearImage_Click" Visibility="Collapsed"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ── Footer: buttons stay visible however small the screen ── -->
+        <Border Grid.Row="1" Background="#151B2E" BorderBrush="#2D3748" BorderThickness="0,1,0,0" Padding="28,12,28,14">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="START DATE" Style="{StaticResource FieldLabel}"/>
-                    <TextBox x:Name="TbStartDate"
-                             Style="{StaticResource InputBox}"
-                             MaxLength="10"
-                             ToolTip="YYYY-MM-DD"/>
-                </StackPanel>
-
-                <StackPanel Grid.Column="2">
-                    <TextBlock Text="END DATE" Style="{StaticResource FieldLabel}"/>
-                    <TextBox x:Name="TbEndDate"
-                             Style="{StaticResource InputBox}"
-                             MaxLength="10"
-                             ToolTip="YYYY-MM-DD"/>
-                </StackPanel>
-            </Grid>
-
-            <Border Background="#0F3460"
-                    CornerRadius="8"
-                    Padding="14,10"
-                    Margin="0,16,0,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <CheckBox x:Name="CbIsActive"
-                              IsChecked="True"
-                              VerticalAlignment="Center"
-                              Foreground="#E2E8F0"/>
-                    <TextBlock Text="Show on screen"
-                               Foreground="#A0AEC0"
+                <!-- Char count badge -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TbCharCount"
+                               Text="0 chars"
                                FontFamily="Segoe UI"
-                               FontSize="14"
-                               VerticalAlignment="Center"
-                               Margin="10,0,0,0"/>
+                               FontSize="12"
+                               Foreground="#4A5568"/>
                 </StackPanel>
-            </Border>
 
-            <Border Background="#0F3460" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
-                <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
-                    <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
-                    <Run>Separate start and end dates with format YYYY-MM-DD. Leave blank for no date restriction.</Run>
-                </TextBlock>
-            </Border>
-        </StackPanel>
+                <Button Grid.Column="2"
+                        x:Name="BtnCancel"
+                        Content="Cancel"
+                        Style="{StaticResource ActionBtn}"
+                        Background="#2D3748"
+                        Foreground="#A0AEC0"
+                        Click="BtnCancel_Click"/>
 
-        <!-- ── Image Panel ── -->
-        <StackPanel Grid.Row="2" Grid.RowSpan="10" x:Name="PanelImage" Visibility="Collapsed">
-            <TextBlock Text="UPLOAD IMAGE" Style="{StaticResource FieldLabel}"/>
-            <Border Background="#16213E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6" Height="250" Cursor="Hand" MouseLeftButtonDown="BtnBrowseImage_Click">
-                <Grid>
-                    <TextBlock x:Name="TbImagePrompt" Text="Click here to upload an image" Foreground="#A0AEC0" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
-                    <Image x:Name="ImgPreview" Stretch="Uniform" Margin="4"/>
-                </Grid>
-            </Border>
-            <Button x:Name="BtnClearImage" Content="Clear Image" Style="{StaticResource ActionBtn}" Background="#742A2A" Foreground="#E2E8F0" Margin="0,16,0,0" Click="BtnClearImage_Click" Visibility="Collapsed"/>
-        </StackPanel>
-
-        <!-- ── Buttons ── -->
-        <Grid Grid.Row="13">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- Char count badge -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock x:Name="TbCharCount"
-                           Text="0 chars"
-                           FontFamily="Segoe UI"
-                           FontSize="12"
-                           Foreground="#4A5568"/>
-            </StackPanel>
-
-            <Button Grid.Column="2"
-                    x:Name="BtnCancel"
-                    Content="Cancel"
-                    Style="{StaticResource ActionBtn}"
-                    Background="#2D3748"
-                    Foreground="#A0AEC0"
-                    Click="BtnCancel_Click"/>
-
-            <Button Grid.Column="4"
-                    x:Name="BtnSave"
-                    Content="Save Announcement"
-                    Style="{StaticResource ActionBtn}"
-                    Background="#3182CE"
-                    Foreground="White"
-                    Click="BtnSave_Click"/>
-        </Grid>
+                <Button Grid.Column="4"
+                        x:Name="BtnSave"
+                        Content="Save Announcement"
+                        Style="{StaticResource ActionBtn}"
+                        Background="#3182CE"
+                        Foreground="White"
+                        Click="BtnSave_Click"/>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

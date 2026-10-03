@@ -7,19 +7,34 @@
         Background="#CC000000" 
         Topmost="True" 
         ShowInTaskbar="False" 
+        ShowActivated="False"
         WindowStartupLocation="Manual">
     <Grid>
-        <TextBlock x:Name="TxtScreenName"
-                   Text="Screen 1"
-                   Foreground="White"
-                   FontFamily="Segoe UI"
-                   FontSize="120"
-                   FontWeight="Bold"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center">
-            <TextBlock.Effect>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel.Effect>
                 <DropShadowEffect Color="Black" BlurRadius="20" ShadowDepth="4"/>
-            </TextBlock.Effect>
-        </TextBlock>
+            </StackPanel.Effect>
+            <TextBlock x:Name="TxtScreenName"
+                       Text="Screen 1"
+                       Foreground="White"
+                       FontFamily="Segoe UI"
+                       FontSize="120"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"/>
+            <!-- Monitor name / resolution -->
+            <TextBlock x:Name="TxtScreenDetails"
+                       Foreground="#CBD5E1"
+                       FontFamily="Segoe UI"
+                       FontSize="28"
+                       HorizontalAlignment="Center"
+                       Margin="0,4,0,0"/>
+            <!-- What GoPresenter uses this screen for -->
+            <TextBlock x:Name="TxtScreenRole"
+                       Foreground="#60A5FA"
+                       FontFamily="Segoe UI Semibold"
+                       FontSize="36"
+                       HorizontalAlignment="Center"
+                       Margin="0,16,0,0"/>
+        </StackPanel>
     </Grid>
 </Window>

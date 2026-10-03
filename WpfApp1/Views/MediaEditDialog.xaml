@@ -5,8 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Add Media"
-        Width="580" Height="440"
-        MinWidth="480" MinHeight="380"
+        Width="580" SizeToContent="Height"
+        MinWidth="480" MinHeight="300"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="#1A1A2E"
@@ -43,7 +43,7 @@
                                 CornerRadius="6">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="Center"/>
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsFocused" Value="True">
@@ -121,175 +121,173 @@
 
     </Window.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>   <!-- Row 0: File picker -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>   <!-- Row 2: Display name -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>   <!-- Row 4: Info panel -->
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="Auto"/>   <!-- Row 6: Hint -->
-            <RowDefinition Height="20"/>
-            <RowDefinition Height="Auto"/>   <!-- Row 8: Buttons -->
+            <RowDefinition Height="*"/>     <!-- Fields (scroll when the screen is short) -->
+            <RowDefinition Height="Auto"/>  <!-- Footer: always-visible buttons -->
         </Grid.RowDefinitions>
 
-        <!-- ── Row 0: FILE picker ── -->
-        <StackPanel Grid.Row="0">
-            <TextBlock Text="FILE *" Style="{StaticResource FieldLabel}"/>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="TbFilePath"
-                         Grid.Column="0"
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,24,28,16">
+
+                <!-- ── FILE picker ── -->
+                <TextBlock Text="FILE *" Style="{StaticResource FieldLabel}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TbFilePath"
+                             Grid.Column="0"
+                             Style="{StaticResource InputBox}"
+                             IsReadOnly="True"
+                             Background="#0D1117"
+                             Foreground="#8B949E"
+                             ToolTip="Full path to the selected media file"/>
+                    <Button x:Name="BtnBrowse"
+                            Grid.Column="1"
+                            Content="Browse…"
+                            Style="{StaticResource IconBtn}"
+                            Background="#2C5282"
+                            Foreground="White"
+                            Margin="8,0,0,0"
+                            Click="BtnBrowse_Click"/>
+                </Grid>
+
+                <!-- ── Display name ── -->
+                <TextBlock Text="DISPLAY NAME  (optional)" Style="{StaticResource FieldLabel}" Margin="0,16,0,5"/>
+                <TextBox x:Name="TbDisplayName"
                          Style="{StaticResource InputBox}"
-                         IsReadOnly="True"
-                         Background="#0D1117"
-                         Foreground="#8B949E"
-                         ToolTip="Full path to the selected media file"/>
-                <Button x:Name="BtnBrowse"
-                        Grid.Column="1"
-                        Content="Browse…"
-                        Style="{StaticResource IconBtn}"
-                        Background="#2C5282"
-                        Foreground="White"
-                        Margin="8,0,0,0"
-                        Click="BtnBrowse_Click"/>
-            </Grid>
-        </StackPanel>
+                         MaxLength="200"
+                         ToolTip="A friendly label shown instead of the filename. Leave blank to use the filename."/>
 
-        <!-- ── Row 2: Display name ── -->
-        <StackPanel Grid.Row="2">
-            <TextBlock Text="DISPLAY NAME  (optional)" Style="{StaticResource FieldLabel}"/>
-            <TextBox x:Name="TbDisplayName"
-                     Style="{StaticResource InputBox}"
-                     MaxLength="200"
-                     ToolTip="A friendly label shown instead of the filename. Leave blank to use the filename."/>
-        </StackPanel>
+                <!-- ── Info panel ── -->
+                <Border Background="#131929"
+                        BorderBrush="#2D3748"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="14,10"
+                        Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="56"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-        <!-- ── Row 4: Info panel ── -->
-        <Border Grid.Row="4"
-                Background="#131929"
-                BorderBrush="#2D3748"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="14,10">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="8"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="8"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="56"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+                        <!-- TYPE row -->
+                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                   Text="TYPE"
+                                   FontFamily="Segoe UI"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="#4A5568"
+                                   VerticalAlignment="Center"/>
+                        <Border Grid.Row="0" Grid.Column="1"
+                                x:Name="BorderType"
+                                Background="#0F3460"
+                                CornerRadius="4"
+                                Padding="8,3"
+                                HorizontalAlignment="Left">
+                            <TextBlock x:Name="TbDetectedType"
+                                       FontFamily="Segoe UI Semibold"
+                                       FontSize="12"
+                                       Foreground="#E2E8F0"
+                                       Text="—"/>
+                        </Border>
 
-                <!-- TYPE row -->
-                <TextBlock Grid.Row="0" Grid.Column="0"
-                           Text="TYPE"
-                           FontFamily="Segoe UI"
-                           FontSize="11"
-                           FontWeight="SemiBold"
-                           Foreground="#4A5568"
-                           VerticalAlignment="Center"/>
-                <Border Grid.Row="0" Grid.Column="1"
-                        x:Name="BorderType"
-                        Background="#0F3460"
-                        CornerRadius="4"
-                        Padding="8,3"
-                        HorizontalAlignment="Left">
-                    <TextBlock x:Name="TbDetectedType"
-                               FontFamily="Segoe UI Semibold"
-                               FontSize="12"
-                               Foreground="#E2E8F0"
-                               Text="—"/>
+                        <!-- SIZE row -->
+                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                   Text="SIZE"
+                                   FontFamily="Segoe UI"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="#4A5568"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TbFileSize"
+                                   Grid.Row="2" Grid.Column="1"
+                                   FontFamily="Segoe UI"
+                                   FontSize="13"
+                                   Foreground="#A0AEC0"
+                                   VerticalAlignment="Center"
+                                   Text="—"/>
+
+                        <!-- PATH row -->
+                        <TextBlock Grid.Row="4" Grid.Column="0"
+                                   Text="PATH"
+                                   FontFamily="Segoe UI"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="#4A5568"
+                                   VerticalAlignment="Top"
+                                   Margin="0,2,0,0"/>
+                        <TextBlock x:Name="TbFullPath"
+                                   Grid.Row="4" Grid.Column="1"
+                                   FontFamily="Segoe UI"
+                                   FontSize="11"
+                                   Foreground="#4A5568"
+                                   TextWrapping="Wrap"
+                                   MaxHeight="40"
+                                   TextTrimming="CharacterEllipsis"
+                                   Text="—"/>
+                    </Grid>
                 </Border>
 
-                <!-- SIZE row -->
-                <TextBlock Grid.Row="2" Grid.Column="0"
-                           Text="SIZE"
+                <!-- ── Hint ── -->
+                <Border Background="#0F3460" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
+                    <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
+                        <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
+                        <Run x:Name="RunTip">Click Browse to select a video, image, or audio file. The type is detected automatically from the file extension.</Run>
+                    </TextBlock>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ── Footer: buttons stay visible however small the screen ── -->
+        <Border Grid.Row="1" Background="#151B2E" BorderBrush="#2D3748" BorderThickness="0,1,0,0" Padding="28,12,28,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- left spacer / info -->
+                <TextBlock Grid.Column="0"
+                           x:Name="TbSaveHint"
+                           Text=""
                            FontFamily="Segoe UI"
-                           FontSize="11"
-                           FontWeight="SemiBold"
+                           FontSize="12"
                            Foreground="#4A5568"
                            VerticalAlignment="Center"/>
-                <TextBlock x:Name="TbFileSize"
-                           Grid.Row="2" Grid.Column="1"
-                           FontFamily="Segoe UI"
-                           FontSize="13"
-                           Foreground="#A0AEC0"
-                           VerticalAlignment="Center"
-                           Text="—"/>
 
-                <!-- PATH row -->
-                <TextBlock Grid.Row="4" Grid.Column="0"
-                           Text="PATH"
-                           FontFamily="Segoe UI"
-                           FontSize="11"
-                           FontWeight="SemiBold"
-                           Foreground="#4A5568"
-                           VerticalAlignment="Top"
-                           Margin="0,2,0,0"/>
-                <TextBlock x:Name="TbFullPath"
-                           Grid.Row="4" Grid.Column="1"
-                           FontFamily="Segoe UI"
-                           FontSize="11"
-                           Foreground="#4A5568"
-                           TextWrapping="Wrap"
-                           MaxHeight="40"
-                           TextTrimming="CharacterEllipsis"
-                           Text="—"/>
+                <Button Grid.Column="2"
+                        x:Name="BtnCancel"
+                        Content="Cancel"
+                        IsCancel="True"
+                        Style="{StaticResource ActionBtn}"
+                        Background="#2D3748"
+                        Foreground="#A0AEC0"
+                        Click="BtnCancel_Click"/>
+
+                <Button Grid.Column="4"
+                        x:Name="BtnSave"
+                        Content="Save"
+                        IsDefault="True"
+                        Style="{StaticResource ActionBtn}"
+                        Background="#3182CE"
+                        Foreground="White"
+                        IsEnabled="False"
+                        Click="BtnSave_Click"/>
             </Grid>
         </Border>
-
-        <!-- ── Row 6: Hint ── -->
-        <Border Grid.Row="6" Background="#0F3460" CornerRadius="6" Padding="12,8">
-            <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
-                <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
-                <Run>Click Browse to select a video, image, or audio file. The type is detected automatically from the file extension.</Run>
-            </TextBlock>
-        </Border>
-
-        <!-- ── Row 8: Buttons ── -->
-        <Grid Grid.Row="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- left spacer / info -->
-            <TextBlock Grid.Column="0"
-                       x:Name="TbSaveHint"
-                       Text=""
-                       FontFamily="Segoe UI"
-                       FontSize="12"
-                       Foreground="#4A5568"
-                       VerticalAlignment="Center"/>
-
-            <Button Grid.Column="2"
-                    x:Name="BtnCancel"
-                    Content="Cancel"
-                    Style="{StaticResource ActionBtn}"
-                    Background="#2D3748"
-                    Foreground="#A0AEC0"
-                    Click="BtnCancel_Click"/>
-
-            <Button Grid.Column="4"
-                    x:Name="BtnSave"
-                    Content="Save"
-                    Style="{StaticResource ActionBtn}"
-                    Background="#3182CE"
-                    Foreground="White"
-                    IsEnabled="False"
-                    Click="BtnSave_Click"/>
-        </Grid>
     </Grid>
 </Window>

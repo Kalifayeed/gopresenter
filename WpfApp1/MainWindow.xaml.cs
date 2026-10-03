@@ -31,7 +31,7 @@ namespace GoPresenter
         // Reconnect poller: retries output placement when the configured monitor is absent
         private readonly System.Windows.Threading.DispatcherTimer _outputReconnectTimer;
 
-        // Position lock: stores the exact screen rect the output window must always occupy.
+        // Position lock: the exact screen rect (physical pixels) each full-screen window must occupy.
         // When anything moves or resizes the window, the snap handlers restore it immediately.
         private System.Windows.Rect _outputLockedBounds   = System.Windows.Rect.Empty;
         private System.Windows.Rect _confidenceLockedBounds = System.Windows.Rect.Empty;
@@ -119,8 +119,8 @@ namespace GoPresenter
                 _outputReconnectTimer.Stop();
                 UnsubscribeOutputLockEvents();
                 UnsubscribeConfidenceLockEvents();
-                _output?.Close();
-                _confidenceWindow?.Close();
+                _output?.CloseForShutdown();
+                _confidenceWindow?.CloseForShutdown();
             };
 
             // Default to Songs section on startup
@@ -132,6 +132,8 @@ namespace GoPresenter
                     OnThemeOutput(defaultTheme);
                 }
                 NavigateToSongs();
+                // Startup placement is in WPF units, which drift with mixed display scaling — correct it.
+                PlaceControlWindow();
                 UpdateOutputStatus();
 
                 if (SharedScheduleView != null)
@@ -725,110 +727,253 @@ namespace GoPresenter
         private void OptThemesSetDefault_Click(object sender, RoutedEventArgs e) => _themesView?.SetDefaultTheme();
         private void OptThemesApply_Click(object sender, RoutedEventArgs e) => _themesView?.ApplyTheme();
 
+        // ── Monitor roles ─────────────────────────────────────────────────────
+
+        private const string MonitorDisabled = "NONE";
+
+        /// <summary>A saved monitor choice: "" = Auto, "NONE" = disabled, otherwise a device name plus its stable path.</summary>
+        private readonly record struct MonitorSetting(string Name, string Path)
+        {
+            public bool IsAuto     => Name == "";
+            public bool IsDisabled => Name == MonitorDisabled;
+            public static MonitorSetting From(ScreenModel? m) => new(m?.DeviceName ?? "", m?.DevicePath ?? "");
+        }
+
+        private static MonitorSetting LoadMonitorSetting(string role) => new(
+            GoPresenter.Repositories.SettingsRepository.GetValue($"{role}MonitorName") ?? "",
+            GoPresenter.Repositories.SettingsRepository.GetValue($"{role}MonitorPath") ?? "");
+
+        private static void SaveMonitorSetting(string role, MonitorSetting setting)
+        {
+            GoPresenter.Repositories.SettingsRepository.SetValue($"{role}MonitorName", setting.Name);
+            GoPresenter.Repositories.SettingsRepository.SetValue($"{role}MonitorPath", setting.Path);
+        }
+
+        /// <summary>
+        /// Settings saved before monitor paths existed only hold \\.\DISPLAYn; once that screen is found,
+        /// remember its stable path so a later renumbering can't send output to the wrong screen.
+        /// </summary>
+        private static void RememberMonitorPath(string role, MonitorSetting setting, DisplayInfo? display)
+        {
+            if (setting.IsAuto || setting.IsDisabled || setting.Path != "" || display == null || display.DevicePath == "") return;
+            if (display.DeviceName == setting.Name)
+                SaveMonitorSetting(role, new MonitorSetting(setting.Name, display.DevicePath));
+        }
+
+        /// <summary>Where each role ends up on the connected displays, and why a role has no screen.</summary>
+        private sealed record MonitorLayout(
+            DisplayInfo? Control, DisplayInfo? Output, DisplayInfo? Confidence,
+            string OutputStatus, bool OutputMayReconnect, string? ConfidenceIssue, string? Conflict);
+
+        /// <summary>
+        /// Resolves the saved choices against the connected displays. The audience output and the
+        /// confidence monitor are full-screen and always on top, so neither may land on the control
+        /// screen (it would cover GoPresenter) and they may not share one (the audience would see the
+        /// stage display); such a role is left off and reported as a conflict.
+        /// </summary>
+        private static MonitorLayout ResolveMonitorLayout(
+            IReadOnlyList<DisplayInfo> displays, MonitorSetting control, MonitorSetting output, MonitorSetting confidence)
+        {
+            var ctrl = (control.IsAuto || control.IsDisabled ? null : DisplayService.Find(displays, control.Name, control.Path))
+                       ?? displays.FirstOrDefault(d => d.IsPrimary) ?? displays.FirstOrDefault();
+
+            // "" used to be offered as "Auto" for the stage display but never showed it — it means off.
+            bool confidenceOff = confidence.IsAuto || confidence.IsDisabled;
+            var conf = confidenceOff ? null : DisplayService.Find(displays, confidence.Name, confidence.Path);
+
+            DisplayInfo? outp = null;
+            string outputStatus = "Disabled";
+            bool mayReconnect = false;
+            string? conflict = null;
+            if (!output.IsDisabled)
+            {
+                outp = output.IsAuto
+                    ? displays.FirstOrDefault(d => d != ctrl && d != conf)
+                    : DisplayService.Find(displays, output.Name, output.Path);
+
+                if (outp == null)
+                {
+                    outputStatus = output.IsAuto ? "No second screen" : "Disconnected";
+                    mayReconnect = true;
+                }
+                else if (outp == ctrl)
+                {
+                    conflict = $"The audience output is set to Screen {outp.Number}, the control screen — the full-screen output would cover GoPresenter.";
+                    outputStatus = "Same screen as control";
+                    outp = null;
+                }
+            }
+
+            string? confidenceIssue = null;
+            if (!confidenceOff)
+            {
+                if (conf == null)
+                {
+                    confidenceIssue = "not connected";
+                }
+                else if (conf == ctrl)
+                {
+                    conflict ??= $"The confidence monitor is set to Screen {conf.Number}, the control screen — it would cover GoPresenter.";
+                    confidenceIssue = "same screen as the control window";
+                    conf = null;
+                }
+                else if (conf == outp)
+                {
+                    conflict ??= $"The confidence monitor and the audience output are both on Screen {conf.Number} — the audience would see the stage display.";
+                    confidenceIssue = "same screen as the audience output";
+                    conf = null;
+                }
+            }
+
+            return new MonitorLayout(ctrl, outp, conf, outputStatus, mayReconnect, confidenceIssue, conflict);
+        }
+
+        private MonitorLayout ResolveSavedMonitorLayout(IReadOnlyList<DisplayInfo> displays) =>
+            ResolveMonitorLayout(displays, LoadMonitorSetting("Control"), LoadMonitorSetting("Output"), LoadMonitorSetting("Confidence"));
+
+        // ── Monitors popup ────────────────────────────────────────────────────
+
+        private readonly List<IdentifyWindow> _identifyWindows = new();
+
         private void LoadMonitorsIntoPopup()
         {
-            var screens = WpfScreenHelper.Screen.AllScreens.ToList();
+            var displays = DisplayService.GetDisplays();
 
-            var primaryModels = new List<ScreenModel>();
-            var secondaryModels = new List<ScreenModel>();
-
-            for (int i = 0; i < screens.Count; i++)
+            List<ScreenModel> DisplayModels() => displays.Select(d => new ScreenModel
             {
-                var s = screens[i];
-                var primaryTag = s.Primary ? " (Primary Display)" : "";
+                DeviceName  = d.DeviceName,
+                DevicePath  = d.DevicePath,
+                DisplayName = d.Label,
+                IsPrimary   = d.IsPrimary,
+                Width       = d.PixelBounds.Width,
+                Height      = d.PixelBounds.Height
+            }).ToList();
 
-                var model = new ScreenModel
-                {
-                    DeviceName = s.DeviceName,
-                    DisplayName = $"Screen {i + 1}{primaryTag}",
-                    IsPrimary = s.Primary,
-                    Width = s.WpfBounds.Width,
-                    Height = s.WpfBounds.Height
-                };
+            var controlModels = DisplayModels();
+            controlModels.Insert(0, new ScreenModel { DisplayName = "Auto (Main display)" });
 
-                primaryModels.Add(model);
-                secondaryModels.Add(new ScreenModel
-                {
-                    DeviceName = s.DeviceName,
-                    DisplayName = $"Screen {i + 1}{primaryTag}",
-                    IsPrimary = s.Primary,
-                    Width = s.WpfBounds.Width,
-                    Height = s.WpfBounds.Height
-                });
-            }
+            var outputModels = DisplayModels();
+            outputModels.Insert(0, new ScreenModel { DisplayName = "Auto (first screen not used for control or stage)" });
+            outputModels.Add(new ScreenModel { DeviceName = MonitorDisabled, DisplayName = "Disabled (No Live Output)" });
 
-            // Also add Auto/Default option to primary and secondary
-            primaryModels.Insert(0, new ScreenModel
-            {
-                DeviceName = "",
-                DisplayName = "Auto (Default Primary Screen)"
-            });
+            // No Auto here: the stage display only appears on a screen chosen for it.
+            var confidenceModels = DisplayModels();
+            confidenceModels.Insert(0, new ScreenModel { DeviceName = MonitorDisabled, DisplayName = "Disabled (No Confidence Monitor)" });
 
-            secondaryModels.Insert(0, new ScreenModel
-            {
-                DeviceName = "",
-                DisplayName = "Auto (Default Secondary Screen)"
-            });
+            var selectedControl    = SelectSavedMonitor(controlModels, "Control", displays);
+            var selectedOutput     = SelectSavedMonitor(outputModels, "Output", displays);
+            var selectedConfidence = SelectSavedMonitor(confidenceModels, "Confidence", displays);
 
-            secondaryModels.Add(new ScreenModel
-            {
-                DeviceName = "NONE",
-                DisplayName = "Disabled (No Live Output)"
-            });
-
-            CbPopupPrimary.ItemsSource = primaryModels;
-            CbPopupSecondary.ItemsSource = secondaryModels;
-            
-            var confidenceModels = new List<ScreenModel>(secondaryModels);
+            CbPopupPrimary.ItemsSource    = controlModels;
+            CbPopupSecondary.ItemsSource  = outputModels;
             CbPopupConfidence.ItemsSource = confidenceModels;
-
-            var ctrlConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
-            var outputConfig = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName") ?? "";
-            var confConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ConfidenceMonitorName") ?? "";
-
-            // Find matching selection for Primary
-            var selectedPrimary = primaryModels.FirstOrDefault(m => !string.IsNullOrEmpty(ctrlConfig) && m.DeviceName == ctrlConfig);
-            if (selectedPrimary == null)
-            {
-                // Default: if screens exist, default to screen 1 / primary screen model or Auto
-                selectedPrimary = primaryModels.FirstOrDefault(m => m.IsPrimary) ?? primaryModels.FirstOrDefault(m => m.DeviceName != "") ?? primaryModels[0];
-            }
-            CbPopupPrimary.SelectedItem = selectedPrimary;
-
-            // Find matching selection for Secondary
-            var selectedSecondary = secondaryModels.FirstOrDefault(m => !string.IsNullOrEmpty(outputConfig) && m.DeviceName == outputConfig);
-            if (selectedSecondary == null)
-            {
-                // Default: if 2+ screens exist, default to screen 2 / non-primary screen
-                selectedSecondary = secondaryModels.FirstOrDefault(m => !m.IsPrimary && m.DeviceName != "" && m.DeviceName != "NONE")
-                                    ?? secondaryModels.FirstOrDefault(m => m.DeviceName == "")
-                                    ?? secondaryModels[0];
-            }
-            CbPopupSecondary.SelectedItem = selectedSecondary;
-
-            // Find matching selection for Confidence
-            var selectedConfidence = confidenceModels.FirstOrDefault(m => !string.IsNullOrEmpty(confConfig) && m.DeviceName == confConfig);
-            if (selectedConfidence == null)
-            {
-                selectedConfidence = confidenceModels.FirstOrDefault(m => m.DeviceName == "NONE") ?? confidenceModels[0];
-            }
+            CbPopupPrimary.SelectedItem    = selectedControl;
+            CbPopupSecondary.SelectedItem  = selectedOutput;
             CbPopupConfidence.SelectedItem = selectedConfidence;
 
-            // Status message
-            if (screens.Count == 0)
+            TbPopupScreenInfo.Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            TbPopupScreenInfo.Text = displays.Count switch
             {
-                TbPopupScreenInfo.Text = "⚠️ No active monitors detected.";
-            }
-            else if (screens.Count == 1)
-            {
-                TbPopupScreenInfo.Text = "💡 1 display detected. You can select Screen 1 for both control and output, or connect a second display/projector.";
-            }
-            else
-            {
-                TbPopupScreenInfo.Text = $"✓ {screens.Count} displays detected. Select your preferred display mapping above.";
-            }
+                0 => "⚠️ No active monitors detected.",
+                1 => "💡 1 display detected. Connect a projector or second screen for the live output — it can't share the control screen, or it would cover GoPresenter.",
+                _ => $"✓ {displays.Count} displays detected. Use 👁️ Identify Displays to see which is which."
+            };
 
             BorderSaveFeedback.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>
+        /// Picks the list entry for the saved choice. A saved screen that is not connected right now is kept
+        /// as its own entry, so saving other changes doesn't silently replace it with Auto.
+        /// </summary>
+        private static ScreenModel SelectSavedMonitor(List<ScreenModel> models, string role, IReadOnlyList<DisplayInfo> displays)
+        {
+            var saved = LoadMonitorSetting(role);
+            if (!saved.IsAuto && !saved.IsDisabled)
+            {
+                var display = DisplayService.Find(displays, saved.Name, saved.Path);
+                if (display != null)
+                    return models.First(m => m.DeviceName == display.DeviceName);
+
+                var missing = new ScreenModel { DeviceName = saved.Name, DevicePath = saved.Path, DisplayName = "Saved screen (not connected)" };
+                models.Insert(1, missing);
+                return missing;
+            }
+            return models.FirstOrDefault(m => m.DeviceName == saved.Name) ?? models[0];
+        }
+
+        private void BtnSaveMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            var control    = MonitorSetting.From(CbPopupPrimary.SelectedItem as ScreenModel);
+            var output     = MonitorSetting.From(CbPopupSecondary.SelectedItem as ScreenModel);
+            var confidence = MonitorSetting.From(CbPopupConfidence.SelectedItem as ScreenModel);
+
+            var layout = ResolveMonitorLayout(DisplayService.GetDisplays(), control, output, confidence);
+            if (layout.Conflict != null)
+            {
+                TbPopupScreenInfo.Text = "⚠️ " + layout.Conflict + " Choose a different screen.";
+                TbPopupScreenInfo.Foreground = new SolidColorBrush(Color.FromRgb(0xF6, 0xAD, 0x55));
+                BorderSaveFeedback.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            SaveMonitorSetting("Control", control);
+            SaveMonitorSetting("Output", output);
+            SaveMonitorSetting("Confidence", confidence);
+
+            // Immediately apply the new monitor configuration
+            ApplySavedMonitorConfiguration();
+
+            BorderSaveFeedback.Visibility = Visibility.Visible;
+
+            // Auto dismiss after a brief delay
+            var timer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(1000)
+            };
+            timer.Tick += (s, args) =>
+            {
+                timer.Stop();
+                MonitorsPopup.IsOpen = false;
+            };
+            timer.Start();
+        }
+
+        /// <summary>
+        /// Shows each screen's number, monitor name and resolution, and what it is used for — based on the
+        /// choices currently selected in the popup, so they can be checked before saving.
+        /// </summary>
+        private void BtnIdentifyMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (var old in _identifyWindows.ToList()) old.Close();
+            _identifyWindows.Clear();
+
+            var displays = DisplayService.GetDisplays();
+            var layout = CbPopupPrimary.ItemsSource != null
+                ? ResolveMonitorLayout(displays,
+                    MonitorSetting.From(CbPopupPrimary.SelectedItem as ScreenModel),
+                    MonitorSetting.From(CbPopupSecondary.SelectedItem as ScreenModel),
+                    MonitorSetting.From(CbPopupConfidence.SelectedItem as ScreenModel))
+                : ResolveSavedMonitorLayout(displays);
+
+            foreach (var display in displays)
+            {
+                var roles = new List<string>();
+                if (display == layout.Control)    roles.Add("Control (GoPresenter)");
+                if (display == layout.Output)     roles.Add("Audience Output");
+                if (display == layout.Confidence) roles.Add("Confidence Monitor");
+
+                var win = new IdentifyWindow(
+                    $"Screen {display.Number}",
+                    $"{display.FriendlyName} · {display.PixelBounds.Width:0}×{display.PixelBounds.Height:0}",
+                    roles.Count > 0 ? string.Join(" + ", roles) : "Not used");
+                win.Closed += (_, _) => _identifyWindows.Remove(win);
+
+                DisplayService.PlaceFullScreen(win, display.PixelBounds);
+                win.Show();
+                DisplayService.PlaceFullScreen(win, display.PixelBounds);
+                _identifyWindows.Add(win);
+            }
         }
 
         private void BtnTabMonitors_Click(object sender, RoutedEventArgs e)
@@ -1051,61 +1196,6 @@ namespace GoPresenter
             MonitorsPopup.IsOpen = false;
         }
 
-        private void BtnSaveMonitors_Click(object sender, RoutedEventArgs e)
-        {
-            if (CbPopupPrimary.SelectedItem is ScreenModel primary)
-            {
-                GoPresenter.Repositories.SettingsRepository.SetValue("ControlMonitorName", primary.DeviceName);
-            }
-
-            if (CbPopupSecondary.SelectedItem is ScreenModel secondary)
-            {
-                GoPresenter.Repositories.SettingsRepository.SetValue("OutputMonitorName", secondary.DeviceName);
-            }
-            
-            if (CbPopupConfidence.SelectedItem is ScreenModel confidence)
-            {
-                GoPresenter.Repositories.SettingsRepository.SetValue("ConfidenceMonitorName", confidence.DeviceName);
-            }
-
-            // Immediately apply the new monitor configuration
-            ApplySavedMonitorConfiguration();
-
-            BorderSaveFeedback.Visibility = Visibility.Visible;
-
-            // Auto dismiss after a brief delay
-            var timer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(1000)
-            };
-            timer.Tick += (s, args) =>
-            {
-                timer.Stop();
-                MonitorsPopup.IsOpen = false;
-            };
-            timer.Start();
-        }
-
-        private void BtnIdentifyMonitors_Click(object sender, RoutedEventArgs e)
-        {
-            var screens = WpfScreenHelper.Screen.AllScreens.ToList();
-            for (int i = 0; i < screens.Count; i++)
-            {
-                var screen = screens[i];
-                string name = $"Screen {i + 1}";
-                
-                var identifyWin = new IdentifyWindow(name)
-                {
-                    WindowStartupLocation = WindowStartupLocation.Manual,
-                    Left = screen.WpfBounds.Left,
-                    Top = screen.WpfBounds.Top,
-                    Width = screen.WpfBounds.Width,
-                    Height = screen.WpfBounds.Height
-                };
-                identifyWin.Show();
-            }
-        }
-
         private void BtnEmergency_Click(object sender, RoutedEventArgs e)
         {
             if (EmergencyPopup.IsOpen)
@@ -1231,37 +1321,16 @@ namespace GoPresenter
 
         public void ApplySavedMonitorConfiguration()
         {
-            var screens = WpfScreenHelper.Screen.AllScreens.ToList();
-            if (screens.Count == 0) return;
-
-            var ctrlConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName") ?? "";
-
-            // Reposition MainWindow to selected primary monitor
-            WpfScreenHelper.Screen? targetControlScreen = null;
-            if (!string.IsNullOrEmpty(ctrlConfig))
-            {
-                targetControlScreen = screens.FirstOrDefault(s => s.DeviceName == ctrlConfig);
-            }
-            if (targetControlScreen == null)
-            {
-                targetControlScreen = screens.FirstOrDefault(s => s.Primary) ?? screens[0];
-            }
-
-            if (targetControlScreen != null)
-            {
-                this.WindowStartupLocation = WindowStartupLocation.Manual;
-                double newLeft = targetControlScreen.WpfBounds.Left + (targetControlScreen.WpfBounds.Width - this.ActualWidth) / 2;
-                double newTop = targetControlScreen.WpfBounds.Top + (targetControlScreen.WpfBounds.Height - this.ActualHeight) / 2;
-
-                if (newLeft < targetControlScreen.WpfBounds.Left) newLeft = targetControlScreen.WpfBounds.Left;
-                if (newTop < targetControlScreen.WpfBounds.Top) newTop = targetControlScreen.WpfBounds.Top;
-
-                this.Left = newLeft;
-                this.Top = newTop;
-            }
-
-            // Update secondary / live output
+            PlaceControlWindow();
             UpdateOutputStatus();
+        }
+
+        /// <summary>Moves this window onto the saved control screen when it is on another one.</summary>
+        private void PlaceControlWindow()
+        {
+            var layout = ResolveSavedMonitorLayout(DisplayService.GetDisplays());
+            if (layout.Control != null)
+                DisplayService.MoveToDisplay(this, layout.Control);
         }
 
         private void NavigatePlaceholder(string section)
@@ -2421,15 +2490,9 @@ namespace GoPresenter
 
         private void SnapOutput()
         {
-            if (_suppressSnap || _outputLockedBounds.IsEmpty) return;
+            if (_suppressSnap || _outputLockedBounds.IsEmpty || !_output.IsVisible) return;
             _suppressSnap = true;
-            try
-            {
-                _output.Left   = _outputLockedBounds.Left;
-                _output.Top    = _outputLockedBounds.Top;
-                _output.Width  = _outputLockedBounds.Width;
-                _output.Height = _outputLockedBounds.Height;
-            }
+            try { DisplayService.PlaceFullScreen(_output, _outputLockedBounds); }
             finally { _suppressSnap = false; }
         }
 
@@ -2449,146 +2512,126 @@ namespace GoPresenter
 
         private void SnapConfidence()
         {
-            if (_suppressSnap || _confidenceLockedBounds.IsEmpty || _confidenceWindow == null) return;
+            if (_suppressSnap || _confidenceLockedBounds.IsEmpty || _confidenceWindow == null || !_confidenceWindow.IsVisible) return;
+            _suppressSnap = true;
+            try { DisplayService.PlaceFullScreen(_confidenceWindow, _confidenceLockedBounds); }
+            finally { _suppressSnap = false; }
+        }
+
+        /// <summary>
+        /// Shows a borderless window exactly over <paramref name="pixelBounds"/>, above other windows, without
+        /// taking keyboard focus from the operator. Does nothing visible when it is already in place, so it is
+        /// safe to call on every status refresh.
+        /// </summary>
+        private void ShowFullScreen(Window window, System.Windows.Rect pixelBounds)
+        {
             _suppressSnap = true;
             try
             {
-                _confidenceWindow.Left   = _confidenceLockedBounds.Left;
-                _confidenceWindow.Top    = _confidenceLockedBounds.Top;
-                _confidenceWindow.Width  = _confidenceLockedBounds.Width;
-                _confidenceWindow.Height = _confidenceLockedBounds.Height;
+                if (window.WindowState != WindowState.Normal) window.WindowState = WindowState.Normal;
+                window.Topmost = true;
+                DisplayService.PlaceFullScreen(window, pixelBounds);
+                if (!window.IsVisible) window.Show();
+                // The first Show can re-apply WPF's own size; settle on the exact pixels again.
+                DisplayService.PlaceFullScreen(window, pixelBounds);
             }
             finally { _suppressSnap = false; }
         }
 
+        /// <summary>
+        /// Places (or hides) the audience output and confidence monitor according to the saved monitor
+        /// settings and the displays connected right now, and refreshes the OUTPUT status indicator.
+        /// </summary>
         private void UpdateOutputStatus()
         {
             Dispatcher.Invoke(() =>
             {
-                var screens = WpfScreenHelper.Screen.AllScreens.ToList();
-                var outputConfig = GoPresenter.Repositories.SettingsRepository.GetValue("OutputMonitorName") ?? "";
-                var confidenceConfig = GoPresenter.Repositories.SettingsRepository.GetValue("ConfidenceMonitorName") ?? "";
+                var displays   = DisplayService.GetDisplays();
+                var control    = LoadMonitorSetting("Control");
+                var output     = LoadMonitorSetting("Output");
+                var confidence = LoadMonitorSetting("Confidence");
+                var layout     = ResolveMonitorLayout(displays, control, output, confidence);
 
-                if (outputConfig == "NONE")
+                RememberMonitorPath("Control", control, layout.Control);
+                RememberMonitorPath("Output", output, layout.Output);
+                RememberMonitorPath("Confidence", confidence, layout.Confidence);
+
+                if (layout.Output != null)
                 {
-                    _outputReconnectTimer.Stop();
-                    _output.Hide();
-                    OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
-                    OutputStatusText.Text = "Disabled";
+                    _outputLockedBounds = layout.Output.PixelBounds;
+                    ShowFullScreen(_output, _outputLockedBounds);
+                    SubscribeOutputLockEvents();
                 }
                 else
                 {
-                    WpfScreenHelper.Screen? selectedScreen = null;
-                    if (!string.IsNullOrEmpty(outputConfig))
-                    {
-                        selectedScreen = screens.FirstOrDefault(s => s.DeviceName == outputConfig);
-                    }
-                    else
-                    {
-                        // Auto: pick secondary display if multiple exist
-                        selectedScreen = screens.FirstOrDefault(s => !s.Primary) ?? (screens.Count > 1 ? screens.Last() : null);
-                    }
-
-                    if (selectedScreen != null)
-                    {
-                        // Stop reconnect polling — we have the display
-                        _outputReconnectTimer.Stop();
-
-                        // Reset window state before repositioning so the output always fills
-                        // the target screen correctly after a reconnect or minimise event.
-                        _output.WindowState = WindowState.Normal;
-
-                        _output.WindowStartupLocation = WindowStartupLocation.Manual;
-                        _output.Left   = selectedScreen.WpfBounds.Left;
-                        _output.Top    = selectedScreen.WpfBounds.Top;
-                        _output.Width  = selectedScreen.WpfBounds.Width;
-                        _output.Height = selectedScreen.WpfBounds.Height;
-                        // Stay on top so no other window can cover the audience display.
-                        _output.Topmost = true;
-                        _output.Show();
-                        // Activate ensures the OS fully repaints the window on the display
-                        // after a reconnect (projector/TV cast wake-up).
-                        _output.Activate();
-
-                        // Record the exact bounds and subscribe to snap events so any
-                        // accidental move/resize/minimise is immediately corrected.
-                        _outputLockedBounds = new System.Windows.Rect(
-                            selectedScreen.WpfBounds.Left,
-                            selectedScreen.WpfBounds.Top,
-                            selectedScreen.WpfBounds.Width,
-                            selectedScreen.WpfBounds.Height);
-                        SubscribeOutputLockEvents();
-
-                        int screenIdx = screens.IndexOf(selectedScreen) + 1;
-                        string screenLabel = screenIdx > 0 ? $"Screen {screenIdx}" : "Display";
-
-                        if (_isBlackout)
-                        {
-                            OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E)); // Red
-                            OutputStatusText.Text = "Blackout";
-                        }
-                        else
-                        {
-                            OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x48, 0xBB, 0x78)); // Green
-                            OutputStatusText.Text = $"Live ({screenLabel})";
-                        }
-                    }
-                    else
-                    {
-                        // Configured monitor not found — clear lock, hide, start reconnect poller
-                        _outputLockedBounds = System.Windows.Rect.Empty;
-                        UnsubscribeOutputLockEvents();
-                        _output.Topmost = false;
-                        _output.Hide();
-                        OutputStatusDot.Fill = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // Gray
-                        OutputStatusText.Text = "Disconnected";
-
-                        // Poll every 5 s so we auto-reconnect when the monitor comes back
-                        if (!_outputReconnectTimer.IsEnabled)
-                            _outputReconnectTimer.Start();
-                    }
+                    _outputLockedBounds = System.Windows.Rect.Empty;
+                    UnsubscribeOutputLockEvents();
+                    _output.Topmost = false;
+                    _output.Hide();
                 }
 
-                // Confidence Monitor Setup
                 if (_confidenceWindow != null)
                 {
-                    if (confidenceConfig == "NONE" || string.IsNullOrEmpty(confidenceConfig))
+                    if (layout.Confidence != null)
+                    {
+                        _confidenceLockedBounds = layout.Confidence.PixelBounds;
+                        ShowFullScreen(_confidenceWindow, _confidenceLockedBounds);
+                        SubscribeConfidenceLockEvents();
+                    }
+                    else
                     {
                         _confidenceLockedBounds = System.Windows.Rect.Empty;
                         UnsubscribeConfidenceLockEvents();
+                        _confidenceWindow.Topmost = false;
                         _confidenceWindow.Hide();
                     }
-                    else
-                    {
-                        WpfScreenHelper.Screen? confScreen = screens.FirstOrDefault(s => s.DeviceName == confidenceConfig);
-                        if (confScreen != null)
-                        {
-                            _confidenceWindow.WindowState = WindowState.Normal;
-                            _confidenceWindow.WindowStartupLocation = WindowStartupLocation.Manual;
-                            _confidenceWindow.Left   = confScreen.WpfBounds.Left;
-                            _confidenceWindow.Top    = confScreen.WpfBounds.Top;
-                            _confidenceWindow.Width  = confScreen.WpfBounds.Width;
-                            _confidenceWindow.Height = confScreen.WpfBounds.Height;
-                            _confidenceWindow.Topmost = true;
-                            _confidenceWindow.Show();
-                            _confidenceWindow.Activate();
-
-                            _confidenceLockedBounds = new System.Windows.Rect(
-                                confScreen.WpfBounds.Left,
-                                confScreen.WpfBounds.Top,
-                                confScreen.WpfBounds.Width,
-                                confScreen.WpfBounds.Height);
-                            SubscribeConfidenceLockEvents();
-                        }
-                        else
-                        {
-                            _confidenceLockedBounds = System.Windows.Rect.Empty;
-                            UnsubscribeConfidenceLockEvents();
-                            _confidenceWindow.Hide();
-                        }
-                    }
                 }
+
+                // Keep polling while a chosen screen is missing, so it comes back by itself when reconnected.
+                if (layout.OutputMayReconnect || layout.ConfidenceIssue == "not connected")
+                {
+                    if (!_outputReconnectTimer.IsEnabled) _outputReconnectTimer.Start();
+                }
+                else
+                {
+                    _outputReconnectTimer.Stop();
+                }
+
+                UpdateMonitorStatusIndicator(layout);
             });
+        }
+
+        private void UpdateMonitorStatusIndicator(MonitorLayout layout)
+        {
+            Color dot;
+            string text;
+            if (layout.Output == null)
+            {
+                text = layout.OutputStatus;
+                dot  = layout.Conflict != null && layout.OutputStatus == "Same screen as control"
+                    ? Color.FromRgb(0xF6, 0xAD, 0x55)   // Orange: needs fixing in Monitors
+                    : Color.FromRgb(0x71, 0x80, 0x96);  // Gray
+            }
+            else if (_isBlackout)
+            {
+                text = "Blackout";
+                dot  = Color.FromRgb(0xE5, 0x3E, 0x3E); // Red
+            }
+            else
+            {
+                text = $"Live (Screen {layout.Output.Number})";
+                dot  = Color.FromRgb(0x48, 0xBB, 0x78); // Green
+            }
+
+            if (layout.ConfidenceIssue != null) text += " · Stage ⚠";
+
+            OutputStatusDot.Fill  = new SolidColorBrush(dot);
+            OutputStatusText.Text = text;
+            OutputStatusText.ToolTip = string.Join("\n",
+                "Audience output: " + (layout.Output?.Label ?? layout.OutputStatus),
+                "Confidence monitor: " + (layout.Confidence?.Label ?? (layout.ConfidenceIssue != null ? "⚠ " + layout.ConfidenceIssue : "Off")),
+                "Control: " + (layout.Control?.Label ?? "—"),
+                layout.Conflict != null ? "\n⚠ " + layout.Conflict + " Change it in 🖥️ Monitors." : "");
         }
         private bool IsSameContent(object? a, object? b)
         {

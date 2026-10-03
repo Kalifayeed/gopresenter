@@ -30,22 +30,33 @@ namespace GoPresenter.Views
 
         // ── Construction ──────────────────────────────────────────────────────
 
-        /// <summary>Opens the dialog to add a brand-new media item.</summary>
-        public MediaEditDialog(Window owner)
+        // True when opened from the PPT section: wording and the file picker target presentations.
+        private readonly bool _forPresentation;
+
+        /// <summary>Opens the dialog to add a brand-new media item (or presentation).</summary>
+        public MediaEditDialog(Window owner, bool forPresentation = false)
         {
             InitializeComponent();
-            Owner       = owner;
-            Title       = "Add Media";
-            _isEditMode = false;
-            _working    = new MediaItem();
-            BtnSave.Content = "Add Media";
+            DialogLayout.KeepOnScreen(this);
+            Owner            = owner;
+            _forPresentation = forPresentation;
+            Title            = forPresentation ? "Add Presentation" : "Add Media";
+            _isEditMode      = false;
+            _working         = new MediaItem();
+            BtnSave.Content  = forPresentation ? "Add Presentation" : "Add Media";
+            if (forPresentation)
+                RunTip.Text = "Click Browse to choose a PowerPoint presentation (.pptx or .ppt).";
         }
 
         /// <summary>Opens the dialog to edit an existing media item (fields pre-filled).</summary>
-        public MediaEditDialog(Window owner, MediaItem item)
+        public MediaEditDialog(Window owner, MediaItem item, bool forPresentation = false)
         {
             InitializeComponent();
-            Owner       = owner;
+            DialogLayout.KeepOnScreen(this);
+            Owner            = owner;
+            _forPresentation = forPresentation;
+            if (forPresentation)
+                RunTip.Text = "Click Browse to choose a PowerPoint presentation (.pptx or .ppt).";
             Title       = $"Edit — {item.Label}";
             _isEditMode = true;
             _working    = new MediaItem
@@ -189,13 +200,19 @@ namespace GoPresenter.Views
 
         private void BtnBrowse_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new OpenFileDialog
-            {
-                Title  = "Select a Media File",
-                Filter = "Media Files|*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.webm;" +
-                         "*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;" +
-                         "*.mp3;*.wav;*.ogg;*.flac;*.aac;*.m4a;*.ppt;*.pptx|All Files|*.*"
-            };
+            var dlg = _forPresentation
+                ? new OpenFileDialog
+                {
+                    Title  = "Select a Presentation",
+                    Filter = "PowerPoint Presentations|*.pptx;*.ppt|All Files|*.*"
+                }
+                : new OpenFileDialog
+                {
+                    Title  = "Select a Media File",
+                    Filter = "Media Files|*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.webm;" +
+                             "*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tiff;" +
+                             "*.mp3;*.wav;*.ogg;*.flac;*.aac;*.m4a;*.ppt;*.pptx|All Files|*.*"
+                };
 
             if (dlg.ShowDialog(this) != true) return;
 

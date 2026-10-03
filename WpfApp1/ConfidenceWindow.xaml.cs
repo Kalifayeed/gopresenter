@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using GoPresenter.Helpers;
 
 namespace GoPresenter
 {
@@ -15,6 +16,29 @@ namespace GoPresenter
     {
         private readonly DispatcherTimer _clockTimer;
 
+        private const double StageFontSize = 60;
+        private static readonly Brush ReferenceBrush = new SolidColorBrush(Color.FromRgb(0xA0, 0xAE, 0xC0));
+        private string? _text;
+        private string? _reference;
+
+        private bool _allowClose;
+
+        /// <summary>
+        /// Closes the window for good (application exit). Any other close request — Alt+F4 or a stray
+        /// system close — is refused, because a closed window can never be shown again mid-service.
+        /// </summary>
+        public void CloseForShutdown()
+        {
+            _allowClose = true;
+            Close();
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (!_allowClose) e.Cancel = true;
+            base.OnClosing(e);
+        }
+
         public ConfidenceWindow()
         {
             InitializeComponent();
@@ -23,30 +47,35 @@ namespace GoPresenter
             _clockTimer.Tick += (s, e) => ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
             _clockTimer.Start();
             Closed += (_, _) => _clockTimer.Stop();
+            TextHost.SizeChanged += (_, _) => LayoutText();
         }
 
         public bool IsEmergencyActive => EmergencyOverlay.Visibility == Visibility.Visible;
 
         public void ShowText(string? text, string? referenceText = null)
         {
-            MainTextBlock.Inlines.Clear();
-            if (string.IsNullOrEmpty(referenceText))
-            {
-                MainTextBlock.Text = text ?? string.Empty;
-            }
-            else
-            {
-                MainTextBlock.Text = string.IsNullOrEmpty(text)
-                    ? referenceText
-                    : $"{text}\n\n{referenceText}";
-            }
+            _text = text;
+            _reference = referenceText;
+            LayoutText();
         }
 
         /// <summary>Removes the live text (background/video are handled separately).</summary>
         public void Clear()
         {
+            _text = _reference = null;
             MainTextBlock.Inlines.Clear();
             MainTextBlock.Text = string.Empty;
+        }
+
+        /// <summary>
+        /// Fits the live text to the free area (it changes when the NEXT strip or an alert appears).
+        /// Text may grow up to 1.5× so short lines stay readable from the stage.
+        /// </summary>
+        private void LayoutText()
+        {
+            if (string.IsNullOrEmpty(_text) && string.IsNullOrEmpty(_reference)) return;
+            SlideTextLayout.Apply(MainTextBlock, _text, StageFontSize, _reference, StageFontSize * 0.6, ReferenceBrush,
+                                  new Size(TextHost.ActualWidth, TextHost.ActualHeight), maxScale: 1.5);
         }
 
         /// <summary>Shows what the operator has queued next. Pass null/empty to hide the strip.</summary>

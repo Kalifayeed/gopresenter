@@ -170,6 +170,7 @@ namespace GoPresenter.Repositories
                     // Re-check under the lock: another caller may have seeded it meanwhile.
                     if (IsVersionSeeded(version)) return;
                     await SeedVersionCoreAsync(version, progress).ConfigureAwait(false);
+                    _searchIndexes.TryRemove(version, out _);
                 }
                 finally
                 {
@@ -422,20 +423,20 @@ namespace GoPresenter.Repositories
             return ReadVerses(cmd);
         }
 
-        /// <summary>
-        /// Searches all seeded verses for <paramref name="query"/> using a ranked strategy:
-        /// <list type="number">
-        ///   <item>Reference match — e.g. "John 3:16", "Romans 8", "1 Cor 13:4-13", "ps 23"</item>
-        ///   <item>FTS5 full-text search with porter stemming (if FTS5 available)</item>
-        ///   <item>Exact phrase — all words appear in order</item>
-        ///   <item>All words — every word appears anywhere in the verse</item>
-        ///   <item>Any word  — at least one word appears (lowest score)</item>
-        /// </list>
-        /// Results are sorted by score (highest first) then by canonical book order.
-        /// </summary>
+        /// <summary>Searches <paramref name="translation"/>; see <see cref="SearchDetailed"/>.</summary>
         public static List<ScriptureVerse> Search(string query, string translation = "KJV", int limit = 300)
+            => SearchDetailed(query, translation, limit).Verses;
+
+        /// <summary>
+        /// Searches all seeded verses for <paramref name="query"/>:
+        /// <list type="number">
+        ///   <item>Reference match — e.g. "John 3:16", "Romans 8", "1 Cor 13:4-13", "ps 23", "jn 3 16"</item>
+        ///   <item>Whole-word search over an in-memory index (see <see cref="ScriptureSearchIndex"/>)</item>
+        /// </list>
+        /// </summary>
+        public static ScriptureSearchResult SearchDetailed(string query, string translation = "KJV", int limit = 300)
         {
-            if (string.IsNullOrWhiteSpace(query)) return new();
+            if (string.IsNullOrWhiteSpace(query)) return ScriptureSearchResult.Empty;
 
             // Search runs on a worker thread; give it its own connection.
             using var conn = DatabaseService.OpenConnection();
@@ -443,7 +444,11 @@ namespace GoPresenter.Repositories
             _scopedConnection.Value = conn;
             try
             {
-                return SearchCore(query, translation, limit);
+                var refResults = TrySearchByReference(query, translation);
+                if (refResults.Count > 0)
+                    return new ScriptureSearchResult(refResults, refResults.Count, false);
+
+                return GetSearchIndex(translation).Search(query, limit);
             }
             finally
             {
@@ -451,145 +456,87 @@ namespace GoPresenter.Repositories
             }
         }
 
-        private static List<ScriptureVerse> SearchCore(string query, string translation, int limit)
+        // ── Word search index ─────────────────────────────────────────────────
+
+        private const int MaxCachedIndexes = 3;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<ScriptureSearchIndex>> _searchIndexes = new();
+        private static readonly LinkedList<string> _indexUsage = new();
+
+        private static readonly Dictionary<string, int> BookOrder =
+            AllBooks.Select((b, i) => (b, i)).ToDictionary(x => x.b, x => x.i, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Builds the word index for <paramref name="translation"/> in the background so the first
+        /// search is instant. Safe to call repeatedly.
+        /// </summary>
+        public static void WarmSearchIndex(string translation)
         {
+            Task.Run(() =>
+            {
+                try
+                {
+                    using var conn = DatabaseService.OpenConnection();
+                    _scopedConnection.Value = conn;
+                    if (IsVersionSeeded(translation)) GetSearchIndex(translation);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Scripture] Search index warm-up failed: {ex.Message}");
+                }
+            });
+        }
 
-            var words = query.Split(new[] { ' ', '\t', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0) return new();
+        /// <summary>Returns the cached word index for a translation, building it on first use.</summary>
+        private static ScriptureSearchIndex GetSearchIndex(string translation)
+        {
+            var lazy = _searchIndexes.GetOrAdd(translation, t =>
+                new Lazy<ScriptureSearchIndex>(() => BuildSearchIndex(t), LazyThreadSafetyMode.ExecutionAndPublication));
 
-            // ── 1. Try to parse a scripture reference first ──────────────────────────
-            var refResults = TrySearchByReference(query, translation);
-            if (refResults.Count > 0) return refResults;
-
-            // ── 2. Try FTS5 search (fast, stemmed, ranked) ──────────────────────────
+            ScriptureSearchIndex index;
             try
             {
-                var ftsResults = SearchFts5(query, translation, limit);
-                if (ftsResults.Count > 0) return ftsResults;
+                index = lazy.Value;
             }
             catch
             {
-                // FTS5 not available or index not yet built — fall through to LIKE search
+                _searchIndexes.TryRemove(new KeyValuePair<string, Lazy<ScriptureSearchIndex>>(translation, lazy));
+                throw;
             }
 
-            // ── 3. Fallback: scored LIKE keyword search ──────────────────────────────
-            return SearchLike(query, words, translation, limit);
+            // An empty index means the translation is not seeded yet — don't keep it.
+            if (index.Count == 0)
+            {
+                _searchIndexes.TryRemove(new KeyValuePair<string, Lazy<ScriptureSearchIndex>>(translation, lazy));
+                return index;
+            }
+
+            // Keep only the most recently used translations in memory (~20 MB each).
+            lock (_indexUsage)
+            {
+                _indexUsage.Remove(translation);
+                _indexUsage.AddFirst(translation);
+                while (_indexUsage.Count > MaxCachedIndexes)
+                {
+                    _searchIndexes.TryRemove(_indexUsage.Last!.Value, out _);
+                    _indexUsage.RemoveLast();
+                }
+            }
+            return index;
         }
 
-        /// <summary>
-        /// Uses the FTS5 virtual table for fast, stemmed, ranked full-text search.
-        /// Falls back gracefully if FTS5 is unavailable.
-        /// </summary>
-        private static List<ScriptureVerse> SearchFts5(string query, string translation, int limit)
-        {
-            // Build a valid FTS5 query: wrap multi-word phrase in quotes, OR-join alternatives
-            string ftsQuery = BuildFts5Query(query);
-
-            using var cmd = Db.CreateCommand();
-
-            // Canonical book-order sort
-            var bookOrderCase = BuildBookOrderCase();
-
-            cmd.CommandText = $"""
-                SELECT sv.Id, sv.Book, sv.Chapter, sv.Verse, sv.Text, sv.Translation,
-                       bm25(ScriptureVersesFts) AS Rank
-                FROM   ScriptureVersesFts
-                JOIN   ScriptureVerses sv ON sv.Id = ScriptureVersesFts.rowid
-                WHERE  ScriptureVersesFts MATCH @fts
-                  AND  sv.Translation = @translation
-                ORDER  BY Rank, {bookOrderCase}, sv.Chapter, sv.Verse
-                LIMIT  @limit
-                """;
-
-            cmd.Parameters.AddWithValue("@fts", ftsQuery);
-            cmd.Parameters.AddWithValue("@translation", translation);
-            cmd.Parameters.AddWithValue("@limit", limit);
-
-            return ReadVerses(cmd);
-        }
-
-        /// <summary>
-        /// Builds an FTS5-compatible query string from a raw user query.
-        /// • Wraps the whole phrase in quotes for phrase matching
-        /// • Falls back to OR-joining individual words for partial matches
-        /// </summary>
-        private static string BuildFts5Query(string query)
-        {
-            // Sanitise: remove FTS5 special characters
-            string clean = System.Text.RegularExpressions.Regex.Replace(query.Trim(), @"[""'()\[\]{}^~*?:\\]", " ").Trim();
-            if (string.IsNullOrWhiteSpace(clean)) return "\"\"";
-
-            var words = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 1)
-                return $"\"{words[0]}\""; // single word — exact token match
-
-            // Multi-word: exact phrase OR (all words present anywhere)
-            string phrase = $"\"{string.Join(" ", words)}\"";
-            string wordAnd = string.Join(" AND ", words.Select(w => $"\"{w}\""));
-            
-            // FTS5 will score the exact phrase match higher because it matches both sides of the OR
-            return $"{phrase} OR ({wordAnd})";
-        }
-
-        /// <summary>
-        /// Builds a CASE…WHEN expression that maps book names to canonical order integers.
-        /// Used in ORDER BY so results follow the Bible's canonical book order.
-        /// </summary>
-        private static string BuildBookOrderCase()
-        {
-            var sb = new System.Text.StringBuilder("CASE sv.Book ");
-            for (int i = 0; i < AllBooks.Count; i++)
-                sb.Append($"WHEN '{AllBooks[i].Replace("'", "''")}' THEN {i} ");
-            sb.Append("ELSE 99 END");
-            return sb.ToString();
-        }
-
-        /// <summary>
-        /// Fallback scored LIKE search when FTS5 is unavailable.
-        /// </summary>
-        private static List<ScriptureVerse> SearchLike(string query, string[] words, string translation, int limit)
+        /// <summary>Loads one translation's verses (on the current connection) and indexes them.</summary>
+        private static ScriptureSearchIndex BuildSearchIndex(string translation)
         {
             using var cmd = Db.CreateCommand();
-
-            // Build CASE expression: score 100 for exact phrase, 50 for all-words, 1 per any-word hit
-            var scoreParts = new List<string>();
-
-            // Exact phrase (highest priority)
-            scoreParts.Add($"CASE WHEN Text LIKE @phrase COLLATE NOCASE THEN 100 ELSE 0 END");
-            cmd.Parameters.AddWithValue("@phrase", $"%{query.Trim()}%");
-
-            // All-words match
-            var allWordsClauses = words.Select((w, i) => $"Text LIKE @w{i} COLLATE NOCASE").ToList();
-            string allWordsExpr = string.Join(" AND ", allWordsClauses);
-            scoreParts.Add($"CASE WHEN ({allWordsExpr}) THEN 50 ELSE 0 END");
-            for (int i = 0; i < words.Length; i++)
-                cmd.Parameters.AddWithValue($"@w{i}", $"%{words[i]}%");
-
-            // Per-word bonus (each matching word adds 1)
-            for (int i = 0; i < words.Length; i++)
-                scoreParts.Add($"CASE WHEN Text LIKE @w{i} COLLATE NOCASE THEN 1 ELSE 0 END");
-
-            string scoreExpr = string.Join(" + ", scoreParts);
-
-            // WHERE: at least one word must match
-            string anyWordWhere = string.Join(" OR ", words.Select((_, i) => $"Text LIKE @w{i} COLLATE NOCASE"));
-
-            string bookOrderCase = BuildBookOrderCase().Replace("sv.Book", "Book");
-
-            cmd.CommandText = $"""
-                SELECT Id, Book, Chapter, Verse, Text, Translation,
-                       ({scoreExpr}) AS Score
+            cmd.CommandText = """
+                SELECT Id, Book, Chapter, Verse, Text, Translation
                 FROM   ScriptureVerses
                 WHERE  Translation = @translation
-                  AND  ({anyWordWhere})
-                ORDER  BY Score DESC, {bookOrderCase}, Chapter, Verse
-                LIMIT  @limit
                 """;
-
             cmd.Parameters.AddWithValue("@translation", translation);
-            cmd.Parameters.AddWithValue("@limit", limit);
 
-            return ReadVerses(cmd);
+            return new ScriptureSearchIndex(ReadVerses(cmd),
+                book => BookOrder.TryGetValue(book, out int order) ? order : int.MaxValue);
         }
 
         /// <summary>
@@ -601,11 +548,13 @@ namespace GoPresenter.Repositories
         /// </summary>
         private static List<ScriptureVerse> TrySearchByReference(string query, string translation)
         {
-            // Patterns: "John", "John 3", "John 3:16", "1 Corinthians 13", "1 Cor 13:4-13",
-            //           "ps 23", "jn 3:16", "1co 13"
+            // Patterns: "John 3", "John 3:16", "John 3 16", "John 3.16", "1 Corinthians 13",
+            //           "1 Cor 13:4-13", "ps 23", "jn 3:16", "1co 13"
+            // A chapter number is required: a bare word such as "Job", "Mark" or "son" is a word
+            // search, not a book (books are browsed from the Browse tab).
             var m = System.Text.RegularExpressions.Regex.Match(
                 query.Trim(),
-                @"^(?<book>(?:\d\s*)?[A-Za-z][A-Za-z\s]*)(?:\s+(?<ch>\d+)(?::(?<vs>\d+)(?:-(?<ve>\d+))?)?)?$",
+                @"^(?<book>(?:\d\s*)?[A-Za-z][A-Za-z\s]*?)\s*(?<ch>\d+)(?:\s*[:.\s]\s*(?<vs>\d+)(?:\s*[-\u2013\u2014]\s*(?<ve>\d+))?)?$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
             if (!m.Success) return new();
@@ -619,14 +568,6 @@ namespace GoPresenter.Repositories
             string? matchedBook = ResolveBookName(bookInput);
             if (matchedBook == null) return new();
 
-            // Book only → return first chapter
-            if (string.IsNullOrEmpty(chStr))
-            {
-                var chapters = GetChapters(matchedBook);
-                if (chapters.Count == 0) return new();
-                return GetChapter(matchedBook, chapters[0], translation);
-            }
-
             if (!int.TryParse(chStr, out int chapter)) return new();
 
             // Book + chapter only → return whole chapter
@@ -635,7 +576,7 @@ namespace GoPresenter.Repositories
 
             // Book + chapter + verse(s)
             int.TryParse(vsStr, out int startVerse);
-            int endVerse = int.TryParse(veStr, out int ve) ? ve : startVerse;
+            int endVerse = int.TryParse(veStr, out int ve) && ve >= startVerse ? ve : startVerse;
 
             return GetVerses(matchedBook, chapter, startVerse, endVerse, translation);
         }

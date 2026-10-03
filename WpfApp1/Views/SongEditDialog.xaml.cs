@@ -35,6 +35,8 @@ namespace GoPresenter.Views
         public SongEditDialog(Window owner)
         {
             InitializeComponent();
+            DialogLayout.KeepOnScreen(this);
+            SizeChanged += (_, _) => UpdatePreviewVisibility();
             Owner           = owner;
             Title           = "Add Song";
             _working        = new Song();
@@ -45,6 +47,8 @@ namespace GoPresenter.Views
         public SongEditDialog(Window owner, Song song)
         {
             InitializeComponent();
+            DialogLayout.KeepOnScreen(this);
+            SizeChanged += (_, _) => UpdatePreviewVisibility();
             Owner    = owner;
             Title    = $"Edit — {song.Title}";
             _working = new Song
@@ -143,13 +147,45 @@ namespace GoPresenter.Views
                     || TbTags.Text   != _snapTags;
         }
 
+        /// <summary>One card in the slide preview.</summary>
+        public sealed record SlidePreview(string Number, string Text, string Warning);
+
+        /// <summary>Refreshes the slide count and the preview of how the lyrics split into slides.</summary>
         private void UpdateSlideCount()
         {
-            var temp   = new Song { Lyrics = TbLyrics.Text };
-            var slides = temp.GetSlides();
-            TbSlideCount.Text = slides.Count == 1
-                ? "1 slide"
-                : $"{slides.Count} slides";
+            var slides = LyricsTools.SplitSlides(TbLyrics.Text);
+            int longSlides = slides.Count(s => LyricsTools.LineCount(s) > LyricsTools.MaxLinesPerSlide);
+
+            SlidePreviewList.ItemsSource = slides.Select((text, i) =>
+            {
+                int lines = LyricsTools.LineCount(text);
+                return new SlidePreview($"#{i + 1}", text,
+                    lines > LyricsTools.MaxLinesPerSlide ? $"{lines} lines — may shrink on screen" : "");
+            }).ToList();
+            TbPreviewEmpty.Visibility = slides.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            TbSlideCount.Text = (slides.Count == 1 ? "1 slide" : $"{slides.Count} slides")
+                              + (longSlides > 0 ? $"  ·  {longSlides} long (✂ Split long slides)" : "");
+            BtnSplitLong.IsEnabled = longSlides > 0;
+        }
+
+        /// <summary>The preview needs room; on narrow windows the editor gets the full width.</summary>
+        private void UpdatePreviewVisibility()
+        {
+            bool show = ActualWidth >= 820;
+            PreviewPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            PreviewColumn.Width = show ? new GridLength(300) : new GridLength(0);
+            PreviewGap.Width    = show ? new GridLength(20)  : new GridLength(0);
+        }
+
+        /// <summary>Replaces the lyrics through the selection so Ctrl+Z can undo the change.</summary>
+        private void ReplaceLyrics(string text)
+        {
+            if (text == TbLyrics.Text) return;
+            TbLyrics.Focus();
+            TbLyrics.SelectAll();
+            TbLyrics.SelectedText = text;
+            TbLyrics.CaretIndex = 0;
         }
 
         private bool Validate()
@@ -187,6 +223,12 @@ namespace GoPresenter.Views
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)
             => TrySave();
+
+        private void BtnTidy_Click(object sender, RoutedEventArgs e)
+            => ReplaceLyrics(LyricsTools.Tidy(TbLyrics.Text));
+
+        private void BtnSplitLong_Click(object sender, RoutedEventArgs e)
+            => ReplaceLyrics(LyricsTools.SplitLongSlides(TbLyrics.Text));
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)
         {

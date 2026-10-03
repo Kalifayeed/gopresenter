@@ -40,6 +40,7 @@ namespace GoPresenter.Views
         public AnnouncementEditDialog(Window owner)
         {
             InitializeComponent();
+            DialogLayout.KeepOnScreen(this);
             Owner           = owner;
             Title           = "Add Announcement";
             _working        = new Announcement();
@@ -50,6 +51,7 @@ namespace GoPresenter.Views
         public AnnouncementEditDialog(Window owner, Announcement ann)
         {
             InitializeComponent();
+            DialogLayout.KeepOnScreen(this);
             Owner    = owner;
             Title    = $"Edit — {ann.Title}";
             _working = new Announcement
@@ -239,16 +241,18 @@ namespace GoPresenter.Views
         private void UpdateVisibility()
         {
             if (PanelTextDetails == null || PanelImage == null) return;
-            
+
             if (RbText.IsChecked == true)
             {
                 PanelTextDetails.Visibility = Visibility.Visible;
                 PanelImage.Visibility = Visibility.Collapsed;
+                TbCharCount.Visibility = Visibility.Visible;
             }
             else
             {
                 PanelTextDetails.Visibility = Visibility.Collapsed;
                 PanelImage.Visibility = Visibility.Visible;
+                TbCharCount.Visibility = Visibility.Collapsed; // a character count means nothing for an image
             }
         }
 

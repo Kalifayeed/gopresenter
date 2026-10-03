@@ -282,6 +282,8 @@ namespace GoPresenter.Views
                 }
             }
 
+            // Build the word-search index now so the first search is instant.
+            ScriptureRepository.WarmSearchIndex(CbTranslation.SelectedItem?.ToString() ?? "KJV");
             TbStatus.Text = "Ready";
         }
 
@@ -638,6 +640,17 @@ namespace GoPresenter.Views
                 _loading = false;
             }
 
+            ScriptureRepository.WarmSearchIndex(translation);
+
+            // Search results belong to the old translation — search again in the new one.
+            var query = TbSearch.Text.Trim();
+            if (PanelSearch.Visibility == Visibility.Visible && query.Length >= 2)
+            {
+                _searchCts?.Cancel();
+                _searchCts = new CancellationTokenSource();
+                _ = RunSearchAsync(query, _searchCts.Token);
+            }
+
             if (_currentVerses.Count == 0) return;
 
             if (!ScriptureRepository.IsVersionSeeded(translation))
@@ -738,7 +751,7 @@ namespace GoPresenter.Views
 
         // ── Keyword search ────────────────────────────────────────────────────
 
-        /// <summary>Fires debounced auto-search 400 ms after the user stops typing.</summary>
+        /// <summary>Fires debounced auto-search 150 ms after the user stops typing.</summary>
         private async void TbSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             PanelNoResults.Visibility = Visibility.Collapsed;
@@ -763,8 +776,8 @@ namespace GoPresenter.Views
 
             try
             {
-                // Wait 400 ms; if the user keeps typing this gets cancelled
-                await Task.Delay(400, cts.Token);
+                // Wait 150 ms; if the user keeps typing this gets cancelled
+                await Task.Delay(150, cts.Token);
             }
             catch (TaskCanceledException)
             {
@@ -835,11 +848,11 @@ namespace GoPresenter.Views
 
             if (ct.IsCancellationRequested) return;
 
-            List<ScriptureVerse> results;
+            ScriptureSearchResult search;
             try
             {
-                // Run the DB query off the UI thread so the UI stays responsive
-                results = await Task.Run(() => ScriptureRepository.Search(q, translation, 300), ct);
+                // Run the search off the UI thread so the UI stays responsive
+                search = await Task.Run(() => ScriptureRepository.SearchDetailed(q, translation, MaxSearchResults), ct);
             }
             catch (OperationCanceledException) { return; }
             catch (Exception ex)
@@ -850,21 +863,27 @@ namespace GoPresenter.Views
 
             if (ct.IsCancellationRequested) return;
 
+            var results = search.Verses;
             ResultsList.ItemsSource = results;
+            if (results.Count > 0) ResultsList.ScrollIntoView(results[0]);
 
             if (results.Count == 0)
             {
                 PanelNoResults.Visibility = Visibility.Visible;
                 TbNoResultsMsg.Text       = $"No verses found for \"{q}\"";
                 TbStatus.Text             = "No results";
+                return;
             }
-            else
-            {
-                PanelNoResults.Visibility = Visibility.Collapsed;
-                string countLabel = results.Count == 300 ? "300+" : results.Count.ToString();
-                TbStatus.Text = $"Found {countLabel} verse{(results.Count == 1 ? "" : "s")} — click a verse to preview it";
-            }
+
+            PanelNoResults.Visibility = Visibility.Collapsed;
+            string total = search.TotalMatches.ToString("N0");
+            string shown = search.TotalMatches > results.Count ? $" (showing the best {results.Count})" : "";
+            TbStatus.Text = search.IsApproximate
+                ? $"No verse has every word — {total} closest match{(search.TotalMatches == 1 ? "" : "es")}{shown}"
+                : $"Found {total} verse{(search.TotalMatches == 1 ? "" : "s")}{shown} — click a verse to preview it";
         }
+
+        private const int MaxSearchResults = 500;
 
         private void LoadVerseFromSearchResult(ScriptureVerse v)
         {
