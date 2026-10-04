@@ -57,7 +57,9 @@ namespace GoPresenter.Views
                 Title  = song.Title,
                 Artist = song.Artist,
                 Lyrics = song.Lyrics,
-                Tags   = song.Tags
+                Tags   = song.Tags,
+                RemoteId = song.RemoteId,
+                Status   = song.Status
             };
             BtnSave.Content = "Save Changes";
         }

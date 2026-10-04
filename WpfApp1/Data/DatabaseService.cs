@@ -79,6 +79,18 @@ namespace GoPresenter.Data
             }
             catch { }
 
+            // Migrate songs table: sync columns. Existing songs start as 'new' so the first sync uploads them.
+            AddColumnIfMissing("Songs", "RemoteId", "TEXT");
+            AddColumnIfMissing("Songs", "Status",   "TEXT NOT NULL DEFAULT 'new'");
+            using (var idxCmd = _sqlite.CreateCommand())
+            {
+                idxCmd.CommandText = """
+                    CREATE INDEX IF NOT EXISTS idx_songs_status ON Songs(Status);
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_songs_remote ON Songs(RemoteId) WHERE RemoteId IS NOT NULL;
+                    """;
+                idxCmd.ExecuteNonQuery();
+            }
+
             // ── LiteDB ────────────────────────────────────────────────────────
             _liteDb = new LiteDatabase(LiteDbPath);
             CreateLiteDbSchema();
@@ -136,6 +148,18 @@ namespace GoPresenter.Data
 
         // ── Schema creation ───────────────────────────────────────────────────
 
+        private static void AddColumnIfMissing(string table, string column, string definition)
+        {
+            using var check = _sqlite!.CreateCommand();
+            check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = @col";
+            check.Parameters.AddWithValue("@col", column);
+            if (Convert.ToInt32(check.ExecuteScalar()) > 0) return;
+
+            using var alter = _sqlite.CreateCommand();
+            alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
+            alter.ExecuteNonQuery();
+        }
+
         private static void CreateSqliteSchema()
         {
             using var cmd = _sqlite!.CreateCommand();
@@ -147,7 +171,9 @@ namespace GoPresenter.Data
                     Lyrics      TEXT,
                     Tags        TEXT,
                     CreatedAt   TEXT    NOT NULL DEFAULT (datetime('now')),
-                    UpdatedAt   TEXT    NOT NULL DEFAULT (datetime('now'))
+                    UpdatedAt   TEXT    NOT NULL DEFAULT (datetime('now')),
+                    RemoteId    TEXT,
+                    Status      TEXT    NOT NULL DEFAULT 'new' -- 'synced' | 'new' | 'modified' | 'deleted'
                 );
 
                 CREATE TABLE IF NOT EXISTS ScriptureVerses (

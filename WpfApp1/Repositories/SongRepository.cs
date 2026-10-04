@@ -6,17 +6,21 @@ namespace GoPresenter.Repositories
 {
     /// <summary>
     /// All SQLite CRUD operations for the Songs table.
+    /// Every write records a <see cref="SongStatus"/> so local changes can be pushed to the remote content service.
     /// </summary>
     public static class SongRepository
     {
+        private const string Columns = "Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt, RemoteId, Status";
+
         // ── Read ──────────────────────────────────────────────────────────────
 
         /// <summary>Returns every song ordered by title.</summary>
         public static List<Song> GetAll()
         {
-            const string sql = """
-                SELECT Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt
+            const string sql = $"""
+                SELECT {Columns}
                 FROM   Songs
+                WHERE  Status <> 'deleted'
                 ORDER  BY Title COLLATE NOCASE
                 """;
 
@@ -28,12 +32,13 @@ namespace GoPresenter.Repositories
         /// <summary>Returns songs whose title or artist contains <paramref name="query"/>.</summary>
         public static List<Song> Search(string query)
         {
-            const string sql = """
-                SELECT Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt
+            const string sql = $"""
+                SELECT {Columns}
                 FROM   Songs
-                WHERE  Title  LIKE @q COLLATE NOCASE
+                WHERE  Status <> 'deleted'
+                  AND (Title  LIKE @q COLLATE NOCASE
                     OR Artist LIKE @q COLLATE NOCASE
-                    OR Tags   LIKE @q COLLATE NOCASE
+                    OR Tags   LIKE @q COLLATE NOCASE)
                 ORDER  BY Title COLLATE NOCASE
                 """;
 
@@ -46,9 +51,9 @@ namespace GoPresenter.Repositories
         /// <summary>Returns a single song by primary key, or null if not found.</summary>
         public static Song? GetById(int id)
         {
-            const string sql = """
-                SELECT Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt
-                FROM   Songs WHERE Id = @id
+            const string sql = $"""
+                SELECT {Columns}
+                FROM   Songs WHERE Id = @id AND Status <> 'deleted'
                 """;
 
             using var cmd = DatabaseService.Sqlite.CreateCommand();
@@ -63,8 +68,8 @@ namespace GoPresenter.Repositories
         public static void Insert(Song song)
         {
             const string sql = """
-                INSERT INTO Songs (Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt)
-                VALUES (@title, @artist, @lyrics, @tags, datetime('now'), datetime('now'));
+                INSERT INTO Songs (Title, Artist, Lyrics, Tags, Status, CreatedAt, UpdatedAt)
+                VALUES (@title, @artist, @lyrics, @tags, 'new', datetime('now'), datetime('now'));
                 SELECT last_insert_rowid();
                 """;
 
@@ -75,19 +80,22 @@ namespace GoPresenter.Repositories
             BindParams(cmd, song);
             song.Id = Convert.ToInt32(cmd.ExecuteScalar());
             tx.Commit();
+            song.Status = SongStatus.New;
         }
 
-        /// <summary>Updates an existing song record.</summary>
+        /// <summary>Updates an existing song record and marks it as changed since the last sync.</summary>
         public static void Update(Song song)
         {
+            // A song never pushed stays 'new' (it is still a create on the remote side).
             const string sql = """
                 UPDATE Songs
                 SET    Title     = @title,
                        Artist    = @artist,
                        Lyrics    = @lyrics,
                        Tags      = @tags,
+                       Status    = CASE WHEN Status = 'new' THEN 'new' ELSE 'modified' END,
                        UpdatedAt = datetime('now')
-                WHERE  Id = @id
+                WHERE  Id = @id AND Status <> 'deleted'
                 """;
 
             using var tx  = DatabaseService.Sqlite.BeginTransaction();
@@ -103,13 +111,19 @@ namespace GoPresenter.Repositories
                 throw new InvalidOperationException($"Song with Id={song.Id} was not found in the database.");
         }
 
-        /// <summary>Permanently deletes a song by id.</summary>
+        /// <summary>
+        /// Deletes a song by id. A song that exists on the remote is only marked 'deleted'
+        /// (and hidden) so the next sync can remove it there too; a never-pushed song is removed outright.
+        /// </summary>
         public static void Delete(int id)
         {
             using var tx  = DatabaseService.Sqlite.BeginTransaction();
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = "DELETE FROM Songs WHERE Id = @id";
+            cmd.CommandText = """
+                DELETE FROM Songs WHERE Id = @id AND RemoteId IS NULL;
+                UPDATE Songs SET Status = 'deleted', UpdatedAt = datetime('now') WHERE Id = @id;
+                """;
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             tx.Commit();
@@ -141,6 +155,8 @@ namespace GoPresenter.Repositories
                     Tags      = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
                     CreatedAt = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
                     UpdatedAt = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
+                    RemoteId  = reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
+                    Status    = reader.IsDBNull(8) ? SongStatus.New : reader.GetString(8),
                 });
             }
             return list;
