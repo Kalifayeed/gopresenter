@@ -141,57 +141,11 @@ namespace GoPresenter
                     // Bring back the running order from the last session.
                     SharedScheduleView.RestoreAutoSave();
 
-                    SharedScheduleView.ItemSelected += item =>
+                    SharedScheduleView.ItemSelected += PreviewScheduleItem;
+                    SharedScheduleView.GoLiveRequested += item =>
                     {
-                        if (item == null) return;
-                        
-                        _currentPreviewedScheduleItem = item;
-
-                        // Apply the item's custom background to the primary preview
-                        ApplyScheduleItemBackground(item, toLive: false);
-
-                        if (item.Item is Song song)
-                        {
-                            NavigateToSongs(false);
-                            _songsView?.SelectSong(song);
-                            // Ensure primary monitor/preview section updates after selection
-                            _songsView?.RefreshPreview();
-                            // Move focus so Enter key targets the correct view's go-live handler
-                            _songsView?.FocusList();
-                        }
-                        else if (item.Item is ScripturePassage passage)
-                        {
-                            NavigateToScripture(false);
-                            _scriptureView?.SelectPassage(passage);
-                            _scriptureView?.RefreshPreview();
-                            _scriptureView?.FocusList();
-                        }
-                        else if (item.Item is Announcement announcement)
-                        {
-                            NavigateToAnnouncements(false);
-                            _announcementsView?.SelectAnnouncement(announcement);
-                            // RefreshPreview ensures primary monitor is updated even if
-                            // SelectAnnouncement was called before the view's Loaded event fired.
-                            _announcementsView?.RefreshPreview();
-                            _announcementsView?.FocusList();
-                        }
-                        else if (item.Item is MediaItem media)
-                        {
-                            if (media.MediaType == "presentation")
-                            {
-                                NavigateToPresentations(false);
-                                _presentationsView?.SelectMedia(media);
-                                _presentationsView?.RefreshPreview();
-                                _presentationsView?.FocusList();
-                            }
-                            else
-                            {
-                                NavigateToMedia(false);
-                                _mediaView?.SelectMedia(media);
-                                _mediaView?.RefreshPreview();
-                                _mediaView?.FocusList();
-                            }
-                        }
+                        if (!ReferenceEquals(item, _currentPreviewedScheduleItem)) PreviewScheduleItem(item);
+                        BtnLivePrimary_Click(this, new RoutedEventArgs());
                     };
 
                     // When the user assigns / clears a background on any schedule item, apply it
@@ -214,6 +168,67 @@ namespace GoPresenter
             SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
             BlackScreenService.SettingsChanged += OnGlobalBlackScreenSettingsChanged;
         }
+
+        /// <summary>Shows a schedule item in its section and loads it into the preview.</summary>
+        private void PreviewScheduleItem(ScheduleItem item)
+        {
+            if (item == null) return;
+
+            _currentPreviewedScheduleItem = item;
+
+            // Apply the item's custom background to the primary preview
+            ApplyScheduleItemBackground(item, toLive: false);
+
+            if (item.Item is Song song)
+            {
+                NavigateToSongs(false);
+                _songsView?.SelectSong(song);
+                // Ensure primary monitor/preview section updates after selection
+                _songsView?.RefreshPreview();
+                // Focus the preview slides: arrows step slides, Enter sends the slide live
+                FocusAfterLayout(() => _songsView?.FocusPreview());
+            }
+            else if (item.Item is ScripturePassage passage)
+            {
+                NavigateToScripture(false);
+                _scriptureView?.SelectPassage(passage);
+                _scriptureView?.RefreshPreview();
+                FocusAfterLayout(() => _scriptureView?.FocusList());
+            }
+            else if (item.Item is Announcement announcement)
+            {
+                NavigateToAnnouncements(false);
+                _announcementsView?.SelectAnnouncement(announcement);
+                // RefreshPreview ensures primary monitor is updated even if
+                // SelectAnnouncement was called before the view's Loaded event fired.
+                _announcementsView?.RefreshPreview();
+                FocusAfterLayout(() => _announcementsView?.FocusList());
+            }
+            else if (item.Item is MediaItem media)
+            {
+                if (media.MediaType == "presentation")
+                {
+                    NavigateToPresentations(false);
+                    _presentationsView?.SelectMedia(media);
+                    _presentationsView?.RefreshPreview();
+                    FocusAfterLayout(() => _presentationsView?.FocusPreview());
+                }
+                else
+                {
+                    NavigateToMedia(false);
+                    _mediaView?.SelectMedia(media);
+                    _mediaView?.RefreshPreview();
+                    FocusAfterLayout(() => _mediaView?.FocusList());
+                }
+            }
+        }
+
+        /// <summary>
+        /// Runs a focus call once the newly shown view has been laid out. Focusing right away fails
+        /// when the schedule has just moved the view on screen, leaving Enter with nowhere to go.
+        /// </summary>
+        private void FocusAfterLayout(Action focus)
+            => Dispatcher.BeginInvoke(focus, System.Windows.Threading.DispatcherPriority.Input);
 
         private void OnGlobalBlackScreenSettingsChanged()
         {
@@ -2101,12 +2116,22 @@ namespace GoPresenter
                 if (e.OriginalSource is System.Windows.Controls.TextBox)
                     return;
 
-                if (MainContentArea.Content is MediaView || 
-                    MainContentArea.Content is AnnouncementsView || 
+                if (MainContentArea.Content is MediaView ||
+                    MainContentArea.Content is AnnouncementsView ||
                     MainContentArea.Content is SongsView ||
                     MainContentArea.Content is ScriptureView ||
                     MainContentArea.Content is PresentationsView)
-                    return;
+                {
+                    // The view handles Enter itself — but only when focus is inside it. Focus can be
+                    // lost when picking a schedule item moves the schedule between sections, so in that
+                    // case take the preview live from here instead of swallowing the key.
+                    var focused = System.Windows.Input.Keyboard.FocusedElement as DependencyObject;
+                    bool focusInView = focused is Visual fv &&
+                        (((Visual)MainContentArea.Content).IsAncestorOf(fv) ||
+                         GlobalPreviewContainer.IsAncestorOf(fv) || GlobalLiveContainer.IsAncestorOf(fv));
+                    if (focusInView || focused is System.Windows.Controls.Primitives.ButtonBase or ComboBox)
+                        return;
+                }
 
                 BtnLivePrimary_Click(this, new RoutedEventArgs());
                 e.Handled = true;
@@ -2674,13 +2699,9 @@ namespace GoPresenter
                 int liveIndex = SharedScheduleView.Schedule.IndexOf(_currentLiveScheduleItem);
                 if (liveIndex >= 0)
                 {
+                    // Only mark LIVE / NEXT. The preview stays on the live item so the operator can keep
+                    // stepping its slides; the next item is previewed when they select it in the schedule.
                     SharedScheduleView.UpdateScheduleMarkers(liveIndex);
-                    int nextIndex = liveIndex + 1;
-                    if (nextIndex < SharedScheduleView.Schedule.Count)
-                    {
-                        var nextItem = SharedScheduleView.Schedule[nextIndex];
-                        SharedScheduleView.ScheduleList.SelectedItem = nextItem;
-                    }
                 }
             }
             else if (_currentLiveScheduleItem != null &&

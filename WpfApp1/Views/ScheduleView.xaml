@@ -118,6 +118,7 @@
                  SelectionChanged="ScheduleList_SelectionChanged"
                  AllowDrop="True"
                  Drop="ScheduleList_Drop"
+                 MouseDoubleClick="ScheduleList_MouseDoubleClick"
                  PreviewMouseMove="ScheduleList_PreviewMouseMove"
                  PreviewMouseLeftButtonDown="ScheduleList_PreviewMouseLeftButtonDown">
             <ListBox.ItemTemplate>

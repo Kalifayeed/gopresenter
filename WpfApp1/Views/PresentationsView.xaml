@@ -264,6 +264,7 @@
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          SelectionChanged="ListPrimarySlides_SelectionChanged"
                                          PreviewMouseLeftButtonDown="ListPrimarySlides_PreviewMouseLeftButtonDown"
+                                         PreviewKeyDown="ListPrimarySlides_PreviewKeyDown"
                                          MouseDoubleClick="ListPrimarySlides_MouseDoubleClick">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>

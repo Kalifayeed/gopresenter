@@ -141,7 +141,7 @@ namespace GoPresenter.Views
         }
 
         /// <summary>Focuses the verse slide list so keyboard Enter triggers go-live.</summary>
-        public void FocusList() => SlidesListPrimary?.Focus();
+        public void FocusList() { if (SlidesListPrimary != null) GoPresenter.Helpers.ListFocus.FocusSelected(SlidesListPrimary); }
 
         public IReadOnlyList<string> GetAvailableTranslations() => ScriptureRepository.Translations;
 

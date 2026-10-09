@@ -54,6 +54,9 @@ namespace GoPresenter.Views
 
         /// <summary>Focuses the presentation list so keyboard Enter triggers go-live.</summary>
         public void FocusList() => MediaList.Focus();
+
+        /// <summary>Focuses the preview slides so the arrow keys step slides and Enter sends the slide live.</summary>
+        public void FocusPreview() => GoPresenter.Helpers.ListFocus.FocusSelected(ListPrimarySlides);
         
         public void SelectMedia(MediaItem item)
         {
@@ -476,6 +479,16 @@ namespace GoPresenter.Views
         private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
+            {
+                MakePrimarySlideLive();
+                e.Handled = true;
+            }
+        }
+
+        // The preview slides sit in the shared preview panel, outside this view, so they need their own Enter handler.
+        private void ListPrimarySlides_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
             {
                 MakePrimarySlideLive();
                 e.Handled = true;

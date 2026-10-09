@@ -21,6 +21,9 @@ namespace GoPresenter.Views
         
         public event Action<ScheduleItem>? ItemSelected;
 
+        /// <summary>Raised when the user double-clicks a schedule item to send it straight to live.</summary>
+        public event Action<ScheduleItem>? GoLiveRequested;
+
         /// <summary>Raised when the user sets or clears a custom background on a schedule item.</summary>
         public event Action<ScheduleItem>? BackgroundChanged;
 
@@ -256,6 +259,20 @@ namespace GoPresenter.Views
                 {
                     ItemSelected?.Invoke(qi);
                 }
+            }
+        }
+
+        private void ScheduleList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            // Ignore double-clicks on the row's action buttons (reorder, remove, background).
+            for (var d = e.OriginalSource as DependencyObject; d != null && d != ScheduleList; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+                if (d is Button) return;
+
+            var item = ItemsControl.ContainerFromElement(ScheduleList, e.OriginalSource as DependencyObject) as ListBoxItem;
+            if (item?.DataContext is ScheduleItem qi)
+            {
+                GoLiveRequested?.Invoke(qi);
+                e.Handled = true;
             }
         }
 

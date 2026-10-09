@@ -503,6 +503,7 @@
                                      HorizontalContentAlignment="Stretch"
                                      SelectionChanged="SlidesListPrimary_SelectionChanged"
                                      PreviewMouseLeftButtonDown="SlidesListPrimary_PreviewMouseLeftButtonDown"
+                                     PreviewKeyDown="SlidesListPrimary_PreviewKeyDown"
                                      MouseDoubleClick="SlidesListPrimary_MouseDoubleClick"
                                      SelectionMode="Single"
                                      ItemContainerStyle="{StaticResource LyricListItemStyle}"

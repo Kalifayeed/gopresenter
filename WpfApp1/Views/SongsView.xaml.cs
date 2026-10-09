@@ -50,6 +50,9 @@ namespace GoPresenter.Views
         /// <summary>Focuses the song list so keyboard Enter triggers go-live.</summary>
         public void FocusList() => SongList.Focus();
 
+        /// <summary>Focuses the preview slides so the arrow keys step slides and Enter sends the slide live.</summary>
+        public void FocusPreview() => GoPresenter.Helpers.ListFocus.FocusSelected(SlidesListPrimary);
+
         private Song? _selected;
         private Song? _liveSong;
         private bool  _isSyncing = false;
@@ -93,13 +96,16 @@ namespace GoPresenter.Views
             var match = SongList.Items.Cast<Song>().FirstOrDefault(s => s.Id == song.Id);
             if (match == null)
             {
-                RefreshList();
+                // The song may be hidden by a search — clear it so the list and search box agree.
+                if (!string.IsNullOrEmpty(TbSearch.Text)) TbSearch.Text = string.Empty;
+                else RefreshList();
                 match = SongList.Items.Cast<Song>().FirstOrDefault(s => s.Id == song.Id);
             }
             if (match != null)
             {
                 _selected = match;
                 SongList.SelectedItem = match;
+                SongList.ScrollIntoView(match);
             }
         }
 
@@ -534,6 +540,16 @@ namespace GoPresenter.Views
         private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter && e.OriginalSource is not TextBox)
+            {
+                MakePrimarySlideLive();
+                e.Handled = true;
+            }
+        }
+
+        // The preview slides sit in the shared preview panel, outside this view, so they need their own Enter handler.
+        private void SlidesListPrimary_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
             {
                 MakePrimarySlideLive();
                 e.Handled = true;
