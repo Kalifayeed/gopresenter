@@ -1,9 +1,103 @@
 <Application x:Class="GoPresenter.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:GoPresenter">
+             xmlns:local="clr-namespace:GoPresenter"
+             xmlns:helpers="clr-namespace:GoPresenter.Helpers">
     <Application.Resources>
+
+        <!-- ── Library grids (announcements, media, presentations, themes) ── -->
+        <helpers:TileWidthConverter x:Key="TileWidth" MinTileWidth="150"/>
+
+        <!-- Wraps tiles into equal-width columns that fill the list's width -->
+        <ItemsPanelTemplate x:Key="LibraryTilePanel">
+            <WrapPanel Orientation="Horizontal"
+                       ItemWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}, Converter={StaticResource TileWidth}}"/>
+        </ItemsPanelTemplate>
+
+        <!-- One card in a library grid -->
+        <Style x:Key="LibraryTileItem" TargetType="ListBoxItem">
+            <Setter Property="Foreground"   Value="#CBD5E0"/>
+            <Setter Property="Margin"       Value="4"/>
+            <Setter Property="Padding"      Value="0"/>
+            <Setter Property="Cursor"       Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd"
+                                Background="#111827"
+                                BorderBrush="#1E293B"
+                                BorderThickness="2"
+                                CornerRadius="6">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"  Value="#16213E"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2D3748"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background"  Value="#0F3460"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Thumbnail area at the top of a tile (16:9-ish, clipped to the card's corners) -->
+        <Style x:Key="LibraryTileThumb" TargetType="Border">
+            <Setter Property="Height"       Value="84"/>
+            <Setter Property="Background"   Value="#0D1117"/>
+            <Setter Property="CornerRadius" Value="4,4,0,0"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+
+        <!-- ── Quick Add / Edit / Delete bar under each library list ── -->
+        <helpers:IsNotNullConverter x:Key="IsNotNull"/>
+
+        <Style x:Key="LibraryActionBtn" TargetType="Button">
+            <Setter Property="FontFamily"      Value="Segoe UI Semibold"/>
+            <Setter Property="FontSize"        Value="11.5"/>
+            <Setter Property="Foreground"      Value="#E2E8F0"/>
+            <Setter Property="Background"      Value="#2D3748"/>
+            <Setter Property="Padding"         Value="9,4"/>
+            <Setter Property="Margin"          Value="6,0,0,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LibraryAddBtn" TargetType="Button" BasedOn="{StaticResource LibraryActionBtn}">
+            <Setter Property="Background" Value="#276749"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style x:Key="LibraryDeleteBtn" TargetType="Button" BasedOn="{StaticResource LibraryActionBtn}">
+            <Setter Property="Foreground" Value="#FC8181"/>
+        </Style>
 
     </Application.Resources>
 </Application>
-

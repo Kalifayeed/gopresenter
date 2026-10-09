@@ -160,62 +160,55 @@
                      Background="Transparent"
                      BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ItemContainerStyle="{StaticResource SongListItem}"
+                     ItemContainerStyle="{StaticResource LibraryTileItem}"
+                     ItemsPanel="{StaticResource LibraryTilePanel}"
+                     Padding="4"
                      SelectionChanged="MediaList_SelectionChanged"
                      PreviewMouseLeftButtonDown="MediaList_PreviewMouseLeftButtonDown"
                      MouseDoubleClick="MediaList_MouseDoubleClick">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="36"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Type icon -->
-                            <TextBlock Grid.Column="0"
-                                       Text="{Binding TypeIcon}"
-                                       FontSize="22"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"/>
-
-                            <!-- Main info -->
-                            <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
+                        <StackPanel ToolTip="{Binding Label}">
+                            <Border Style="{StaticResource LibraryTileThumb}">
+                                <Grid>
+                                    <!-- Type icon shows until (or unless) a thumbnail loads over it -->
+                                    <TextBlock Text="{Binding TypeIcon}" FontSize="30" Opacity="0.75"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Margin="8,6,8,7">
                                 <TextBlock Text="{Binding Label}"
-                                           FontFamily="Segoe UI Semibold"
-                                           FontSize="13"
-                                           Foreground="#E2E8F0"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding FileName}"
-                                           FontFamily="Segoe UI"
-                                           FontSize="11"
-                                           Foreground="#4A5568"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="0,2,0,0"/>
+                                           FontFamily="Segoe UI Semibold" FontSize="12"
+                                           Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding FileSizeDisplay}"
+                                           FontFamily="Segoe UI" FontSize="10.5"
+                                           Foreground="#718096" Margin="0,2,0,0"/>
                             </StackPanel>
-
-                            <!-- File size -->
-                            <TextBlock Grid.Column="2"
-                                       Text="{Binding FileSizeDisplay}"
-                                       FontFamily="Segoe UI"
-                                       FontSize="11"
-                                       Foreground="#4A5568"
-                                       VerticalAlignment="Center"/>
-                        </Grid>
+                        </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <!-- Status bar -->
+            <!-- Status bar + quick Add / Edit / Delete -->
             <Border Grid.Row="5" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
-                <TextBlock x:Name="TbMediaCount"
-                           FontFamily="Segoe UI"
-                           FontSize="12"
-                           Foreground="#4A5568"
-                           Text="0 items"/>
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="＋ Add" Style="{StaticResource LibraryAddBtn}"
+                                ToolTip="Add a new item" Click="BtnAdd_Click"/>
+                        <Button Content="✎ Edit" Style="{StaticResource LibraryActionBtn}"
+                                ToolTip="Edit the selected item" Click="BtnDetailEdit_Click"
+                                IsEnabled="{Binding SelectedItem, ElementName=MediaList, Converter={StaticResource IsNotNull}}"/>
+                        <Button Content="🗑 Delete" Style="{StaticResource LibraryDeleteBtn}"
+                                ToolTip="Delete the selected item" Click="BtnDelete_Click"
+                                IsEnabled="{Binding SelectedItem, ElementName=MediaList, Converter={StaticResource IsNotNull}}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TbMediaCount" FontFamily="Segoe UI" FontSize="12" Foreground="#4A5568" Text="0 items"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
             </Border>
         </Grid>
 

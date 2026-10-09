@@ -40,6 +40,18 @@ namespace GoPresenter.Models
             }
         }
 
+        /// <summary>
+        /// Grid thumbnail: the image itself, a presentation's first exported slide, or the
+        /// Windows thumbnail of a video. Null for feeds and audio. Slow — bind with IsAsync.
+        /// </summary>
+        public System.Windows.Media.ImageSource? Thumbnail => MediaType switch
+        {
+            "image"        => GoPresenter.Helpers.Thumbnails.Load(FilePath),
+            "presentation" => GoPresenter.Helpers.Thumbnails.Load(GoPresenter.Helpers.SlideCache.GetFirstSlide(FilePath) ?? FilePath),
+            "video"        => GoPresenter.Helpers.Thumbnails.Load(FilePath),
+            _              => null
+        };
+
         /// <summary>Emoji icon representing the media type.</summary>
         public string TypeIcon => MediaType switch
         {

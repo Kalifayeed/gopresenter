@@ -364,6 +364,7 @@
                     <Button x:Name="BtnThemes"        Content="🎨  Themes"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnSettings"      Content="🖥️  Monitors"        Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="12,0,0,0"/>
                     <Button x:Name="BtnEmergency"     Content="🚨  Emergency"      Style="{StaticResource NavButtonStyle}" Click="BtnEmergency_Click" Margin="12,0,0,0" Foreground="#F56565"/>
+                    <Button x:Name="BtnQuickBackground" Content="🖼  Background"    Style="{StaticResource NavButtonStyle}" Click="BtnQuickBackground_Click" Margin="6,0,0,0" ToolTip="Quickly switch the output background"/>
                 </StackPanel>
 
                 <!-- Output status indicator -->
@@ -934,6 +935,61 @@
                             </Button>
                         </StackPanel>
                     </StackPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ═══════════════════════  QUICK BACKGROUND POPUP  ═══════════════════════ -->
+        <Popup x:Name="QuickBackgroundPopup"
+               PlacementTarget="{Binding ElementName=BtnQuickBackground}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+                    CornerRadius="10" Padding="14" Width="480">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
+                </Border.Effect>
+                <StackPanel>
+                    <DockPanel Margin="4,0,4,10" LastChildFill="False">
+                        <TextBlock Text="🖼 Quick Background" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
+                                   Foreground="#E2E8F0" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="Manage themes…" Style="{StaticResource LibraryActionBtn}"
+                                Click="BtnQuickBackgroundManage_Click"/>
+                    </DockPanel>
+                    <TextBlock x:Name="TbQuickBackgroundEmpty" Margin="4,8" Visibility="Collapsed"
+                               Text="No themes yet — add background images in Themes."
+                               FontFamily="Segoe UI" FontSize="12" Foreground="#718096"/>
+                    <ListBox x:Name="QuickBackgroundList"
+                             MaxHeight="360"
+                             Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemContainerStyle="{StaticResource LibraryTileItem}"
+                             SelectionChanged="QuickBackgroundList_SelectionChanged">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" ItemWidth="148"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel ToolTip="{Binding Name}">
+                                    <Border Style="{StaticResource LibraryTileThumb}" Height="76">
+                                        <Grid>
+                                            <TextBlock Text="🎨" FontSize="26" Opacity="0.75"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" Margin="8,5,8,6"
+                                               FontFamily="Segoe UI Semibold" FontSize="11.5"
+                                               Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </StackPanel>
             </Border>
         </Popup>

@@ -204,72 +204,68 @@
                      Background="Transparent"
                      BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ItemContainerStyle="{StaticResource ThemeListItem}"
+                     ItemContainerStyle="{StaticResource LibraryTileItem}"
+                     ItemsPanel="{StaticResource LibraryTilePanel}"
+                     Padding="4"
                      SelectionChanged="ThemeList_SelectionChanged"
                      MouseDoubleClick="ThemeList_MouseDoubleClick">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Color swatch placeholder (updated in code-behind) -->
-                            <Border Grid.Column="0"
-                                    Width="24" Height="24"
-                                    CornerRadius="4"
-                                    Background="#2D3748"
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    x:Name="ItemSwatch"/>
-
-                            <!-- Theme name -->
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding Name}"
-                                       FontFamily="Segoe UI Semibold"
-                                       FontSize="13"
-                                       Foreground="#E2E8F0"
-                                       VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"/>
-
-                            <!-- DEFAULT badge -->
-                            <Border Grid.Column="2"
-                                    Background="#276749"
-                                    CornerRadius="10"
-                                    Padding="6,2"
-                                    VerticalAlignment="Center"
-                                    Margin="6,0,0,0">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsDefault}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <TextBlock Text="DEFAULT"
-                                           FontFamily="Segoe UI Semibold"
-                                           FontSize="10"
-                                           Foreground="White"/>
+                        <StackPanel ToolTip="{Binding Name}">
+                            <Border Style="{StaticResource LibraryTileThumb}">
+                                <Grid>
+                                    <TextBlock Text="🎨" FontSize="30" Opacity="0.75"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
                             </Border>
-                        </Grid>
+                            <DockPanel Margin="8,6,8,7" LastChildFill="True">
+                                <!-- DEFAULT badge -->
+                                <Border DockPanel.Dock="Right"
+                                        Background="#276749" CornerRadius="8" Padding="5,1"
+                                        VerticalAlignment="Center" Margin="4,0,0,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="DEFAULT" FontFamily="Segoe UI Semibold"
+                                               FontSize="9.5" Foreground="White"/>
+                                </Border>
+                                <TextBlock Text="{Binding Name}"
+                                           FontFamily="Segoe UI Semibold" FontSize="12"
+                                           Foreground="#E2E8F0" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <!-- Status bar -->
+            <!-- Status bar + quick Add / Edit / Delete -->
             <Border Grid.Row="5" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
-                <TextBlock x:Name="TbThemeCount"
-                           FontFamily="Segoe UI"
-                           FontSize="12"
-                           Foreground="#4A5568"
-                           Text="0 themes"/>
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="＋ Add" Style="{StaticResource LibraryAddBtn}"
+                                ToolTip="Add a new item" Click="BtnAdd_Click"/>
+                        <Button Content="✎ Edit" Style="{StaticResource LibraryActionBtn}"
+                                ToolTip="Edit the selected item" Click="BtnEdit_Click"
+                                IsEnabled="{Binding SelectedItem, ElementName=ThemeList, Converter={StaticResource IsNotNull}}"/>
+                        <Button Content="🗑 Delete" Style="{StaticResource LibraryDeleteBtn}"
+                                ToolTip="Delete the selected item" Click="BtnDelete_Click"
+                                IsEnabled="{Binding SelectedItem, ElementName=ThemeList, Converter={StaticResource IsNotNull}}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TbThemeCount" FontFamily="Segoe UI" FontSize="12" Foreground="#4A5568" Text="0 themes"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
             </Border>
         </Grid>
 

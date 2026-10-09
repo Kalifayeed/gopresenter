@@ -12,6 +12,9 @@ namespace GoPresenter.Models
         public string? BackgroundImagePath { get; set; }
         public bool    IsDefault           { get; set; } = false;
 
+        /// <summary>Grid thumbnail of the background image. Bind with IsAsync.</summary>
+        public System.Windows.Media.ImageSource? Thumbnail => GoPresenter.Helpers.Thumbnails.Load(BackgroundImagePath);
+
         public override string ToString() => Name;
     }
 }

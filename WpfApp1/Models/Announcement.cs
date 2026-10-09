@@ -23,6 +23,9 @@ namespace GoPresenter.Models
         /// <summary>Human-readable active/inactive label for list display.</summary>
         public string StatusLabel => IsActive ? "Active" : "Inactive";
 
+        /// <summary>Grid thumbnail of a picture announcement; null for text ones. Bind with IsAsync.</summary>
+        public System.Windows.Media.ImageSource? Thumbnail => GoPresenter.Helpers.Thumbnails.Load(ImagePath);
+
         /// <summary>
         /// Describes the date range in a friendly format:
         /// • Both dates  → "StartDate – EndDate"

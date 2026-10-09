@@ -440,15 +440,24 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <!-- Status bar -->
+            <!-- Status bar + quick Add / Edit / Delete -->
             <Border Grid.Row="5" Background="#16213E"
                     BorderBrush="#1E293B" BorderThickness="0,1,0,0"
                     Padding="12,6">
-                <TextBlock x:Name="TbSongCount"
-                           FontFamily="Segoe UI"
-                           FontSize="12"
-                           Foreground="#4A5568"
-                           Text="0 songs"/>
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="＋ Add" Style="{StaticResource LibraryAddBtn}"
+                                ToolTip="Add a new item" Click="BtnAdd_Click"/>
+                        <Button Content="✎ Edit" Style="{StaticResource LibraryActionBtn}"
+                                ToolTip="Edit the selected item" Click="BtnEdit_Click"
+                                IsEnabled="{Binding SelectedItem, ElementName=SongList, Converter={StaticResource IsNotNull}}"/>
+                        <Button Content="🗑 Delete" Style="{StaticResource LibraryDeleteBtn}"
+                                ToolTip="Delete the selected item" Click="BtnDelete_Click"
+                                IsEnabled="{Binding SelectedItem, ElementName=SongList, Converter={StaticResource IsNotNull}}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TbSongCount" FontFamily="Segoe UI" FontSize="12" Foreground="#4A5568" Text="0 songs"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
             </Border>
         </Grid>
 

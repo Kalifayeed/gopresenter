@@ -41,6 +41,9 @@ namespace GoPresenter.Views
         }
 
         public void UploadImage() => BtnAdd_Click(this, new RoutedEventArgs());
+
+        /// <summary>Re-reads the themes, e.g. after the default was changed from the header.</summary>
+        public void Reload() => RefreshList(TbSearch.Text);
         public void DeleteTheme() => BtnDelete_Click(this, new RoutedEventArgs());
         public void SetDefaultTheme() => BtnSetDefault_Click(this, new RoutedEventArgs());
         public void ApplyTheme() => BtnApplyTheme_Click(this, new RoutedEventArgs());
@@ -137,6 +140,23 @@ namespace GoPresenter.Views
                     MessageBox.Show($"Failed to save theme.\n\n{ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
+        }
+
+        private void BtnEdit_Click(object sender, RoutedEventArgs e)
+        {
+            ThemesPopup.IsOpen = false;
+            if (_selected == null) return;
+
+            // Edit a fresh copy so cancelling leaves the listed theme untouched.
+            var theme = ThemeRepository.GetById(_selected.Id);
+            if (theme == null) return;
+
+            var dlg = new ThemeEditDialog(theme) { Owner = Window.GetWindow(this) };
+            if (dlg.ShowDialog() != true) return;
+
+            _selected = theme;
+            RefreshList(TbSearch.Text);
+            ShowDetail(theme);
         }
 
         private void BtnDelete_Click(object sender, RoutedEventArgs e)

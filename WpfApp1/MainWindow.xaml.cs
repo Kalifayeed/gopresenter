@@ -1227,6 +1227,70 @@ namespace GoPresenter
             EmergencyPopup.IsOpen = false;
         }
 
+        // ── Quick background ──────────────────────────────────────────────────
+
+        private bool _fillingQuickBackgrounds;
+
+        private void BtnQuickBackground_Click(object sender, RoutedEventArgs e)
+        {
+            if (QuickBackgroundPopup.IsOpen)
+            {
+                QuickBackgroundPopup.IsOpen = false;
+                return;
+            }
+
+            _fillingQuickBackgrounds = true;
+            try
+            {
+                var themes = GoPresenter.Repositories.ThemeRepository.GetAll();
+                QuickBackgroundList.ItemsSource  = themes;
+                QuickBackgroundList.SelectedItem = themes.FirstOrDefault(t => t.IsDefault);
+                TbQuickBackgroundEmpty.Visibility = themes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                QuickBackgroundList.Visibility    = themes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            }
+            finally
+            {
+                _fillingQuickBackgrounds = false;
+            }
+            QuickBackgroundPopup.IsOpen = true;
+        }
+
+        private void QuickBackgroundList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_fillingQuickBackgrounds || QuickBackgroundList.SelectedItem is not Theme theme) return;
+
+            // Slides fall back to the default theme's background, so make the pick the default —
+            // otherwise the next slide change would bring the old background back.
+            try
+            {
+                theme.IsDefault = true;
+                GoPresenter.Repositories.ThemeRepository.Update(theme);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not switch the background.\n\n{ex.Message}", "Background",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            // Show it now unless that would cut into blackout, a live feed, or live media / slides
+            // (they keep their own picture; the new background appears with the next song or verse).
+            var live = _secondaryFullContent;
+            bool textOrNothingLive = live == null ||
+                                     !(live.StartsWith("MEDIA:") || live.StartsWith("ANN:") || live.StartsWith("PPT:"));
+            if (!_isBlackout && !_isLiveFeedPlaying && textOrNothingLive)
+                OnThemeOutput(theme);
+
+            _themesView?.Reload();
+            QuickBackgroundPopup.IsOpen = false;
+        }
+
+        private void BtnQuickBackgroundManage_Click(object sender, RoutedEventArgs e)
+        {
+            QuickBackgroundPopup.IsOpen = false;
+            NavigateToThemes();
+        }
+
         private void TxtEmergencyMessage_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (e.Key == System.Windows.Input.Key.Enter &&

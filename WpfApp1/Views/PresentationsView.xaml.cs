@@ -239,15 +239,7 @@ namespace GoPresenter.Views
         private List<SlideItem> ExtractSlides(string path)
         {
             var result = new List<SlideItem>();
-            string tempDir = Path.Combine(Path.GetTempPath(), "GoPresenter_Slides");
-            Directory.CreateDirectory(tempDir);
-            
-            // string.GetHashCode() is randomised per process in .NET, so it can't key a disk
-            // cache. Use a stable hash of the path + last write time, which also invalidates
-            // the cache when the presentation is edited.
-            string cacheKey = $"{Path.GetFullPath(path).ToLowerInvariant()}|{File.GetLastWriteTimeUtc(path).Ticks}";
-            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(cacheKey)))[..16];
-            string cacheFolder = Path.Combine(tempDir, Path.GetFileNameWithoutExtension(path) + "_" + hash);
+            string cacheFolder = GoPresenter.Helpers.SlideCache.GetFolder(path);
             Directory.CreateDirectory(cacheFolder);
 
             // Fast path: slides already exported for this exact file version.
