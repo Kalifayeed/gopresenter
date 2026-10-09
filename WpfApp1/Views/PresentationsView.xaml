@@ -172,19 +172,19 @@
                             <Border Style="{StaticResource LibraryTileThumb}">
                                 <Grid>
                                     <!-- Type icon shows until (or unless) a thumbnail loads over it -->
-                                    <TextBlock Text="{Binding TypeIcon}" FontSize="30" Opacity="0.75"
+                                    <TextBlock Text="{Binding TypeIcon}" FontSize="20" Opacity="0.75"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <StackPanel Margin="8,6,8,7">
+                            <StackPanel Margin="5,3,5,4">
                                 <TextBlock Text="{Binding Label}"
-                                           FontFamily="Segoe UI Semibold" FontSize="12"
+                                           FontFamily="Segoe UI Semibold" FontSize="10.5"
                                            Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding FileSizeDisplay}"
-                                           FontFamily="Segoe UI" FontSize="10.5"
-                                           Foreground="#718096" Margin="0,2,0,0"/>
+                                           FontFamily="Segoe UI" FontSize="9"
+                                           Foreground="#718096" Margin="0,1,0,0"/>
                             </StackPanel>
                         </StackPanel>
                     </DataTemplate>

@@ -209,21 +209,21 @@
                             <Border Style="{StaticResource LibraryTileThumb}">
                                 <Grid>
                                     <!-- Text announcements show their message; picture ones are covered by the image -->
-                                    <TextBlock Text="{Binding Body}" Margin="8,6"
-                                               FontFamily="Segoe UI" FontSize="10" Foreground="#A0AEC0"
+                                    <TextBlock Text="{Binding Body}" Margin="4,3"
+                                               FontFamily="Segoe UI" FontSize="8" Foreground="#A0AEC0"
                                                TextWrapping="Wrap" TextTrimming="WordEllipsis" TextAlignment="Center"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <StackPanel Margin="8,6,8,7">
+                            <StackPanel Margin="5,3,5,4">
                                 <TextBlock Text="{Binding Title}"
-                                           FontFamily="Segoe UI Semibold" FontSize="12"
+                                           FontFamily="Segoe UI Semibold" FontSize="10.5"
                                            Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
-                                <DockPanel Margin="0,4,0,0" LastChildFill="True">
+                                <DockPanel Margin="0,2,0,0" LastChildFill="True">
                                     <!-- Active badge -->
-                                    <Border DockPanel.Dock="Left" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                                    <Border DockPanel.Dock="Left" CornerRadius="3" Padding="3,0" VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="Background" Value="#276749"/>
@@ -235,13 +235,13 @@
                                             </Style>
                                         </Border.Style>
                                         <TextBlock Text="{Binding StatusLabel}"
-                                                   FontFamily="Segoe UI" FontSize="9.5"
+                                                   FontFamily="Segoe UI" FontSize="8"
                                                    FontWeight="SemiBold" Foreground="White"/>
                                     </Border>
                                     <!-- Date range -->
                                     <TextBlock Text="{Binding DateRangeDisplay}"
-                                               FontFamily="Segoe UI" FontSize="10"
-                                               Foreground="#718096" Margin="6,0,0,0"
+                                               FontFamily="Segoe UI" FontSize="8.5"
+                                               Foreground="#718096" Margin="4,0,0,0"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
                             </StackPanel>
@@ -354,7 +354,7 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,0">
                                 <StackPanel>
@@ -391,7 +391,7 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                                <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                                <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,0">
                                 <StackPanel>

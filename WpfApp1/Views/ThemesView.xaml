@@ -214,16 +214,16 @@
                         <StackPanel ToolTip="{Binding Name}">
                             <Border Style="{StaticResource LibraryTileThumb}">
                                 <Grid>
-                                    <TextBlock Text="🎨" FontSize="30" Opacity="0.75"
+                                    <TextBlock Text="🎨" FontSize="20" Opacity="0.75"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <DockPanel Margin="8,6,8,7" LastChildFill="True">
+                            <DockPanel Margin="5,3,5,4" LastChildFill="True">
                                 <!-- DEFAULT badge -->
                                 <Border DockPanel.Dock="Right"
-                                        Background="#276749" CornerRadius="8" Padding="5,1"
+                                        Background="#276749" CornerRadius="6" Padding="3,0"
                                         VerticalAlignment="Center" Margin="4,0,0,0">
                                     <Border.Style>
                                         <Style TargetType="Border">
@@ -236,10 +236,10 @@
                                         </Style>
                                     </Border.Style>
                                     <TextBlock Text="DEFAULT" FontFamily="Segoe UI Semibold"
-                                               FontSize="9.5" Foreground="White"/>
+                                               FontSize="7.5" Foreground="White"/>
                                 </Border>
                                 <TextBlock Text="{Binding Name}"
-                                           FontFamily="Segoe UI Semibold" FontSize="12"
+                                           FontFamily="Segoe UI Semibold" FontSize="10.5"
                                            Foreground="#E2E8F0" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"/>
                             </DockPanel>

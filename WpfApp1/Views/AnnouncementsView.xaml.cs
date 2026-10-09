@@ -136,15 +136,18 @@ namespace GoPresenter.Views
                 announcements = announcements.Where(a => !string.IsNullOrEmpty(a.ImagePath)).ToList();
             }
 
+            // Swapping the source clears the selection, which resets _selected — remember it first
+            // so the item survives (e.g. one just picked from the schedule before this view appeared).
+            var keep = _selected;
             AnnList.ItemsSource = announcements;
             TbAnnCount.Text     = announcements.Count == 1
                 ? "1 announcement"
                 : $"{announcements.Count} announcements";
 
             // Re-select previously selected item if it still exists
-            if (_selected != null)
+            if (keep != null)
             {
-                var match = announcements.FirstOrDefault(a => a.Id == _selected.Id);
+                var match = announcements.FirstOrDefault(a => a.Id == keep.Id);
                 AnnList.SelectedItem = match;
             }
         }

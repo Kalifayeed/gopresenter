@@ -6,7 +6,7 @@
     <Application.Resources>
 
         <!-- ── Library grids (announcements, media, presentations, themes) ── -->
-        <helpers:TileWidthConverter x:Key="TileWidth" MinTileWidth="150"/>
+        <helpers:TileWidthConverter x:Key="TileWidth" MinTileWidth="84"/>
 
         <!-- Wraps tiles into equal-width columns that fill the list's width -->
         <ItemsPanelTemplate x:Key="LibraryTilePanel">
@@ -17,7 +17,7 @@
         <!-- One card in a library grid -->
         <Style x:Key="LibraryTileItem" TargetType="ListBoxItem">
             <Setter Property="Foreground"   Value="#CBD5E0"/>
-            <Setter Property="Margin"       Value="4"/>
+            <Setter Property="Margin"       Value="2"/>
             <Setter Property="Padding"      Value="0"/>
             <Setter Property="Cursor"       Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -28,8 +28,8 @@
                         <Border x:Name="Bd"
                                 Background="#111827"
                                 BorderBrush="#1E293B"
-                                BorderThickness="2"
-                                CornerRadius="6">
+                                BorderThickness="1.5"
+                                CornerRadius="5">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -47,9 +47,9 @@
             </Setter>
         </Style>
 
-        <!-- Thumbnail area at the top of a tile (16:9-ish, clipped to the card's corners) -->
+        <!-- Thumbnail area at the top of a tile, clipped to the card's corners -->
         <Style x:Key="LibraryTileThumb" TargetType="Border">
-            <Setter Property="Height"       Value="84"/>
+            <Setter Property="Height"       Value="52"/>
             <Setter Property="Background"   Value="#0D1117"/>
             <Setter Property="CornerRadius" Value="4,4,0,0"/>
             <Setter Property="ClipToBounds" Value="True"/>

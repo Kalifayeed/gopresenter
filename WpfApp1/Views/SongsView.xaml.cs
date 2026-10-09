@@ -200,12 +200,15 @@ namespace GoPresenter.Views
                 ? SongRepository.GetAll()
                 : SongRepository.Search(query);
 
+            // Swapping the source clears the selection, which resets _selected — remember it first
+            // so the item survives (e.g. one just picked from the schedule before this view appeared).
+            var keep = _selected;
             SongList.ItemsSource = songs;
             TbSongCount.Text     = songs.Count == 1 ? "1 song" : $"{songs.Count} songs";
 
-            if (_selected != null)
+            if (keep != null)
             {
-                var match = songs.FirstOrDefault(s => s.Id == _selected.Id);
+                var match = songs.FirstOrDefault(s => s.Id == keep.Id);
                 SongList.SelectedItem = match;
             }
         }

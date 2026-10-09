@@ -262,13 +262,16 @@ namespace GoPresenter.Views
                 }
             }
 
+            // Swapping the source clears the selection, which resets _selected — remember it first
+            // so the item survives (e.g. one just picked from the schedule before this view appeared).
+            var keep = _selected;
             MediaList.ItemsSource = items;
             TbMediaCount.Text     = items.Count == 1 ? "1 item" : $"{items.Count} items";
 
             // Re-select previously selected item if it still exists
-            if (_selected != null)
+            if (keep != null)
             {
-                var match = items.FirstOrDefault(m => m.Id == _selected.Id);
+                var match = items.FirstOrDefault(m => m.Id == keep.Id);
                 MediaList.SelectedItem = match;
             }
         }

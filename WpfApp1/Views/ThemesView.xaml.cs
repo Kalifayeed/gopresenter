@@ -54,12 +54,15 @@ namespace GoPresenter.Views
                 ? ThemeRepository.GetAll()
                 : ThemeRepository.GetAll().Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
+            // Swapping the source clears the selection, which resets _selected — remember it first
+            // so the item survives (e.g. one just picked from the schedule before this view appeared).
+            var keep = _selected;
             ThemeList.ItemsSource = themes;
             TbThemeCount.Text = themes.Count == 1 ? "1 theme" : $"{themes.Count} themes";
 
-            if (_selected != null)
+            if (keep != null)
             {
-                ThemeList.SelectedItem = themes.FirstOrDefault(t => t.Id == _selected.Id);
+                ThemeList.SelectedItem = themes.FirstOrDefault(t => t.Id == keep.Id);
             }
         }
 
