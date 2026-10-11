@@ -81,6 +81,7 @@ namespace GoPresenter.Repositories
             song.Id = Convert.ToInt32(cmd.ExecuteScalar());
             tx.Commit();
             song.Status = SongStatus.New;
+            SongSyncService.RequestSync();
         }
 
         /// <summary>Updates an existing song record and marks it as changed since the last sync.</summary>
@@ -109,6 +110,7 @@ namespace GoPresenter.Repositories
 
             if (affected == 0)
                 throw new InvalidOperationException($"Song with Id={song.Id} was not found in the database.");
+            SongSyncService.RequestSync();
         }
 
         /// <summary>
@@ -127,6 +129,7 @@ namespace GoPresenter.Repositories
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             tx.Commit();
+            SongSyncService.RequestSync();
         }
 
 

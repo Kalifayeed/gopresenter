@@ -57,6 +57,9 @@ namespace GoPresenter
             // Initialize databases on startup
             DatabaseService.Initialize();
 
+            // Push local song changes and pull songs added at other branches (quietly skipped when offline).
+            SongSyncService.Start();
+
             _outputWindow = new OutputWindow();
             _confidenceWindow = new ConfidenceWindow();
             

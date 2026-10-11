@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Remote song database credentials (embedded at build time)
+WpfApp1/RemoteDb.txt

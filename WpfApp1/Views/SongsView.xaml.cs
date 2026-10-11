@@ -82,6 +82,9 @@ namespace GoPresenter.Views
             }
             
             Loaded += (_, _) => RefreshList();
+            // Songs pulled from the remote library arrive on a background thread.
+            GoPresenter.Data.SongSyncService.SongsChanged += () =>
+                Dispatcher.BeginInvoke(() => { if (IsLoaded) RefreshList(TbSearch.Text); });
             CbFontColor.SelectedIndex = 0;
             CbReferenceFontSize.SelectedIndex = 6;
             CbReferenceColor.SelectedIndex = 2;
