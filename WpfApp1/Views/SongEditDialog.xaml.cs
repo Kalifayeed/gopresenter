@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using GoPresenter.Data;
 using GoPresenter.Helpers;
 using GoPresenter.Models;
 
@@ -23,6 +24,7 @@ namespace GoPresenter.Views
         private string _snapArtist = string.Empty;
         private string _snapLyrics = string.Empty;
         private string _snapTags   = string.Empty;
+        private bool   _snapScopeIsBranch;
 
         // True once the user has actually modified anything.
         private bool _isDirty;
@@ -59,7 +61,8 @@ namespace GoPresenter.Views
                 Lyrics = song.Lyrics,
                 Tags   = song.Tags,
                 RemoteId = song.RemoteId,
-                Status   = song.Status
+                Status   = song.Status,
+                BranchId = song.BranchId
             };
             BtnSave.Content = "Save Changes";
         }
@@ -75,6 +78,17 @@ namespace GoPresenter.Views
             TbArtist.Text = _working.Artist;
             TbLyrics.Text = _working.Lyrics;
             TbTags.Text   = _working.Tags;
+
+            // The scope choice only makes sense once this install belongs to an organization with a
+            // registered branch; otherwise there's nothing to scope a song to besides "everyone".
+            if (TenantService.IsConfigured && TenantService.BranchId != null)
+            {
+                PanelScope.Visibility = Visibility.Visible;
+                RbScopeBranch.Content = $"This Branch Only ({TenantService.BranchName})";
+                bool isBranchScoped = _working.BranchId.Length > 0;
+                RbScopeBranch.IsChecked = isBranchScoped;
+                RbScopeOrg.IsChecked = !isBranchScoped;
+            }
 
             // Snapshot clean state AFTER populating (so programmatic fill doesn't mark dirty)
             TakeSnapshot();
@@ -138,6 +152,7 @@ namespace GoPresenter.Views
             _snapArtist = TbArtist.Text;
             _snapLyrics = TbLyrics.Text;
             _snapTags   = TbTags.Text;
+            _snapScopeIsBranch = RbScopeBranch.IsChecked == true;
         }
 
         private void MarkDirty()
@@ -146,8 +161,11 @@ namespace GoPresenter.Views
             _isDirty = TbTitle.Text  != _snapTitle
                     || TbArtist.Text != _snapArtist
                     || TbLyrics.Text != _snapLyrics
-                    || TbTags.Text   != _snapTags;
+                    || TbTags.Text   != _snapTags
+                    || RbScopeBranch.IsChecked == true != _snapScopeIsBranch;
         }
+
+        private void RbScope_Checked(object sender, RoutedEventArgs e) => MarkDirty();
 
         /// <summary>One card in the slide preview.</summary>
         public sealed record SlidePreview(string Number, string Text, string Warning);
@@ -213,6 +231,8 @@ namespace GoPresenter.Views
             _working.Artist = TbArtist.Text.Trim();
             _working.Lyrics = TbLyrics.Text;
             _working.Tags   = TbTags.Text.Trim();
+            if (PanelScope.Visibility == Visibility.Visible)
+                _working.BranchId = RbScopeBranch.IsChecked == true ? (TenantService.BranchId?.ToString() ?? string.Empty) : string.Empty;
 
             Result          = _working;
             _saveTriggered  = true;

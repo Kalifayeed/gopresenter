@@ -1,6 +1,7 @@
 using System.Windows;
 using GoPresenter.Data;
 using GoPresenter.Helpers;
+using GoPresenter.Views;
 using WpfScreenHelper;
 
 namespace GoPresenter
@@ -57,7 +58,17 @@ namespace GoPresenter
             // Initialize databases on startup
             DatabaseService.Initialize();
 
-            // Push local song changes and pull songs added at other branches (quietly skipped when offline).
+            // Installs that were already syncing songs before organizations/branches existed are folded
+            // into the default organization automatically; everyone else is asked to set one up.
+            TenantService.AdoptDefaultOrganizationIfUpgrading();
+            if (!TenantService.IsConfigured)
+            {
+                var setup = new OrganizationSetupWindow(null);
+                setup.ShowDialog();
+            }
+
+            // Push local song changes and pull songs added at other branches (quietly skipped when offline
+            // or when no organization has been set up yet).
             SongSyncService.Start();
 
             _outputWindow = new OutputWindow();

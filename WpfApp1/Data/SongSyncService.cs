@@ -1,6 +1,5 @@
 using System.IO;
 using System.Net.NetworkInformation;
-using System.Reflection;
 using GoPresenter.Models;
 using GoPresenter.Repositories;
 using Microsoft.Data.Sqlite;
@@ -10,21 +9,22 @@ namespace GoPresenter.Data
 {
     /// <summary>
     /// Keeps the local Songs table in step with the shared remote PostgreSQL song library,
-    /// so every branch sees songs added elsewhere.
+    /// so every branch of the same organization sees songs added elsewhere.
     ///
-    /// A sync pushes local changes first (Status 'new' / 'modified' / 'deleted'), then pulls every
-    /// remote row whose <c>rev</c> is above the last one seen. Runs at startup, shortly after any
-    /// local song change, when the network comes back, and every few minutes. Offline is not an
-    /// error: the pending changes simply wait for the next attempt.
+    /// Every song belongs to exactly one organization (<see cref="TenantService"/>), and is either
+    /// shared with every branch of that organization or kept to the one branch that created it
+    /// (<see cref="Song.BranchId"/>). A sync pushes local changes first (Status 'new' / 'modified' /
+    /// 'deleted'), then pulls every remote row in scope whose <c>rev</c> is above the last one seen.
+    /// Runs at startup, shortly after any local song change, when the network comes back, and every
+    /// few minutes. Offline is not an error: the pending changes simply wait for the next attempt, and
+    /// a sync quietly does nothing until an organization has been set up (<see cref="TenantService.IsConfigured"/>).
     ///
     /// Lyrics, titles and tags are copied verbatim in both directions (no trimming or newline
     /// changes) so slide breaks and line layout look the same on every machine.
     /// </summary>
     public static class SongSyncService
     {
-        /// <summary>Setting that overrides the built-in connection (postgres:// URL or Npgsql string).</summary>
-        public const string ConnectionSettingKey = "RemoteSongDb";
-        private const string LastRevSettingKey = "RemoteSongDbLastRev";
+        private const string LastRevSettingKeyPrefix = "RemoteSongDbLastRev";
 
         private static readonly TimeSpan Debounce     = TimeSpan.FromSeconds(3);
         private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(5);
@@ -33,21 +33,13 @@ namespace GoPresenter.Data
         private static readonly object Gate = new();
         private static Timer? _debounceTimer;
         private static Timer? _pollTimer;
-        private static string? _connectionString;
 
         /// <summary>Raised (on a background thread) after a pull changed the local song library.</summary>
         public static event Action? SongsChanged;
 
-        /// <summary>Starts the startup sync and the background triggers. Call once after <see cref="DatabaseService.Initialize"/>.</summary>
+        /// <summary>Starts the background triggers (poll timer + network-came-back). Call once after <see cref="DatabaseService.Initialize"/>.</summary>
         public static void Start()
         {
-            _connectionString = ResolveConnectionString();
-            if (_connectionString == null)
-            {
-                Log("no remote connection configured; song sync disabled");
-                return;
-            }
-
             NetworkChange.NetworkAvailabilityChanged += (_, e) => { if (e.IsAvailable) RequestSync(); };
             _pollTimer = new Timer(_ => _ = SyncNowAsync(), null, TimeSpan.Zero, PollInterval);
         }
@@ -55,7 +47,6 @@ namespace GoPresenter.Data
         /// <summary>Schedules a sync a few seconds from now; repeated calls collapse into one run.</summary>
         public static void RequestSync()
         {
-            if (_connectionString == null) return;
             lock (Gate)
             {
                 _debounceTimer ??= new Timer(_ => _ = SyncNowAsync());
@@ -63,29 +54,46 @@ namespace GoPresenter.Data
             }
         }
 
-        /// <summary>Pushes local changes and pulls remote ones. Returns false when the remote could not be reached.</summary>
+        /// <summary>Pushes local changes and pulls remote ones. Returns false when nothing could be synced right now.</summary>
         public static async Task<bool> SyncNowAsync()
         {
-            if (_connectionString == null) return false;
+            var orgId = TenantService.OrganizationId;
+            if (orgId == null)
+            {
+                Log("no organization configured; song sync disabled");
+                return false;
+            }
+
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null)
+            {
+                Log("no remote connection configured; song sync disabled");
+                return false;
+            }
+
             if (!NetworkInterface.GetIsNetworkAvailable()) return false;
 
             await RunLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                await using var remote = new NpgsqlConnection(_connectionString);
+                await using var remote = new NpgsqlConnection(connectionString);
                 await remote.OpenAsync().ConfigureAwait(false);
+
+                await TenantService.EnsureSchemaAsync(remote).ConfigureAwait(false);
                 await EnsureRemoteSchemaAsync(remote).ConfigureAwait(false);
+                await TenantService.EnsureBranchRegisteredAsync(remote).ConfigureAwait(false);
+
+                var branchId = TenantService.BranchId; // known by now unless EnsureBranchRegisteredAsync itself failed
 
                 using var local = DatabaseService.OpenConnection();
-                int pushed = await PushAsync(local, remote).ConfigureAwait(false);
-                int pulled = await PullAsync(local, remote).ConfigureAwait(false);
+                int pushed = await PushAsync(local, remote, orgId.Value, branchId).ConfigureAwait(false);
+                int pulled = await PullAsync(local, remote, orgId.Value, branchId).ConfigureAwait(false);
 
                 Log($"sync done: pushed {pushed}, pulled {pulled}");
                 if (pulled > 0) SongsChanged?.Invoke();
                 return true;
             }
-            catch (Exception ex) when (ex is NpgsqlException or SqliteException or IOException
-                                          or TimeoutException or System.Net.Sockets.SocketException)
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex) || ex is SqliteException)
             {
                 Log($"sync skipped: {ex.Message}");
                 return false;
@@ -107,6 +115,9 @@ namespace GoPresenter.Data
         {
             // rev comes from one sequence and is bumped on every write, so "rev > last seen"
             // finds everything that changed since a client's previous pull.
+            //
+            // organization_id scopes every song to one organization; branch_id is NULL for a song
+            // shared with every branch of that organization, or set to keep it to just one branch.
             const string sql = """
                 CREATE SEQUENCE IF NOT EXISTS songs_rev_seq;
                 CREATE TABLE IF NOT EXISTS songs (
@@ -121,6 +132,14 @@ namespace GoPresenter.Data
                     rev        bigint      NOT NULL DEFAULT nextval('songs_rev_seq')
                 );
                 CREATE INDEX IF NOT EXISTS songs_rev_idx ON songs (rev);
+
+                ALTER TABLE songs ADD COLUMN IF NOT EXISTS organization_id uuid REFERENCES organizations(id);
+                ALTER TABLE songs ADD COLUMN IF NOT EXISTS branch_id       uuid REFERENCES branches(id);
+
+                UPDATE songs SET organization_id = @defaultOrg WHERE organization_id IS NULL;
+
+                CREATE INDEX IF NOT EXISTS songs_org_idx ON songs (organization_id);
+                CREATE INDEX IF NOT EXISTS songs_branch_idx ON songs (branch_id);
 
                 CREATE OR REPLACE FUNCTION songs_bump_rev() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
@@ -138,18 +157,19 @@ namespace GoPresenter.Data
                 END $$;
                 """;
             await using var cmd = new NpgsqlCommand(sql, remote);
+            cmd.Parameters.AddWithValue("defaultOrg", TenantService.DefaultOrganizationId);
             await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
 
         // ── Push ──────────────────────────────────────────────────────────────
 
-        private static async Task<int> PushAsync(SqliteConnection local, NpgsqlConnection remote)
+        private static async Task<int> PushAsync(SqliteConnection local, NpgsqlConnection remote, Guid orgId, Guid? branchId)
         {
             var pending = new List<Song>();
             using (var cmd = local.CreateCommand())
             {
                 cmd.CommandText = """
-                    SELECT Id, Title, Artist, Lyrics, Tags, RemoteId, Status, UpdatedAt
+                    SELECT Id, Title, Artist, Lyrics, Tags, RemoteId, Status, UpdatedAt, BranchId
                     FROM   Songs WHERE Status <> 'synced'
                     """;
                 using var r = cmd.ExecuteReader();
@@ -165,6 +185,7 @@ namespace GoPresenter.Data
                         RemoteId  = r.IsDBNull(5) ? string.Empty : r.GetString(5),
                         Status    = r.GetString(6),
                         UpdatedAt = r.GetString(7),
+                        BranchId  = r.IsDBNull(8) ? string.Empty : r.GetString(8),
                     });
                 }
             }
@@ -172,13 +193,19 @@ namespace GoPresenter.Data
             int count = 0;
             foreach (var song in pending)
             {
+                // A song scoped to this branch, but this branch has no remote id yet (no network at
+                // creation time) — can't push a branch-scoped row without knowing the branch id, so
+                // wait for the next sync once EnsureBranchRegisteredAsync has resolved it.
+                if (song.BranchId.Length > 0 && branchId == null) continue;
+
                 if (song.Status == SongStatus.Deleted)
                 {
                     if (song.RemoteId.Length > 0)
                     {
                         await using var del = new NpgsqlCommand(
-                            "UPDATE songs SET deleted = true WHERE id = @id AND NOT deleted", remote);
+                            "UPDATE songs SET deleted = true WHERE id = @id AND organization_id = @org AND NOT deleted", remote);
                         del.Parameters.AddWithValue("id", Guid.Parse(song.RemoteId));
+                        del.Parameters.AddWithValue("org", orgId);
                         await del.ExecuteNonQueryAsync().ConfigureAwait(false);
                     }
                     Exec(local, "DELETE FROM Songs WHERE Id = @id AND Status = 'deleted'", ("@id", song.Id));
@@ -186,27 +213,39 @@ namespace GoPresenter.Data
                     continue;
                 }
 
+                object? songBranchParam = song.BranchId.Length > 0 ? Guid.Parse(song.BranchId) : DBNull.Value;
+
                 string? remoteId = song.RemoteId.Length > 0 ? song.RemoteId : null;
                 if (remoteId != null)
                 {
                     await using var upd = new NpgsqlCommand("""
-                        UPDATE songs SET title = @title, artist = @artist, lyrics = @lyrics, tags = @tags, deleted = false
-                        WHERE id = @id
+                        UPDATE songs SET title = @title, artist = @artist, lyrics = @lyrics, tags = @tags,
+                               branch_id = @branch, deleted = false
+                        WHERE id = @id AND organization_id = @org
                         """, remote);
                     BindRemote(upd, song);
+                    upd.Parameters.AddWithValue("branch", songBranchParam);
                     upd.Parameters.AddWithValue("id", Guid.Parse(remoteId));
-                    if (await upd.ExecuteNonQueryAsync().ConfigureAwait(false) == 0) remoteId = null; // gone remotely: re-create
+                    upd.Parameters.AddWithValue("org", orgId);
+                    // 0 rows: gone remotely, or it belonged to a different organization (e.g. after
+                    // switching organizations) — either way, re-create it fresh under this one.
+                    if (await upd.ExecuteNonQueryAsync().ConfigureAwait(false) == 0) remoteId = null;
                 }
 
                 if (remoteId == null)
                 {
-                    // Another branch may already have uploaded the very same song — link to it instead of duplicating.
+                    // Another branch may already have uploaded the very same song — link to it instead of
+                    // duplicating, as long as it's shared at the same scope (org-wide vs. this exact branch).
                     await using var find = new NpgsqlCommand("""
                         SELECT id FROM songs
-                        WHERE NOT deleted AND lower(title) = lower(@title) AND lyrics = @lyrics
+                        WHERE NOT deleted AND organization_id = @org
+                          AND NOT (branch_id IS DISTINCT FROM @branch)
+                          AND lower(title) = lower(@title) AND lyrics = @lyrics
                         ORDER BY rev LIMIT 1
                         """, remote);
                     BindRemote(find, song);
+                    find.Parameters.AddWithValue("org", orgId);
+                    find.Parameters.AddWithValue("branch", songBranchParam);
                     if (await find.ExecuteScalarAsync().ConfigureAwait(false) is Guid existing)
                     {
                         remoteId = existing.ToString();
@@ -214,10 +253,13 @@ namespace GoPresenter.Data
                     else
                     {
                         await using var ins = new NpgsqlCommand("""
-                            INSERT INTO songs (title, artist, lyrics, tags) VALUES (@title, @artist, @lyrics, @tags)
+                            INSERT INTO songs (organization_id, branch_id, title, artist, lyrics, tags)
+                            VALUES (@org, @branch, @title, @artist, @lyrics, @tags)
                             RETURNING id
                             """, remote);
                         BindRemote(ins, song);
+                        ins.Parameters.AddWithValue("org", orgId);
+                        ins.Parameters.AddWithValue("branch", songBranchParam);
                         remoteId = ((Guid)(await ins.ExecuteScalarAsync().ConfigureAwait(false))!).ToString();
                     }
                 }
@@ -239,21 +281,29 @@ namespace GoPresenter.Data
 
         // ── Pull ──────────────────────────────────────────────────────────────
 
-        private static async Task<int> PullAsync(SqliteConnection local, NpgsqlConnection remote)
+        private static async Task<int> PullAsync(SqliteConnection local, NpgsqlConnection remote, Guid orgId, Guid? branchId)
         {
-            long lastRev = long.TryParse(SettingsRepository.GetValue(LastRevSettingKey), out var v) ? v : 0;
+            string lastRevKey = $"{LastRevSettingKeyPrefix}:{orgId}";
+            long lastRev = long.TryParse(SettingsRepository.GetValue(lastRevKey), out var v) ? v : 0;
 
-            var rows = new List<(string Id, string Title, string Artist, string Lyrics, string Tags, bool Deleted, DateTime Created, long Rev)>();
+            var rows = new List<(string Id, string Title, string Artist, string Lyrics, string Tags, bool Deleted, DateTime Created, long Rev, string BranchId)>();
             await using (var cmd = new NpgsqlCommand("""
-                SELECT id, title, artist, lyrics, tags, deleted, created_at, rev
-                FROM   songs WHERE rev > @rev ORDER BY rev
+                SELECT id, title, artist, lyrics, tags, deleted, created_at, rev, branch_id
+                FROM   songs
+                WHERE  rev > @rev AND organization_id = @org
+                  AND (branch_id IS NULL OR branch_id = @branch)
+                ORDER BY rev
                 """, remote))
             {
                 cmd.Parameters.AddWithValue("rev", lastRev);
+                cmd.Parameters.AddWithValue("org", orgId);
+                // Branch not registered yet (offline so far): only organization-wide songs are in scope.
+                cmd.Parameters.AddWithValue("branch", branchId.HasValue ? (object)branchId.Value : Guid.Empty);
                 await using var r = await cmd.ExecuteReaderAsync().ConfigureAwait(false);
                 while (await r.ReadAsync().ConfigureAwait(false))
                     rows.Add((r.GetGuid(0).ToString(), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4),
-                              r.GetBoolean(5), r.GetDateTime(6), r.GetInt64(7)));
+                              r.GetBoolean(5), r.GetDateTime(6), r.GetInt64(7),
+                              r.IsDBNull(8) ? string.Empty : r.GetGuid(8).ToString()));
             }
             if (rows.Count == 0) return 0;
 
@@ -282,28 +332,28 @@ namespace GoPresenter.Data
                     if (status == null)
                     {
                         changed += Exec(local, """
-                            INSERT INTO Songs (Title, Artist, Lyrics, Tags, RemoteId, Status, CreatedAt, UpdatedAt)
-                            VALUES (@title, @artist, @lyrics, @tags, @rid, 'synced', @created, datetime('now'))
+                            INSERT INTO Songs (Title, Artist, Lyrics, Tags, BranchId, RemoteId, Status, CreatedAt, UpdatedAt)
+                            VALUES (@title, @artist, @lyrics, @tags, @branch, @rid, 'synced', @created, datetime('now'))
                             """, tx,
                             ("@title", row.Title), ("@artist", row.Artist), ("@lyrics", row.Lyrics), ("@tags", row.Tags),
-                            ("@rid", row.Id), ("@created", row.Created.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")));
+                            ("@branch", row.BranchId), ("@rid", row.Id), ("@created", row.Created.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")));
                     }
                     else if (status == SongStatus.Synced)
                     {
                         // Unpushed local edits win; they go up on the next push.
                         changed += Exec(local, """
-                            UPDATE Songs SET Title = @title, Artist = @artist, Lyrics = @lyrics, Tags = @tags, UpdatedAt = datetime('now')
+                            UPDATE Songs SET Title = @title, Artist = @artist, Lyrics = @lyrics, Tags = @tags, BranchId = @branch, UpdatedAt = datetime('now')
                             WHERE RemoteId = @rid AND Status = 'synced'
-                              AND (Title <> @title OR IFNULL(Artist,'') <> @artist OR IFNULL(Lyrics,'') <> @lyrics OR IFNULL(Tags,'') <> @tags)
+                              AND (Title <> @title OR IFNULL(Artist,'') <> @artist OR IFNULL(Lyrics,'') <> @lyrics OR IFNULL(Tags,'') <> @tags OR BranchId <> @branch)
                             """, tx,
                             ("@title", row.Title), ("@artist", row.Artist), ("@lyrics", row.Lyrics), ("@tags", row.Tags),
-                            ("@rid", row.Id));
+                            ("@branch", row.BranchId), ("@rid", row.Id));
                     }
                 }
                 tx.Commit();
             }
 
-            SettingsRepository.SetValue(LastRevSettingKey, rows[^1].Rev.ToString());
+            SettingsRepository.SetValue(lastRevKey, rows[^1].Rev.ToString());
             return changed;
         }
 
@@ -327,52 +377,6 @@ namespace GoPresenter.Data
             cmd.CommandText = sql;
             foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
             return cmd.ExecuteNonQuery();
-        }
-
-        /// <summary>
-        /// The connection comes from the <see cref="ConnectionSettingKey"/> setting, else from the
-        /// RemoteDb.txt embedded at build time (kept out of git so the password isn't published).
-        /// </summary>
-        private static string? ResolveConnectionString()
-        {
-            var raw = SettingsRepository.GetValue(ConnectionSettingKey);
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("GoPresenter.RemoteDb.txt");
-                if (stream == null) return null;
-                raw = new StreamReader(stream).ReadToEnd();
-            }
-            raw = raw.Trim();
-            return raw.Length == 0 ? null : ToNpgsql(raw);
-        }
-
-        /// <summary>Converts a postgres://user:pass@host:port/db?sslmode=require URL to an Npgsql connection string.</summary>
-        internal static string ToNpgsql(string raw)
-        {
-            if (!raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
-                !raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
-                return raw;
-
-            var uri = new Uri(raw);
-            var userInfo = uri.UserInfo.Split(':', 2);
-            var b = new NpgsqlConnectionStringBuilder
-            {
-                Host     = uri.Host,
-                Port     = uri.IsDefaultPort || uri.Port <= 0 ? 5432 : uri.Port,
-                Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
-                Username = Uri.UnescapeDataString(userInfo[0]),
-                Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : null,
-                Timeout  = 10,
-                CommandTimeout = 30,
-            };
-            foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var kv = pair.Split('=', 2);
-                if (kv[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase) && kv.Length == 2 &&
-                    Enum.TryParse<SslMode>(kv[1].Replace("-", ""), true, out var mode))
-                    b.SslMode = mode;
-            }
-            return b.ConnectionString;
         }
 
         private static void Log(string message) => System.Diagnostics.Debug.WriteLine($"[SongSync] {message}");

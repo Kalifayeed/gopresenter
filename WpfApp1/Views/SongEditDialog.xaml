@@ -107,6 +107,8 @@
                     <RowDefinition Height="12"/>
                     <RowDefinition Height="Auto"/>  <!-- Artist + Tags -->
                     <RowDefinition Height="12"/>
+                    <RowDefinition Height="Auto"/>  <!-- Visibility scope -->
+                    <RowDefinition Height="12"/>
                     <RowDefinition Height="Auto"/>  <!-- Lyrics header + tools -->
                     <RowDefinition Height="*"/>     <!-- Lyrics (grows with the window) -->
                     <RowDefinition Height="10"/>
@@ -147,8 +149,19 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- ── Visibility scope ── -->
+                <StackPanel Grid.Row="4" x:Name="PanelScope" Orientation="Horizontal" Visibility="Collapsed">
+                    <TextBlock Text="VISIBLE TO" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <RadioButton x:Name="RbScopeOrg" GroupName="SongScope" Content="Entire Organization"
+                                 Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13" Margin="0,0,20,0"
+                                 Cursor="Hand" IsChecked="True" Checked="RbScope_Checked" VerticalAlignment="Center"/>
+                    <RadioButton x:Name="RbScopeBranch" GroupName="SongScope" Content="This Branch Only"
+                                 Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"
+                                 Cursor="Hand" Checked="RbScope_Checked" VerticalAlignment="Center"/>
+                </StackPanel>
+
                 <!-- ── Lyrics header with tools ── -->
-                <DockPanel Grid.Row="4" Margin="0,0,0,5" LastChildFill="False">
+                <DockPanel Grid.Row="6" Margin="0,0,0,5" LastChildFill="False">
                     <TextBlock DockPanel.Dock="Left" Text="LYRICS" Style="{StaticResource FieldLabel}"
                                Margin="0" VerticalAlignment="Bottom"/>
                     <Button DockPanel.Dock="Right"
@@ -171,7 +184,7 @@
 
                 <!-- ── Lyrics ── -->
                 <TextBox x:Name="TbLyrics"
-                         Grid.Row="5"
+                         Grid.Row="7"
                          Style="{StaticResource InputBox}"
                          AcceptsReturn="True"
                          AcceptsTab="False"
@@ -181,7 +194,7 @@
                          VerticalContentAlignment="Top"/>
 
                 <!-- ── Hint ── -->
-                <Border Grid.Row="7" Background="#0F3460" CornerRadius="6" Padding="12,8">
+                <Border Grid.Row="9" Background="#0F3460" CornerRadius="6" Padding="12,8">
                     <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
                         <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
                         <Run>Leave a blank line between slides. 2–4 short lines per slide read best on screen.</Run>

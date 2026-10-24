@@ -22,6 +22,11 @@ namespace GoPresenter.Models
         public string RemoteId  { get; set; } = string.Empty;
         /// <summary>Change-tracking state, one of <see cref="SongStatus"/>.</summary>
         public string Status    { get; set; } = SongStatus.New;
+        /// <summary>
+        /// Empty = shared with every branch of the organization. Set to a branch's remote id to keep
+        /// the song private to that one branch (e.g. a branch-specific translation or arrangement).
+        /// </summary>
+        public string BranchId  { get; set; } = string.Empty;
 
         // ── Derived helpers ───────────────────────────────────────────────────
 
@@ -37,7 +42,8 @@ namespace GoPresenter.Models
             if (!string.IsNullOrWhiteSpace(Title)) parts.Add(Title);
             if (!string.IsNullOrWhiteSpace(Artist)) parts.Add(Artist);
             if (!string.IsNullOrWhiteSpace(Tags)) parts.Add($"[{Tags}]");
-            
+            if (!string.IsNullOrEmpty(BranchId)) parts.Add("Branch Only");
+
             if (parts.Count == 0) return string.Empty;
             return "— " + string.Join(" • ", parts);
         }

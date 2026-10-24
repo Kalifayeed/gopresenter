@@ -141,6 +141,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Page Title -->
@@ -311,6 +312,83 @@
                                             <Setter TargetName="SaveBsBd" Property="Background" Value="#1D4ED8"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Organization & Branches Card -->
+            <Border Grid.Row="3" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="28" MaxWidth="640" HorizontalAlignment="Left" Margin="0,24,0,0">
+                <StackPanel>
+                    <TextBlock Text="🏢 ORGANIZATION &amp; BRANCHES" FontFamily="Segoe UI" FontWeight="Bold" FontSize="12" Foreground="#38BDF8" Margin="0,0,0,8"/>
+                    <TextBlock Text="Branches of the same organization automatically share one song library." FontFamily="Segoe UI" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+                    <!-- Configured state -->
+                    <StackPanel x:Name="PanelOrgConfigured" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="ORGANIZATION" Foreground="#64748B" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TbOrgName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="15"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="THIS BRANCH" Foreground="#64748B" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                <TextBlock x:Name="TbBranchName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="15"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="JOIN CODE — SHARE WITH OTHER BRANCHES" Foreground="#64748B" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <Grid Margin="0,0,0,18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                                <TextBlock x:Name="TbJoinCodeValue" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            </Border>
+                            <Button Grid.Column="2" x:Name="BtnCopyJoinCode" Content="📋 Copy"
+                                    Background="#334155" Foreground="#E2E8F0" BorderThickness="0" Padding="14,9" Cursor="Hand"
+                                    FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Click="BtnCopyJoinCode_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+
+                        <Button x:Name="BtnChangeOrg" Content="Switch / Leave Organization…"
+                                Background="#334155" Foreground="#EF4444" BorderThickness="0" Padding="16,9" Cursor="Hand"
+                                FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Left" Click="BtnChangeOrg_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Not configured state -->
+                    <StackPanel x:Name="PanelOrgNotConfigured" Visibility="Collapsed">
+                        <TextBlock Text="This installation isn't part of a shared song library yet." Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap"/>
+                        <Button x:Name="BtnSetUpOrg" Content="Set Up Organization…"
+                                Background="#2563EB" Foreground="White" BorderThickness="0" Padding="18,10" Cursor="Hand"
+                                FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14" HorizontalAlignment="Left" Click="BtnSetUpOrg_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>

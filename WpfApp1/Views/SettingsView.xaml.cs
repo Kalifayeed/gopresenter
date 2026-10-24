@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using GoPresenter.Data;
 using GoPresenter.Helpers;
 using GoPresenter.Models;
 using GoPresenter.Repositories;
@@ -26,7 +27,57 @@ namespace GoPresenter.Views
             _isInitializing = true;
             LoadDisplays();
             LoadBlackScreenSettings();
+            LoadOrganizationSettings();
             _isInitializing = false;
+        }
+
+        // ── Organization & Branches ──────────────────────────────────────────
+
+        private void LoadOrganizationSettings()
+        {
+            if (TenantService.IsConfigured)
+            {
+                PanelOrgConfigured.Visibility = Visibility.Visible;
+                PanelOrgNotConfigured.Visibility = Visibility.Collapsed;
+
+                TbOrgName.Text = TenantService.OrganizationName;
+                TbBranchName.Text = string.IsNullOrEmpty(TenantService.BranchName)
+                    ? "(registering…)"
+                    : TenantService.BranchName;
+                TbJoinCodeValue.Text = TenantService.JoinCode;
+            }
+            else
+            {
+                PanelOrgConfigured.Visibility = Visibility.Collapsed;
+                PanelOrgNotConfigured.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void BtnCopyJoinCode_Click(object sender, RoutedEventArgs e)
+        {
+            try { Clipboard.SetText(TbJoinCodeValue.Text); } catch { /* clipboard can be locked by another app; not critical */ }
+        }
+
+        private void BtnSetUpOrg_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OrganizationSetupWindow(Window.GetWindow(this));
+            dlg.ShowDialog();
+            LoadOrganizationSettings();
+        }
+
+        private void BtnChangeOrg_Click(object sender, RoutedEventArgs e)
+        {
+            var answer = MessageBox.Show(
+                $"Leave \"{TenantService.OrganizationName}\" and set up a different organization?\n\n" +
+                "Songs already shared here stay on this computer and will be re-shared under whichever organization you set up next.",
+                "Switch Organization", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+
+            TenantService.LeaveOrganization();
+
+            var dlg = new OrganizationSetupWindow(Window.GetWindow(this));
+            dlg.ShowDialog();
+            LoadOrganizationSettings();
         }
 
         private void LoadDisplays()

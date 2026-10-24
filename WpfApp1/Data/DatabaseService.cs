@@ -82,6 +82,8 @@ namespace GoPresenter.Data
             // Migrate songs table: sync columns. Existing songs start as 'new' so the first sync uploads them.
             AddColumnIfMissing("Songs", "RemoteId", "TEXT");
             AddColumnIfMissing("Songs", "Status",   "TEXT NOT NULL DEFAULT 'new'");
+            // BranchId empty = shared with the whole organization; set = only that one branch sees it.
+            AddColumnIfMissing("Songs", "BranchId", "TEXT NOT NULL DEFAULT ''");
             using (var idxCmd = _sqlite.CreateCommand())
             {
                 idxCmd.CommandText = """

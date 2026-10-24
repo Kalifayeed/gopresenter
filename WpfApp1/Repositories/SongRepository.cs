@@ -10,7 +10,7 @@ namespace GoPresenter.Repositories
     /// </summary>
     public static class SongRepository
     {
-        private const string Columns = "Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt, RemoteId, Status";
+        private const string Columns = "Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt, RemoteId, Status, BranchId";
 
         // ── Read ──────────────────────────────────────────────────────────────
 
@@ -68,8 +68,8 @@ namespace GoPresenter.Repositories
         public static void Insert(Song song)
         {
             const string sql = """
-                INSERT INTO Songs (Title, Artist, Lyrics, Tags, Status, CreatedAt, UpdatedAt)
-                VALUES (@title, @artist, @lyrics, @tags, 'new', datetime('now'), datetime('now'));
+                INSERT INTO Songs (Title, Artist, Lyrics, Tags, BranchId, Status, CreatedAt, UpdatedAt)
+                VALUES (@title, @artist, @lyrics, @tags, @branch, 'new', datetime('now'), datetime('now'));
                 SELECT last_insert_rowid();
                 """;
 
@@ -94,6 +94,7 @@ namespace GoPresenter.Repositories
                        Artist    = @artist,
                        Lyrics    = @lyrics,
                        Tags      = @tags,
+                       BranchId  = @branch,
                        Status    = CASE WHEN Status = 'new' THEN 'new' ELSE 'modified' END,
                        UpdatedAt = datetime('now')
                 WHERE  Id = @id AND Status <> 'deleted'
@@ -141,6 +142,7 @@ namespace GoPresenter.Repositories
             cmd.Parameters.AddWithValue("@artist", s.Artist);
             cmd.Parameters.AddWithValue("@lyrics", s.Lyrics);
             cmd.Parameters.AddWithValue("@tags",   s.Tags);
+            cmd.Parameters.AddWithValue("@branch", s.BranchId);
         }
 
         private static List<Song> ReadSongs(SqliteCommand cmd)
@@ -160,6 +162,7 @@ namespace GoPresenter.Repositories
                     UpdatedAt = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
                     RemoteId  = reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
                     Status    = reader.IsDBNull(8) ? SongStatus.New : reader.GetString(8),
+                    BranchId  = reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
                 });
             }
             return list;
