@@ -290,15 +290,34 @@ namespace GoPresenter
             _themesView?.OpenDropdown(BtnThemes);
         }
 
-        private void BtnSettings_Click(object sender, RoutedEventArgs e)
+        /// <summary>Opens the settings popup anchored under <paramref name="anchor"/> on the chosen tab;
+        /// clicking the same nav button again while it's already open there closes it instead.</summary>
+        private void OpenMonitorsPopup(Button anchor, Action selectTab)
         {
-            if (MonitorsPopup.IsOpen)
+            if (MonitorsPopup.IsOpen && MonitorsPopup.PlacementTarget == anchor)
             {
                 MonitorsPopup.IsOpen = false;
                 return;
             }
-            LoadMonitorsIntoPopup();
+            MonitorsPopup.PlacementTarget = anchor;
+            selectTab();
             MonitorsPopup.IsOpen = true;
+        }
+
+        private void BtnNavMonitors_Click(object sender, RoutedEventArgs e)
+        {
+            LoadMonitorsIntoPopup();
+            OpenMonitorsPopup(BtnNavMonitors, () => BtnTabMonitors_Click(this, new RoutedEventArgs()));
+        }
+
+        private void BtnNavBlackScreen_Click(object sender, RoutedEventArgs e)
+        {
+            OpenMonitorsPopup(BtnNavBlackScreen, () => BtnTabBlackScreen_Click(this, new RoutedEventArgs()));
+        }
+
+        private void BtnNavAccount_Click(object sender, RoutedEventArgs e)
+        {
+            OpenMonitorsPopup(BtnNavAccount, () => BtnTabOrganization_Click(this, new RoutedEventArgs()));
         }
 
         public void NavigateToSection(string section)
@@ -1236,6 +1255,7 @@ namespace GoPresenter
         private void BtnBlackoutConfig_Click(object sender, RoutedEventArgs e)
         {
             LoadMonitorsIntoPopup();
+            MonitorsPopup.PlacementTarget = BtnNavBlackScreen;
             BtnTabBlackScreen_Click(this, new RoutedEventArgs());
             MonitorsPopup.IsOpen = true;
         }

@@ -366,7 +366,9 @@
                     <Button x:Name="BtnMedia"         Content="🎬  Media"          Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnPresentations" Content="📊  PPT"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
                     <Button x:Name="BtnThemes"        Content="🎨  Themes"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnSettings"      Content="🖥️  Monitors"        Style="{StaticResource NavButtonStyle}" Click="BtnSettings_Click" Margin="12,0,0,0"/>
+                    <Button x:Name="BtnNavMonitors"    Content="🖥️  Monitors"       Style="{StaticResource NavButtonStyle}" Click="BtnNavMonitors_Click" Margin="12,0,0,0"/>
+                    <Button x:Name="BtnNavBlackScreen" Content="⚫  Black Screen"   Style="{StaticResource NavButtonStyle}" Click="BtnNavBlackScreen_Click"/>
+                    <Button x:Name="BtnNavAccount"     Content="🏢  Account"        Style="{StaticResource NavButtonStyle}" Click="BtnNavAccount_Click"/>
                     <Button x:Name="BtnEmergency"     Content="🚨  Emergency"      Style="{StaticResource NavButtonStyle}" Click="BtnEmergency_Click" Margin="12,0,0,0" Foreground="#F56565"/>
                     <Button x:Name="BtnQuickBackground" Content="🖼  Background"    Style="{StaticResource NavButtonStyle}" Click="BtnQuickBackground_Click" Margin="6,0,0,0" ToolTip="Quickly switch the output background"/>
                 </StackPanel>
@@ -667,8 +669,8 @@
         </Grid>
 
         <!-- ═══════════════════════  SETTINGS & MONITORS POPUP  ═══════════════════════ -->
+        <!-- PlacementTarget is set in code-behind to whichever of the three nav buttons opened it. -->
         <Popup x:Name="MonitorsPopup"
-               PlacementTarget="{Binding ElementName=BtnSettings}"
                Placement="Bottom"
                StaysOpen="False"
                AllowsTransparency="True"
