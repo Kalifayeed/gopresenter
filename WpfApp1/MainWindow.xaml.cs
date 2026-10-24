@@ -1073,9 +1073,7 @@ namespace GoPresenter
                 PanelPopupOrgNotConfigured.Visibility = Visibility.Collapsed;
 
                 TbPopupOrgName.Text = TenantService.OrganizationName;
-                TbPopupBranchName.Text = isMainOrg
-                    ? "🏢 Main Organization"
-                    : string.IsNullOrEmpty(TenantService.BranchName) ? "(registering…)" : TenantService.BranchName;
+                TbPopupBranchName.Text = $"🏢 {LoginDisplayName()}";
                 TbPopupJoinCode.Text = TenantService.JoinCode;
 
                 // Branches are only created from the main-organization login, never from a branch login.
@@ -2872,13 +2870,25 @@ namespace GoPresenter
             if (TenantService.IsConfigured)
             {
                 BorderCurrentBranch.Visibility = Visibility.Visible;
-                TbCurrentBranch.Text = $"🏢 {TenantService.BranchName ?? "registering…"}";
-                BorderCurrentBranch.ToolTip = $"Organization: {TenantService.OrganizationName}\nBranch: {TenantService.BranchName ?? "registering…"}";
+                TbCurrentBranch.Text = $"🏢 {LoginDisplayName()}";
+                BorderCurrentBranch.ToolTip = $"Organization: {TenantService.OrganizationName}\nLogged in as: {LoginDisplayName()}";
             }
             else
             {
                 BorderCurrentBranch.Visibility = Visibility.Collapsed;
             }
+        }
+
+        /// <summary>
+        /// What to show for "who this install is logged in as": the branch name, "Main Organization"
+        /// for a deliberate main-organization login (no branch, and none expected — see
+        /// <see cref="TenantService.EnsureBranchRegisteredAsync"/>), or "(registering…)" for the
+        /// transient legacy-upgrade case where a branch name is known but its id hasn't resolved yet.
+        /// </summary>
+        private static string LoginDisplayName()
+        {
+            if (TenantService.BranchId != null) return TenantService.BranchName ?? "";
+            return string.IsNullOrEmpty(TenantService.BranchName) ? "Main Organization" : "(registering…)";
         }
 
         /// <summary>

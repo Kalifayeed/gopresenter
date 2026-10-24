@@ -145,18 +145,18 @@ namespace GoPresenter.Data
             }
         }
 
+        /// <summary>One organization, as shown in the "log in to" picker — orgs are just browsed by name,
+        /// not looked up by code; the code is only checked when actually logging in.</summary>
+        public readonly record struct OrganizationInfo(Guid Id, string Name);
+
         /// <summary>One branch of an organization, as shown in the "log in as" picker.</summary>
         public readonly record struct BranchInfo(Guid Id, string Name);
 
-        /// <summary>Looks up an organization by its join code and lists its existing branches, so the
-        /// person joining can pick which one they're logging in as instead of blindly creating a new one.</summary>
-        public static async Task<(Result Result, string? OrganizationName, List<BranchInfo> Branches)> FindOrganizationAsync(string joinCode)
+        /// <summary>Lists every organization, so the person logging in picks one by name instead of typing a code to find it.</summary>
+        public static async Task<(Result Result, List<OrganizationInfo> Organizations)> ListOrganizationsAsync()
         {
-            joinCode = joinCode.Trim().ToUpperInvariant();
-            if (joinCode.Length == 0) return (Result.Failure("Join code is required."), null, new());
-
             var connectionString = RemoteConnection.Resolve();
-            if (connectionString == null) return (Result.Failure("No remote song library is configured for this build."), null, new());
+            if (connectionString == null) return (Result.Failure("No remote song library is configured for this build."), new());
 
             try
             {
@@ -164,48 +164,63 @@ namespace GoPresenter.Data
                 await remote.OpenAsync().ConfigureAwait(false);
                 await EnsureSchemaAsync(remote).ConfigureAwait(false);
 
-                Guid orgId; string orgName;
-                await using (var find = new NpgsqlCommand("SELECT id, name FROM organizations WHERE join_code = @code", remote))
-                {
-                    find.Parameters.AddWithValue("code", joinCode);
-                    await using var r = await find.ExecuteReaderAsync().ConfigureAwait(false);
-                    if (!await r.ReadAsync().ConfigureAwait(false))
-                        return (Result.Failure("No organization found with that join code."), null, new());
-                    orgId = r.GetGuid(0);
-                    orgName = r.GetString(1);
-                }
+                var orgs = new List<OrganizationInfo>();
+                await using var list = new NpgsqlCommand("SELECT id, name FROM organizations ORDER BY name", remote);
+                await using var r = await list.ExecuteReaderAsync().ConfigureAwait(false);
+                while (await r.ReadAsync().ConfigureAwait(false))
+                    orgs.Add(new OrganizationInfo(r.GetGuid(0), r.GetString(1)));
 
-                var branches = new List<BranchInfo>();
-                await using (var list = new NpgsqlCommand(
-                    "SELECT id, name FROM branches WHERE organization_id = @org ORDER BY name", remote))
-                {
-                    list.Parameters.AddWithValue("org", orgId);
-                    await using var r = await list.ExecuteReaderAsync().ConfigureAwait(false);
-                    while (await r.ReadAsync().ConfigureAwait(false))
-                        branches.Add(new BranchInfo(r.GetGuid(0), r.GetString(1)));
-                }
-
-                return (Result.Success(orgName), orgName, branches);
+                return (Result.Success(""), orgs);
             }
             catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
             {
-                Log($"find organization failed: {ex.Message}");
-                return (Result.Failure("Couldn't reach the song library. Check your network connection and try again."), null, new());
+                Log($"list organizations failed: {ex.Message}");
+                return (Result.Failure("Couldn't reach the song library. Check your network connection and try again."), new());
+            }
+        }
+
+        /// <summary>Lists an organization's existing branches, so the person logging in picks one by name
+        /// (or logs in as the main organization) before the code is checked.</summary>
+        public static async Task<(Result Result, List<BranchInfo> Branches)> ListBranchesAsync(Guid organizationId)
+        {
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null) return (Result.Failure("No remote song library is configured for this build."), new());
+
+            try
+            {
+                await using var remote = new NpgsqlConnection(connectionString);
+                await remote.OpenAsync().ConfigureAwait(false);
+
+                var branches = new List<BranchInfo>();
+                await using var list = new NpgsqlCommand(
+                    "SELECT id, name FROM branches WHERE organization_id = @org ORDER BY name", remote);
+                list.Parameters.AddWithValue("org", organizationId);
+                await using var r = await list.ExecuteReaderAsync().ConfigureAwait(false);
+                while (await r.ReadAsync().ConfigureAwait(false))
+                    branches.Add(new BranchInfo(r.GetGuid(0), r.GetString(1)));
+
+                return (Result.Success(""), branches);
+            }
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
+            {
+                Log($"list branches failed: {ex.Message}");
+                return (Result.Failure("Couldn't reach the song library. Check your network connection and try again."), new());
             }
         }
 
         /// <summary>
-        /// Joins an organization already looked up with <see cref="FindOrganizationAsync"/> — either logging
-        /// in as one of its existing branches (<paramref name="existingBranchId"/>, verified against
+        /// Logs in to an organization already picked from <see cref="ListOrganizationsAsync"/> — the
+        /// organization's code is the only thing checked here, never used to find it. Either logs in as
+        /// one of its existing branches (<paramref name="existingBranchId"/>, verified against
         /// <paramref name="branchKey"/> when that branch has one set), or, when <paramref name="existingBranchId"/>
-        /// is null, logging in as the organization's main organization (no branch) — the only login that can
+        /// is null, logs in as the organization's main organization (no branch) — the only login that can
         /// later create new branches for it (see <see cref="CreateBranchAsync"/>).
         /// </summary>
-        public static async Task<Result> JoinOrganizationAsync(string joinCode, Guid? existingBranchId, string branchKey = "")
+        public static async Task<Result> JoinOrganizationAsync(Guid organizationId, string enteredCode, Guid? existingBranchId, string branchKey = "")
         {
-            joinCode = joinCode.Trim().ToUpperInvariant();
+            enteredCode = enteredCode.Trim().ToUpperInvariant();
             branchKey = branchKey.Trim();
-            if (joinCode.Length == 0) return Result.Failure("Join code is required.");
+            if (enteredCode.Length == 0) return Result.Failure("Organization code is required.");
 
             var connectionString = RemoteConnection.Resolve();
             if (connectionString == null) return Result.Failure("No remote song library is configured for this build.");
@@ -216,27 +231,29 @@ namespace GoPresenter.Data
                 await remote.OpenAsync().ConfigureAwait(false);
                 await EnsureSchemaAsync(remote).ConfigureAwait(false);
 
-                Guid orgId; string orgName;
-                await using (var find = new NpgsqlCommand("SELECT id, name FROM organizations WHERE join_code = @code", remote))
+                string orgName; string storedCode;
+                await using (var find = new NpgsqlCommand("SELECT name, join_code FROM organizations WHERE id = @id", remote))
                 {
-                    find.Parameters.AddWithValue("code", joinCode);
+                    find.Parameters.AddWithValue("id", organizationId);
                     await using var r = await find.ExecuteReaderAsync().ConfigureAwait(false);
                     if (!await r.ReadAsync().ConfigureAwait(false))
-                        return Result.Failure("No organization found with that join code.");
-                    orgId = r.GetGuid(0);
-                    orgName = r.GetString(1);
+                        return Result.Failure("That organization no longer exists — please pick again.");
+                    orgName = r.GetString(0);
+                    storedCode = r.GetString(1);
                 }
+                if (!string.Equals(storedCode, enteredCode, StringComparison.Ordinal))
+                    return Result.Failure("Incorrect organization code.");
 
                 if (existingBranchId == null)
                 {
-                    AdoptOrganization(orgId, orgName, joinCode, null, null);
+                    AdoptOrganization(organizationId, orgName, storedCode, null, null);
                     return Result.Success($"Logged in to \"{orgName}\" as its main organization.");
                 }
 
                 await using var findBranch = new NpgsqlCommand(
                     "SELECT name, access_key FROM branches WHERE id = @id AND organization_id = @org", remote);
                 findBranch.Parameters.AddWithValue("id", existingBranchId.Value);
-                findBranch.Parameters.AddWithValue("org", orgId);
+                findBranch.Parameters.AddWithValue("org", organizationId);
                 await using var r2 = await findBranch.ExecuteReaderAsync().ConfigureAwait(false);
                 if (!await r2.ReadAsync().ConfigureAwait(false))
                     return Result.Failure("That branch no longer exists — please pick again.");
@@ -245,7 +262,7 @@ namespace GoPresenter.Data
                 if (storedKey.Length > 0 && !string.Equals(storedKey, branchKey, StringComparison.Ordinal))
                     return Result.Failure("Incorrect branch key.");
 
-                AdoptOrganization(orgId, orgName, joinCode, existingBranchId.Value, branchName);
+                AdoptOrganization(organizationId, orgName, storedCode, existingBranchId.Value, branchName);
                 return Result.Success($"Logged in to \"{orgName}\" as {branchName}.");
             }
             catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))

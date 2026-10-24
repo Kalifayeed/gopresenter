@@ -171,13 +171,14 @@ namespace GoPresenter
 
                 Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
 
-                var (findResult, orgName, branches) = TenantService.FindOrganizationAsync("RATC").GetAwaiter().GetResult();
-                if (!findResult.Ok)
+                var orgId = TenantService.DefaultOrganizationId;
+                var (listResult, branches) = TenantService.ListBranchesAsync(orgId).GetAwaiter().GetResult();
+                if (!listResult.Ok)
                 {
-                    Console.WriteLine($"Find organization failed: {findResult.Message}");
+                    Console.WriteLine($"List branches failed: {listResult.Message}");
                     return;
                 }
-                Console.WriteLine($"Found organization \"{orgName}\" with {branches.Count} branch(es): {string.Join(", ", branches.Select(b => b.Name))}");
+                Console.WriteLine($"RATC has {branches.Count} branch(es): {string.Join(", ", branches.Select(b => b.Name))}");
 
                 var targetBranch = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
                 if (targetBranch.Id == Guid.Empty)
@@ -186,7 +187,7 @@ namespace GoPresenter
                     return;
                 }
 
-                var joinResult = TenantService.JoinOrganizationAsync("RATC", targetBranch.Id, "TGCR").GetAwaiter().GetResult();
+                var joinResult = TenantService.JoinOrganizationAsync(orgId, "RATC", targetBranch.Id, "TGCR").GetAwaiter().GetResult();
                 Console.WriteLine(joinResult.Ok ? $"Join succeeded: {joinResult.Message}" : $"Join failed: {joinResult.Message}");
 
                 Console.WriteLine($"After: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
@@ -229,10 +230,11 @@ namespace GoPresenter
                 }
 
                 // Restore: log back in as the same org/branch so this machine isn't left logged out.
-                var (findResult, _, branches) = TenantService.FindOrganizationAsync("RATC").GetAwaiter().GetResult();
+                var orgId = TenantService.DefaultOrganizationId;
+                var (listResult, branches) = TenantService.ListBranchesAsync(orgId).GetAwaiter().GetResult();
                 var rongai = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
-                var joinResult = findResult.Ok && rongai.Id != Guid.Empty
-                    ? TenantService.JoinOrganizationAsync("RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
+                var joinResult = listResult.Ok && rongai.Id != Guid.Empty
+                    ? TenantService.JoinOrganizationAsync(orgId, "RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
                     : TenantService.Result.Failure("Could not find RATC/TGC Rongai to restore into.");
                 Console.WriteLine(joinResult.Ok ? $"Restored: {joinResult.Message}" : $"Restore failed: {joinResult.Message}");
             }
@@ -257,8 +259,14 @@ namespace GoPresenter
                 DatabaseService.Initialize();
                 Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
 
+                var orgId = TenantService.DefaultOrganizationId;
+
+                // 0. Wrong organization code should be rejected (browsing orgs needs no code; logging in does).
+                var wrongCode = TenantService.JoinOrganizationAsync(orgId, "WRONG-CODE", null).GetAwaiter().GetResult();
+                Console.WriteLine($"Wrong org code (expect failure): ok={wrongCode.Ok}, message=\"{wrongCode.Message}\"");
+
                 // 1. Log in as the main organization (no branch).
-                var mainLogin = TenantService.JoinOrganizationAsync("RATC", null).GetAwaiter().GetResult();
+                var mainLogin = TenantService.JoinOrganizationAsync(orgId, "RATC", null).GetAwaiter().GetResult();
                 Console.WriteLine(mainLogin.Ok ? $"Main-org login: {mainLogin.Message}" : $"Main-org login FAILED: {mainLogin.Message}");
                 Console.WriteLine($"  -> IsConfigured={TenantService.IsConfigured}, BranchId={TenantService.BranchId}, BranchName=\"{TenantService.BranchName}\"");
 
@@ -270,21 +278,22 @@ namespace GoPresenter
                 var createDup = TenantService.CreateBranchAsync(testBranchName, "OTHERKEY").GetAwaiter().GetResult();
                 Console.WriteLine($"Duplicate create (expect failure): ok={createDup.Ok}, message=\"{createDup.Message}\"");
 
-                var (findResult, _, branches) = TenantService.FindOrganizationAsync("RATC").GetAwaiter().GetResult();
+                var (listResult, branches) = TenantService.ListBranchesAsync(orgId).GetAwaiter().GetResult();
+                if (!listResult.Ok) Console.WriteLine($"List branches failed: {listResult.Message}");
                 var testBranch = branches.FirstOrDefault(b => b.Name == testBranchName);
                 var rongai = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
 
                 // 4. Wrong key against an existing branch should be rejected.
                 if (rongai.Id != Guid.Empty)
                 {
-                    var wrongKey = TenantService.JoinOrganizationAsync("RATC", rongai.Id, "WRONG-KEY").GetAwaiter().GetResult();
+                    var wrongKey = TenantService.JoinOrganizationAsync(orgId, "RATC", rongai.Id, "WRONG-KEY").GetAwaiter().GetResult();
                     Console.WriteLine($"Wrong key against TGC Rongai (expect failure): ok={wrongKey.Ok}, message=\"{wrongKey.Message}\"");
                 }
 
                 // 5. Correct key against the new test branch should succeed.
                 if (testBranch.Id != Guid.Empty)
                 {
-                    var rightKey = TenantService.JoinOrganizationAsync("RATC", testBranch.Id, testBranchKey).GetAwaiter().GetResult();
+                    var rightKey = TenantService.JoinOrganizationAsync(orgId, "RATC", testBranch.Id, testBranchKey).GetAwaiter().GetResult();
                     Console.WriteLine(rightKey.Ok ? $"Correct key against test branch: {rightKey.Message}" : $"Correct key against test branch FAILED: {rightKey.Message}");
                 }
 
@@ -302,7 +311,7 @@ namespace GoPresenter
 
                 // Restore: log back in as TGC Rongai so this machine isn't left on the test branch/main org.
                 var restore = rongai.Id != Guid.Empty
-                    ? TenantService.JoinOrganizationAsync("RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
+                    ? TenantService.JoinOrganizationAsync(orgId, "RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
                     : TenantService.Result.Failure("Could not find TGC Rongai to restore into.");
                 Console.WriteLine(restore.Ok ? $"Restored: {restore.Message}" : $"Restore FAILED: {restore.Message}");
             }
