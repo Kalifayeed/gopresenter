@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using GoPresenter.Data;
 using GoPresenter.Helpers;
@@ -25,6 +26,14 @@ namespace GoPresenter
             if (e.Args.Contains("--migrate-remote-schema", StringComparer.OrdinalIgnoreCase))
             {
                 RunRemoteSchemaMigrationAndExit();
+                return;
+            }
+
+            // Headless one-off: exercises the exact TenantService calls the "Join Existing Organization"
+            // picker makes (find by code, list branches, log in as an existing one), without any UI.
+            if (e.Args.Contains("--test-join-flow", StringComparer.OrdinalIgnoreCase))
+            {
+                RunJoinFlowTestAndExit();
                 return;
             }
 
@@ -128,6 +137,45 @@ namespace GoPresenter
             catch (Exception ex)
             {
                 Console.WriteLine($"Migration failed: {ex.Message}");
+            }
+            finally
+            {
+                DatabaseService.Shutdown();
+                Shutdown();
+            }
+        }
+
+        private void RunJoinFlowTestAndExit()
+        {
+            try
+            {
+                DatabaseService.Initialize();
+
+                Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
+
+                var (findResult, orgName, branches) = TenantService.FindOrganizationAsync("RATC-MAIN").GetAwaiter().GetResult();
+                if (!findResult.Ok)
+                {
+                    Console.WriteLine($"Find organization failed: {findResult.Message}");
+                    return;
+                }
+                Console.WriteLine($"Found organization \"{orgName}\" with {branches.Count} branch(es): {string.Join(", ", branches.Select(b => b.Name))}");
+
+                var targetBranch = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
+                if (targetBranch.Id == Guid.Empty)
+                {
+                    Console.WriteLine("Branch \"TGC Rongai\" not found in the list — cannot simulate selecting it.");
+                    return;
+                }
+
+                var joinResult = TenantService.JoinOrganizationAsync("RATC-MAIN", targetBranch.Id, "").GetAwaiter().GetResult();
+                Console.WriteLine(joinResult.Ok ? $"Join succeeded: {joinResult.Message}" : $"Join failed: {joinResult.Message}");
+
+                Console.WriteLine($"After: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Join flow test failed: {ex.Message}");
             }
             finally
             {
