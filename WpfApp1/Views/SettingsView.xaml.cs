@@ -51,6 +51,8 @@ namespace GoPresenter.Views
                 PanelOrgConfigured.Visibility = Visibility.Collapsed;
                 PanelOrgNotConfigured.Visibility = Visibility.Visible;
             }
+
+            if (Application.Current.MainWindow is MainWindow mw) mw.RefreshBranchIndicator();
         }
 
         private void BtnCopyJoinCode_Click(object sender, RoutedEventArgs e)

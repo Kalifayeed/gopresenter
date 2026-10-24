@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using GoPresenter.Data;
 using GoPresenter.Helpers;
 using GoPresenter.Models;
 using GoPresenter.Views;
@@ -105,6 +106,8 @@ namespace GoPresenter
                 ? (ver.Revision > 0 ? $"v{ver.Major}.{ver.Minor}.{ver.Build}.{ver.Revision}" : $"v{ver.Major}.{ver.Minor}.{ver.Build}") 
                 : "v1.0.15";
             Title = $"GoPresenter {versionStr}";
+
+            RefreshBranchIndicator();
 
             _previewBar.ClearPrimaryClicked += BtnClearPrimary_Click;
             _previewBar.LivePrimaryClicked += BtnLivePrimary_Click;
@@ -2633,6 +2636,22 @@ namespace GoPresenter
                 DisplayService.PlaceFullScreen(window, pixelBounds);
             }
             finally { _suppressSnap = false; }
+        }
+
+        /// <summary>Shows the current organization/branch in the header badge, or hides it when none is set up yet.
+        /// Call again after the Settings page lets the user switch organizations.</summary>
+        public void RefreshBranchIndicator()
+        {
+            if (TenantService.IsConfigured)
+            {
+                BorderCurrentBranch.Visibility = Visibility.Visible;
+                TbCurrentBranch.Text = $"🏢 {TenantService.BranchName ?? "registering…"}";
+                BorderCurrentBranch.ToolTip = $"Organization: {TenantService.OrganizationName}\nBranch: {TenantService.BranchName ?? "registering…"}";
+            }
+            else
+            {
+                BorderCurrentBranch.Visibility = Visibility.Collapsed;
+            }
         }
 
         /// <summary>
