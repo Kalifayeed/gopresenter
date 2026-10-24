@@ -145,18 +145,62 @@
 
             <!-- Join panel -->
             <StackPanel x:Name="PanelJoin" Visibility="Collapsed">
-                <TextBlock Text="JOIN CODE *" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="TbJoinCode" Style="{StaticResource InputBox}" MaxLength="16" Margin="0,0,0,14"
-                         CharacterCasing="Upper" ToolTip="The code shared by whoever created your organization"/>
 
-                <TextBlock Text="BRANCH NAME *" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="TbBranchNameJoin" Style="{StaticResource InputBox}" MaxLength="200" Margin="0,0,0,6"
-                         ToolTip="This installation's campus/location name"/>
-                <TextBlock Text="You'll immediately see every song already shared in that organization."
-                           FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                <!-- Step 1: find the organization by its join code -->
+                <StackPanel x:Name="PanelJoinCodeEntry">
+                    <TextBlock Text="JOIN CODE *" Style="{StaticResource FieldLabel}"/>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TbJoinCode" Grid.Column="0" Style="{StaticResource InputBox}" MaxLength="16"
+                                 CharacterCasing="Upper" ToolTip="The code shared by whoever created your organization"/>
+                        <Button Grid.Column="2" x:Name="BtnFindOrg" Content="Find Organization" Style="{StaticResource ActionBtn}"
+                                Background="#2563EB" Foreground="White" Padding="16,10" Click="BtnFindOrg_Click"/>
+                    </Grid>
+                    <TextBlock Text="Enter the code shared by your organization, then choose which branch you're logging in as."
+                               FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" TextWrapping="Wrap"/>
+                </StackPanel>
 
-                <Button x:Name="BtnJoin" Content="Join Organization" Style="{StaticResource ActionBtn}"
-                        Background="#2563EB" Foreground="White" HorizontalAlignment="Left" Click="BtnJoin_Click"/>
+                <!-- Step 2: pick (or add) a branch -->
+                <StackPanel x:Name="PanelBranchPicker" Visibility="Collapsed">
+                    <TextBlock x:Name="TbFoundOrgName" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14" Foreground="#F8FAFC" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="LOG IN AS BRANCH *" Style="{StaticResource FieldLabel}"/>
+                    <ListBox x:Name="LbBranches" Background="#16213E" BorderBrush="#2D3748" BorderThickness="1"
+                             Margin="0,0,0,12" MaxHeight="160" SelectionChanged="LbBranches_SelectionChanged">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="#E2E8F0"/>
+                                <Setter Property="Padding" Value="10,8"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="#2563EB"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" FontFamily="Segoe UI" FontSize="13"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel x:Name="PanelNewBranchName" Visibility="Collapsed" Margin="0,0,0,14">
+                        <TextBlock Text="NEW BRANCH NAME *" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TbNewBranchName" Style="{StaticResource InputBox}" MaxLength="200"
+                                 ToolTip="This installation's campus/location name"/>
+                    </StackPanel>
+
+                    <Button x:Name="BtnJoin" Content="Log In" Style="{StaticResource ActionBtn}"
+                            Background="#2563EB" Foreground="White" HorizontalAlignment="Left" Click="BtnJoin_Click"/>
+                </StackPanel>
             </StackPanel>
 
             <!-- Success panel -->
