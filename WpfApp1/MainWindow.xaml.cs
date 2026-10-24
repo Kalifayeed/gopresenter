@@ -994,28 +994,106 @@ namespace GoPresenter
             }
         }
 
+        private static readonly SolidColorBrush TabActiveBrush   = new(Color.FromRgb(0x25, 0x63, 0xEB));
+        private static readonly SolidColorBrush TabInactiveBrush = new(Color.FromRgb(0x33, 0x41, 0x55));
+        private static readonly SolidColorBrush TabInactiveFg    = new(Color.FromRgb(0xCB, 0xD5, 0xE1));
+
         private void BtnTabMonitors_Click(object sender, RoutedEventArgs e)
         {
-            BtnTabMonitors.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+            BtnTabMonitors.Background = TabActiveBrush;
             BtnTabMonitors.Foreground = Brushes.White;
-            BtnTabBlackScreen.Background = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
-            BtnTabBlackScreen.Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+            BtnTabBlackScreen.Background = TabInactiveBrush;
+            BtnTabBlackScreen.Foreground = TabInactiveFg;
+            BtnTabOrganization.Background = TabInactiveBrush;
+            BtnTabOrganization.Foreground = TabInactiveFg;
 
             PanelTabMonitors.Visibility = Visibility.Visible;
             PanelTabBlackScreen.Visibility = Visibility.Collapsed;
+            PanelTabOrganization.Visibility = Visibility.Collapsed;
         }
 
         private void BtnTabBlackScreen_Click(object sender, RoutedEventArgs e)
         {
-            BtnTabBlackScreen.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+            BtnTabBlackScreen.Background = TabActiveBrush;
             BtnTabBlackScreen.Foreground = Brushes.White;
-            BtnTabMonitors.Background = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
-            BtnTabMonitors.Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+            BtnTabMonitors.Background = TabInactiveBrush;
+            BtnTabMonitors.Foreground = TabInactiveFg;
+            BtnTabOrganization.Background = TabInactiveBrush;
+            BtnTabOrganization.Foreground = TabInactiveFg;
 
             PanelTabMonitors.Visibility = Visibility.Collapsed;
             PanelTabBlackScreen.Visibility = Visibility.Visible;
+            PanelTabOrganization.Visibility = Visibility.Collapsed;
 
             LoadPopupBlackScreenSettings();
+        }
+
+        private void BtnTabOrganization_Click(object sender, RoutedEventArgs e)
+        {
+            BtnTabOrganization.Background = TabActiveBrush;
+            BtnTabOrganization.Foreground = Brushes.White;
+            BtnTabMonitors.Background = TabInactiveBrush;
+            BtnTabMonitors.Foreground = TabInactiveFg;
+            BtnTabBlackScreen.Background = TabInactiveBrush;
+            BtnTabBlackScreen.Foreground = TabInactiveFg;
+
+            PanelTabMonitors.Visibility = Visibility.Collapsed;
+            PanelTabBlackScreen.Visibility = Visibility.Collapsed;
+            PanelTabOrganization.Visibility = Visibility.Visible;
+
+            LoadPopupOrganizationSettings();
+        }
+
+        private void LoadPopupOrganizationSettings()
+        {
+            if (TenantService.IsConfigured)
+            {
+                PanelPopupOrgConfigured.Visibility = Visibility.Visible;
+                PanelPopupOrgNotConfigured.Visibility = Visibility.Collapsed;
+
+                TbPopupOrgName.Text = TenantService.OrganizationName;
+                TbPopupBranchName.Text = string.IsNullOrEmpty(TenantService.BranchName)
+                    ? "(registering…)" : TenantService.BranchName;
+                TbPopupJoinCode.Text = TenantService.JoinCode;
+            }
+            else
+            {
+                PanelPopupOrgConfigured.Visibility = Visibility.Collapsed;
+                PanelPopupOrgNotConfigured.Visibility = Visibility.Visible;
+            }
+
+            RefreshBranchIndicator();
+        }
+
+        private void BtnPopupCopyJoinCode_Click(object sender, RoutedEventArgs e)
+        {
+            try { Clipboard.SetText(TbPopupJoinCode.Text); } catch { /* clipboard can be locked by another app; not critical */ }
+        }
+
+        private void BtnPopupSwitchOrg_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OrganizationSetupWindow(this);
+            dlg.ShowDialog();
+            LoadPopupOrganizationSettings();
+        }
+
+        private void BtnPopupSetUpOrg_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OrganizationSetupWindow(this);
+            dlg.ShowDialog();
+            LoadPopupOrganizationSettings();
+        }
+
+        private void BtnPopupLogOut_Click(object sender, RoutedEventArgs e)
+        {
+            var answer = MessageBox.Show(
+                $"Log out of \"{TenantService.OrganizationName}\"?\n\n" +
+                "Songs already shared here stay on this computer. Sync pauses until you log in again.",
+                "Log Out", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+
+            TenantService.LeaveOrganization();
+            LoadPopupOrganizationSettings();
         }
 
         private void LoadPopupBlackScreenSettings()

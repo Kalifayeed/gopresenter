@@ -694,13 +694,25 @@
                                     </ControlTemplate>
                                 </Button.Template>
                             </Button>
-                            <Button x:Name="BtnTabBlackScreen" Content="⚫ Black Screen" 
-                                    Background="#334155" Foreground="#CBD5E1" BorderThickness="0" 
-                                    Padding="10,5" Cursor="Hand" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" 
-                                    Click="BtnTabBlackScreen_Click">
+                            <Button x:Name="BtnTabBlackScreen" Content="⚫ Black Screen"
+                                    Background="#334155" Foreground="#CBD5E1" BorderThickness="0"
+                                    Padding="10,5" Cursor="Hand" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12"
+                                    Margin="0,0,6,0" Click="BtnTabBlackScreen_Click">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="TabBd2" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                            <Button x:Name="BtnTabOrganization" Content="🏢 Organization"
+                                    Background="#334155" Foreground="#CBD5E1" BorderThickness="0"
+                                    Padding="10,5" Cursor="Hand" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12"
+                                    Click="BtnTabOrganization_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="TabBd3" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                     </ControlTemplate>
@@ -937,6 +949,105 @@
                                     </ControlTemplate>
                                 </Button.Template>
                             </Button>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Tab 3: Organization Panel -->
+                    <StackPanel x:Name="PanelTabOrganization" Visibility="Collapsed">
+
+                        <!-- Configured state -->
+                        <StackPanel x:Name="PanelPopupOrgConfigured" Visibility="Collapsed">
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="ORGANIZATION" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                    <TextBlock x:Name="TbPopupOrgName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="LOGGED IN AS BRANCH" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                    <TextBlock x:Name="TbPopupBranchName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="JOIN CODE — SHARE WITH OTHER BRANCHES" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                    <TextBlock x:Name="TbPopupJoinCode" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                                </Border>
+                                <Button Grid.Column="2" x:Name="BtnPopupCopyJoinCode" Content="📋 Copy"
+                                        Background="#334155" Foreground="#E2E8F0" BorderThickness="0" Padding="12,8" Cursor="Hand"
+                                        FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Click="BtnPopupCopyJoinCode_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="BtnPopupLogOut" Content="🚪 Log Out" Margin="0,0,8,0"
+                                        Background="#334155" Foreground="#EF4444" BorderThickness="0" Padding="14,8"
+                                        FontFamily="Segoe UI" FontSize="13" FontWeight="Medium" Cursor="Hand" Click="BtnPopupLogOut_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="LogoutBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="LogoutBd" Property="Background" Value="#475569"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button x:Name="BtnPopupSwitchOrg" Content="🔁 Log In as Another Branch…"
+                                        Background="#2563EB" Foreground="White" BorderThickness="0" Padding="14,8"
+                                        FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" Click="BtnPopupSwitchOrg_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="SwitchBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="SwitchBd" Property="Background" Value="#1D4ED8"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Not configured state -->
+                        <StackPanel x:Name="PanelPopupOrgNotConfigured" Visibility="Collapsed">
+                            <TextBlock Text="This installation isn't logged in to an organization yet." Foreground="#F8FAFC"
+                                       FontFamily="Segoe UI" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="BtnPopupSetUpOrg" Content="Create or Log In to an Organization…"
+                                        Background="#2563EB" Foreground="White" BorderThickness="0" Padding="14,8"
+                                        FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" Click="BtnPopupSetUpOrg_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
