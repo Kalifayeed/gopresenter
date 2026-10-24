@@ -46,6 +46,15 @@ namespace GoPresenter
                 return;
             }
 
+            // Headless one-off: exercises the main-organization login, branch creation (main-org only),
+            // and branch-key verification (correct and incorrect) against the live database, cleaning up
+            // its temporary test branch and restoring the prior login afterward.
+            if (e.Args.Contains("--test-tenant-model", StringComparer.OrdinalIgnoreCase))
+            {
+                RunTenantModelTestAndExit();
+                return;
+            }
+
             // A second copy would fail on the locked databases and fight over the output screens;
             // hand over to the copy that is already running instead.
             if (!SingleInstance.TryClaim(() => Dispatcher.BeginInvoke(BringMainWindowToFront)))
@@ -162,7 +171,7 @@ namespace GoPresenter
 
                 Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
 
-                var (findResult, orgName, branches) = TenantService.FindOrganizationAsync("RATC-MAIN").GetAwaiter().GetResult();
+                var (findResult, orgName, branches) = TenantService.FindOrganizationAsync("RATC").GetAwaiter().GetResult();
                 if (!findResult.Ok)
                 {
                     Console.WriteLine($"Find organization failed: {findResult.Message}");
@@ -177,7 +186,7 @@ namespace GoPresenter
                     return;
                 }
 
-                var joinResult = TenantService.JoinOrganizationAsync("RATC-MAIN", targetBranch.Id, "").GetAwaiter().GetResult();
+                var joinResult = TenantService.JoinOrganizationAsync("RATC", targetBranch.Id, "TGCR").GetAwaiter().GetResult();
                 Console.WriteLine(joinResult.Ok ? $"Join succeeded: {joinResult.Message}" : $"Join failed: {joinResult.Message}");
 
                 Console.WriteLine($"After: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
@@ -220,12 +229,86 @@ namespace GoPresenter
                 }
 
                 // Restore: log back in as the same org/branch so this machine isn't left logged out.
-                var joinResult = TenantService.JoinOrganizationAsync("RATC-MAIN", null, "TGC Rongai").GetAwaiter().GetResult();
+                var (findResult, _, branches) = TenantService.FindOrganizationAsync("RATC").GetAwaiter().GetResult();
+                var rongai = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
+                var joinResult = findResult.Ok && rongai.Id != Guid.Empty
+                    ? TenantService.JoinOrganizationAsync("RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
+                    : TenantService.Result.Failure("Could not find RATC/TGC Rongai to restore into.");
                 Console.WriteLine(joinResult.Ok ? $"Restored: {joinResult.Message}" : $"Restore failed: {joinResult.Message}");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Logout flow test failed: {ex}");
+            }
+            finally
+            {
+                DatabaseService.Shutdown();
+                Shutdown();
+            }
+        }
+
+        private void RunTenantModelTestAndExit()
+        {
+            const string testBranchName = "ZZ Headless Test Branch";
+            const string testBranchKey = "ZZTESTKEY";
+
+            try
+            {
+                DatabaseService.Initialize();
+                Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
+
+                // 1. Log in as the main organization (no branch).
+                var mainLogin = TenantService.JoinOrganizationAsync("RATC", null).GetAwaiter().GetResult();
+                Console.WriteLine(mainLogin.Ok ? $"Main-org login: {mainLogin.Message}" : $"Main-org login FAILED: {mainLogin.Message}");
+                Console.WriteLine($"  -> IsConfigured={TenantService.IsConfigured}, BranchId={TenantService.BranchId}, BranchName=\"{TenantService.BranchName}\"");
+
+                // 2. Create a branch from the main-org login.
+                var create = TenantService.CreateBranchAsync(testBranchName, testBranchKey).GetAwaiter().GetResult();
+                Console.WriteLine(create.Ok ? $"Create branch: {create.Message}" : $"Create branch FAILED: {create.Message}");
+
+                // 3. Creating the same name again should fail.
+                var createDup = TenantService.CreateBranchAsync(testBranchName, "OTHERKEY").GetAwaiter().GetResult();
+                Console.WriteLine($"Duplicate create (expect failure): ok={createDup.Ok}, message=\"{createDup.Message}\"");
+
+                var (findResult, _, branches) = TenantService.FindOrganizationAsync("RATC").GetAwaiter().GetResult();
+                var testBranch = branches.FirstOrDefault(b => b.Name == testBranchName);
+                var rongai = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
+
+                // 4. Wrong key against an existing branch should be rejected.
+                if (rongai.Id != Guid.Empty)
+                {
+                    var wrongKey = TenantService.JoinOrganizationAsync("RATC", rongai.Id, "WRONG-KEY").GetAwaiter().GetResult();
+                    Console.WriteLine($"Wrong key against TGC Rongai (expect failure): ok={wrongKey.Ok}, message=\"{wrongKey.Message}\"");
+                }
+
+                // 5. Correct key against the new test branch should succeed.
+                if (testBranch.Id != Guid.Empty)
+                {
+                    var rightKey = TenantService.JoinOrganizationAsync("RATC", testBranch.Id, testBranchKey).GetAwaiter().GetResult();
+                    Console.WriteLine(rightKey.Ok ? $"Correct key against test branch: {rightKey.Message}" : $"Correct key against test branch FAILED: {rightKey.Message}");
+                }
+
+                // Cleanup: remove the temporary test branch so it doesn't linger in the shared database.
+                var connectionString = RemoteConnection.Resolve();
+                if (connectionString != null && testBranch.Id != Guid.Empty)
+                {
+                    using var remote = new Npgsql.NpgsqlConnection(connectionString);
+                    remote.Open();
+                    using var del = new Npgsql.NpgsqlCommand("DELETE FROM branches WHERE id = @id", remote);
+                    del.Parameters.AddWithValue("id", testBranch.Id);
+                    int deleted = del.ExecuteNonQuery();
+                    Console.WriteLine($"Cleanup: deleted {deleted} test branch row(s).");
+                }
+
+                // Restore: log back in as TGC Rongai so this machine isn't left on the test branch/main org.
+                var restore = rongai.Id != Guid.Empty
+                    ? TenantService.JoinOrganizationAsync("RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
+                    : TenantService.Result.Failure("Could not find TGC Rongai to restore into.");
+                Console.WriteLine(restore.Ok ? $"Restored: {restore.Message}" : $"Restore FAILED: {restore.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Tenant model test failed: {ex}");
             }
             finally
             {

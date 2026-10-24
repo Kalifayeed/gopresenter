@@ -226,6 +226,32 @@
             </Setter>
         </Style>
 
+        <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#16213E"/>
+            <Setter Property="Foreground" Value="#F8FAFC"/>
+            <Setter Property="CaretBrush" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#475569"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="#3B82F6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
             <Setter Property="Background" Value="#0F172A"/>
             <Setter Property="Foreground" Value="#F8FAFC"/>
@@ -969,13 +995,13 @@
                                     <TextBlock x:Name="TbPopupOrgName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="LOGGED IN AS BRANCH" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                    <TextBlock Text="LOGGED IN AS" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
                                     <TextBlock x:Name="TbPopupBranchName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
                                 </StackPanel>
                             </Grid>
 
                             <TextBlock Text="JOIN CODE — SHARE WITH OTHER BRANCHES" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <Grid Margin="0,0,0,16">
+                            <Grid Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="8"/>
@@ -996,6 +1022,75 @@
                                     </Button.Template>
                                 </Button>
                             </Grid>
+
+                            <!-- Edit organization/branch -->
+                            <Button x:Name="BtnPopupToggleEdit" Content="✏️ Edit organization / branch…" Margin="0,0,0,10"
+                                    Background="Transparent" Foreground="#60A5FA" BorderThickness="0" Padding="0" Cursor="Hand"
+                                    FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left" Click="BtnPopupToggleEdit_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <Border x:Name="PanelEdit" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8"
+                                    Padding="14" Margin="0,0,0,14" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="ORGANIZATION NAME" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TbEditOrgName" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
+
+                                    <TextBlock Text="JOIN CODE" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TbEditJoinCode" CharacterCasing="Upper" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
+
+                                    <StackPanel x:Name="PanelEditBranch">
+                                        <TextBlock Text="BRANCH NAME" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TbEditBranchName" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="BRANCH KEY (blank = no key required)" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="TbEditBranchKey" CharacterCasing="Upper" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button x:Name="BtnPopupSaveEdit" Content="Save Changes" Background="#2563EB" Foreground="White"
+                                                BorderThickness="0" Padding="14,8" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
+                                                Click="BtnPopupSaveEdit_Click">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Create branch — main organization login only -->
+                            <Border x:Name="PanelCreateBranch" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8"
+                                    Padding="14" Margin="0,0,0,14" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="➕ CREATE A BRANCH" Foreground="#38BDF8" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                                    <TextBlock Text="BRANCH NAME" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TbNewBranchName" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
+                                    <TextBlock Text="BRANCH KEY (blank = no key required)" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TbNewBranchKey" CharacterCasing="Upper" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button x:Name="BtnCreateBranch" Content="Create Branch" Background="#2563EB" Foreground="White"
+                                                BorderThickness="0" Padding="14,8" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
+                                                Click="BtnCreateBranch_Click">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button x:Name="BtnPopupLogOut" Content="🚪 Log Out" Margin="0,0,8,0"

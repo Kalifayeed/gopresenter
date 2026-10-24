@@ -154,7 +154,7 @@
                     <TextBlock Text="VISIBLE TO" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <RadioButton x:Name="RbScopeOrg" GroupName="SongScope" Content="Entire Organization"
                                  Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13" Margin="0,0,20,0"
-                                 Cursor="Hand" IsChecked="True" Checked="RbScope_Checked" VerticalAlignment="Center"/>
+                                 Cursor="Hand" Checked="RbScope_Checked" VerticalAlignment="Center"/>
                     <RadioButton x:Name="RbScopeBranch" GroupName="SongScope" Content="This Branch Only"
                                  Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"
                                  Cursor="Hand" Checked="RbScope_Checked" VerticalAlignment="Center"/>

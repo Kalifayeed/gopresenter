@@ -120,7 +120,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <RadioButton x:Name="RbModeCreate" Grid.Column="0" GroupName="Mode" Style="{StaticResource ModeToggle}"
-                         Content="Create New Organization" IsChecked="True" Checked="RbMode_Checked"/>
+                         Content="Create New Organization" Checked="RbMode_Checked"/>
             <RadioButton x:Name="RbModeJoin" Grid.Column="1" GroupName="Mode" Style="{StaticResource ModeToggle}"
                          Content="Join Existing Organization" Checked="RbMode_Checked"/>
         </Grid>
@@ -130,13 +130,9 @@
             <!-- Create panel -->
             <StackPanel x:Name="PanelCreate">
                 <TextBlock Text="ORGANIZATION NAME *" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="TbOrgName" Style="{StaticResource InputBox}" MaxLength="200" Margin="0,0,0,14"
+                <TextBox x:Name="TbOrgName" Style="{StaticResource InputBox}" MaxLength="200" Margin="0,0,0,6"
                          ToolTip="e.g. your church or network's name"/>
-
-                <TextBlock Text="BRANCH NAME *" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="TbBranchNameCreate" Style="{StaticResource InputBox}" MaxLength="200" Margin="0,0,0,6"
-                         ToolTip="This installation's campus/location name"/>
-                <TextBlock Text="This is the first branch of the new organization. A join code will be generated afterwards so other branches can connect."
+                <TextBlock Text="A join code is generated afterwards. You'll be logged in as the organization's main organization — create its branches from there, under Account settings."
                            FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                 <Button x:Name="BtnCreate" Content="Create Organization" Style="{StaticResource ActionBtn}"
@@ -168,7 +164,7 @@
                 <StackPanel x:Name="PanelBranchPicker" Visibility="Collapsed">
                     <TextBlock x:Name="TbFoundOrgName" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14" Foreground="#F8FAFC" Margin="0,0,0,12"/>
 
-                    <TextBlock Text="LOG IN AS BRANCH *" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="LOG IN AS *" Style="{StaticResource FieldLabel}"/>
                     <ListBox x:Name="LbBranches" Background="#16213E" BorderBrush="#2D3748" BorderThickness="1"
                              Margin="0,0,0,12" MaxHeight="160" SelectionChanged="LbBranches_SelectionChanged">
                         <ListBox.ItemContainerStyle>
@@ -192,10 +188,10 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <StackPanel x:Name="PanelNewBranchName" Visibility="Collapsed" Margin="0,0,0,14">
-                        <TextBlock Text="NEW BRANCH NAME *" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="TbNewBranchName" Style="{StaticResource InputBox}" MaxLength="200"
-                                 ToolTip="This installation's campus/location name"/>
+                    <StackPanel x:Name="PanelBranchKey" Visibility="Collapsed" Margin="0,0,0,14">
+                        <TextBlock x:Name="TbBranchKeyLabel" Text="BRANCH KEY *" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TbBranchKey" Style="{StaticResource InputBox}" MaxLength="100" CharacterCasing="Upper"/>
+                        <TextBlock x:Name="TbBranchKeyHint" FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
 
                     <Button x:Name="BtnJoin" Content="Log In" Style="{StaticResource ActionBtn}"

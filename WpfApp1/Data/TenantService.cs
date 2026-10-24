@@ -29,8 +29,9 @@ namespace GoPresenter.Data
         /// </summary>
         public static readonly Guid DefaultOrganizationId = Guid.Parse("00000000-0000-0000-0000-000000000001");
         private const string DefaultOrganizationName = "RATC";
-        private const string DefaultOrganizationJoinCode = "RATC-MAIN";
+        private const string DefaultOrganizationJoinCode = "RATC";
         private const string DefaultBranchName = "TGC Rongai";
+        private const string DefaultBranchAccessKey = "TGCR";
 
         public readonly record struct Result(bool Ok, string Message)
         {
@@ -97,13 +98,14 @@ namespace GoPresenter.Data
 
         // ── Remote operations ────────────────────────────────────────────────
 
-        /// <summary>Creates a brand-new organization and its first branch, and adopts it locally.</summary>
-        public static async Task<Result> CreateOrganizationAsync(string organizationName, string branchName)
+        /// <summary>
+        /// Creates a brand-new organization and logs this install in as its main organization (no
+        /// branch) — branches are created afterwards from that main-organization login.
+        /// </summary>
+        public static async Task<Result> CreateOrganizationAsync(string organizationName)
         {
             organizationName = organizationName.Trim();
-            branchName = branchName.Trim();
             if (organizationName.Length == 0) return Result.Failure("Organization name is required.");
-            if (branchName.Length == 0) return Result.Failure("Branch name is required.");
 
             var connectionString = RemoteConnection.Resolve();
             if (connectionString == null) return Result.Failure("No remote song library is configured for this build.");
@@ -130,10 +132,11 @@ namespace GoPresenter.Data
                 }
                 if (orgId == Guid.Empty) return Result.Failure("Could not generate a unique join code — please try again.");
 
-                var branchId = await FindOrCreateBranchAsync(remote, orgId, branchName).ConfigureAwait(false);
-                AdoptOrganization(orgId, organizationName, code, branchId, branchName);
+                AdoptOrganization(orgId, organizationName, code, null, null);
 
-                return Result.Success($"Organization \"{organizationName}\" created. Share the join code {code} with other branches.");
+                return Result.Success(
+                    $"Organization \"{organizationName}\" created. You're logged in as its main organization — " +
+                    $"create branches for it from the Account settings, and share the join code {code} so they can log in.");
             }
             catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
             {
@@ -193,15 +196,16 @@ namespace GoPresenter.Data
 
         /// <summary>
         /// Joins an organization already looked up with <see cref="FindOrganizationAsync"/> — either logging
-        /// in as one of its existing branches (<paramref name="existingBranchId"/>) or registering a new one
-        /// (<paramref name="newBranchName"/>).
+        /// in as one of its existing branches (<paramref name="existingBranchId"/>, verified against
+        /// <paramref name="branchKey"/> when that branch has one set), or, when <paramref name="existingBranchId"/>
+        /// is null, logging in as the organization's main organization (no branch) — the only login that can
+        /// later create new branches for it (see <see cref="CreateBranchAsync"/>).
         /// </summary>
-        public static async Task<Result> JoinOrganizationAsync(string joinCode, Guid? existingBranchId, string newBranchName)
+        public static async Task<Result> JoinOrganizationAsync(string joinCode, Guid? existingBranchId, string branchKey = "")
         {
             joinCode = joinCode.Trim().ToUpperInvariant();
+            branchKey = branchKey.Trim();
             if (joinCode.Length == 0) return Result.Failure("Join code is required.");
-            if (existingBranchId == null && string.IsNullOrWhiteSpace(newBranchName))
-                return Result.Failure("Please pick a branch, or name the new one.");
 
             var connectionString = RemoteConnection.Resolve();
             if (connectionString == null) return Result.Failure("No remote song library is configured for this build.");
@@ -223,26 +227,25 @@ namespace GoPresenter.Data
                     orgName = r.GetString(1);
                 }
 
-                Guid branchId;
-                string branchName;
-                if (existingBranchId != null)
+                if (existingBranchId == null)
                 {
-                    await using var findBranch = new NpgsqlCommand(
-                        "SELECT name FROM branches WHERE id = @id AND organization_id = @org", remote);
-                    findBranch.Parameters.AddWithValue("id", existingBranchId.Value);
-                    findBranch.Parameters.AddWithValue("org", orgId);
-                    if (await findBranch.ExecuteScalarAsync().ConfigureAwait(false) is not string existingName)
-                        return Result.Failure("That branch no longer exists — please pick again.");
-                    branchId = existingBranchId.Value;
-                    branchName = existingName;
-                }
-                else
-                {
-                    branchName = newBranchName.Trim();
-                    branchId = await FindOrCreateBranchAsync(remote, orgId, branchName).ConfigureAwait(false);
+                    AdoptOrganization(orgId, orgName, joinCode, null, null);
+                    return Result.Success($"Logged in to \"{orgName}\" as its main organization.");
                 }
 
-                AdoptOrganization(orgId, orgName, joinCode, branchId, branchName);
+                await using var findBranch = new NpgsqlCommand(
+                    "SELECT name, access_key FROM branches WHERE id = @id AND organization_id = @org", remote);
+                findBranch.Parameters.AddWithValue("id", existingBranchId.Value);
+                findBranch.Parameters.AddWithValue("org", orgId);
+                await using var r2 = await findBranch.ExecuteReaderAsync().ConfigureAwait(false);
+                if (!await r2.ReadAsync().ConfigureAwait(false))
+                    return Result.Failure("That branch no longer exists — please pick again.");
+                var branchName = r2.GetString(0);
+                var storedKey = r2.GetString(1);
+                if (storedKey.Length > 0 && !string.Equals(storedKey, branchKey, StringComparison.Ordinal))
+                    return Result.Failure("Incorrect branch key.");
+
+                AdoptOrganization(orgId, orgName, joinCode, existingBranchId.Value, branchName);
                 return Result.Success($"Logged in to \"{orgName}\" as {branchName}.");
             }
             catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
@@ -253,8 +256,56 @@ namespace GoPresenter.Data
         }
 
         /// <summary>
-        /// Registers this install's branch row the first time a sync reaches the remote database (the setup
-        /// wizard already does this itself; this covers installs that adopted a default org locally while offline).
+        /// Creates a new branch under the organization this install is currently logged in to — only
+        /// available from the main-organization login (no specific branch), matching the idea that
+        /// branches are administered centrally rather than by each other.
+        /// </summary>
+        public static async Task<Result> CreateBranchAsync(string branchName, string branchKey)
+        {
+            var orgId = OrganizationId;
+            if (orgId == null) return Result.Failure("Not logged in to an organization.");
+            if (BranchId != null) return Result.Failure("Only the main organization login can create branches.");
+
+            branchName = branchName.Trim();
+            branchKey = branchKey.Trim();
+            if (branchName.Length == 0) return Result.Failure("Branch name is required.");
+
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null) return Result.Failure("No remote song library is configured for this build.");
+
+            try
+            {
+                await using var remote = new NpgsqlConnection(connectionString);
+                await remote.OpenAsync().ConfigureAwait(false);
+
+                await using (var findExisting = new NpgsqlCommand(
+                    "SELECT id FROM branches WHERE organization_id = @org AND name = @name", remote))
+                {
+                    findExisting.Parameters.AddWithValue("org", orgId.Value);
+                    findExisting.Parameters.AddWithValue("name", branchName);
+                    if (await findExisting.ExecuteScalarAsync().ConfigureAwait(false) is Guid)
+                        return Result.Failure($"A branch named \"{branchName}\" already exists in this organization.");
+                }
+
+                await FindOrCreateBranchAsync(remote, orgId.Value, branchName, branchKey).ConfigureAwait(false);
+                return Result.Success($"Branch \"{branchName}\" created.");
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                return Result.Failure("That key is already used by another branch in this organization.");
+            }
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
+            {
+                Log($"create branch failed: {ex.Message}");
+                return Result.Failure("Couldn't reach the song library. Check your network connection and try again.");
+            }
+        }
+
+        /// <summary>
+        /// Registers this install's branch row the first time a sync reaches the remote database — covers
+        /// installs that adopted a default org/branch locally while offline (<see cref="AdoptDefaultOrganizationIfUpgrading"/>).
+        /// A null <see cref="BranchId"/> with no <see cref="BranchName"/> set is a deliberate main-organization
+        /// login (no branch), not a pending one, so this leaves it alone.
         /// </summary>
         public static async Task EnsureBranchRegisteredAsync(NpgsqlConnection remote)
         {
@@ -263,11 +314,128 @@ namespace GoPresenter.Data
             if (orgId == null) return;
 
             var branchName = BranchName;
-            if (string.IsNullOrWhiteSpace(branchName)) branchName = Environment.MachineName;
+            if (string.IsNullOrWhiteSpace(branchName)) return; // main-organization login — nothing to register
 
             var branchId = await FindOrCreateBranchAsync(remote, orgId.Value, branchName).ConfigureAwait(false);
             SettingsRepository.SetValue(BranchIdKey, branchId.ToString());
             SettingsRepository.SetValue(BranchNameKey, branchName);
+        }
+
+        // ── Editing ──────────────────────────────────────────────────────────
+
+        /// <summary>The current branch's access key ("" means none set / open to join without one), or
+        /// null when not logged in, offline, or the branch isn't registered remotely yet.</summary>
+        public static async Task<string?> GetCurrentBranchKeyAsync()
+        {
+            var branchId = BranchId;
+            if (branchId == null) return null;
+
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null) return null;
+
+            try
+            {
+                await using var remote = new NpgsqlConnection(connectionString);
+                await remote.OpenAsync().ConfigureAwait(false);
+                await using var cmd = new NpgsqlCommand("SELECT access_key FROM branches WHERE id = @id", remote);
+                cmd.Parameters.AddWithValue("id", branchId.Value);
+                return (string?)await cmd.ExecuteScalarAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
+            {
+                Log($"get branch key failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>Renames the organization this install is currently logged in to.</summary>
+        public static Task<Result> RenameOrganizationAsync(string newName) => UpdateOrganizationAsync(
+            "UPDATE organizations SET name = @value WHERE id = @id", newName.Trim(),
+            "Organization name is required.", OrgNameKey, "Organization renamed.");
+
+        /// <summary>Changes the organization's join code (what other branches enter to find it).</summary>
+        public static Task<Result> SetOrganizationJoinCodeAsync(string newCode) => UpdateOrganizationAsync(
+            "UPDATE organizations SET join_code = @value WHERE id = @id", newCode.Trim().ToUpperInvariant(),
+            "Join code is required.", OrgCodeKey, "Join code updated.",
+            uniqueViolationMessage: "That join code is already taken by another organization.");
+
+        /// <summary>Renames the current branch.</summary>
+        public static Task<Result> RenameBranchAsync(string newName) => UpdateBranchAsync(
+            "UPDATE branches SET name = @value WHERE id = @id", newName.Trim(),
+            "Branch name is required.", BranchNameKey, "Branch renamed.", requireNonEmpty: true);
+
+        /// <summary>Sets (or clears, with an empty key) the current branch's access key.</summary>
+        public static Task<Result> SetBranchKeyAsync(string newKey) => UpdateBranchAsync(
+            "UPDATE branches SET access_key = @value WHERE id = @id", newKey.Trim(),
+            null, null, "Branch key updated.", requireNonEmpty: false,
+            uniqueViolationMessage: "That key is already used by another branch in this organization.");
+
+        private static async Task<Result> UpdateOrganizationAsync(
+            string sql, string value, string? requiredMessage, string? localSettingKey, string successMessage,
+            string? uniqueViolationMessage = null)
+        {
+            var orgId = OrganizationId;
+            if (orgId == null) return Result.Failure("Not logged in to an organization.");
+            if (requiredMessage != null && value.Length == 0) return Result.Failure(requiredMessage);
+
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null) return Result.Failure("No remote song library is configured for this build.");
+
+            try
+            {
+                await using var remote = new NpgsqlConnection(connectionString);
+                await remote.OpenAsync().ConfigureAwait(false);
+                await using var cmd = new NpgsqlCommand(sql, remote);
+                cmd.Parameters.AddWithValue("value", value);
+                cmd.Parameters.AddWithValue("id", orgId.Value);
+                await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+
+                if (localSettingKey != null) SettingsRepository.SetValue(localSettingKey, value);
+                return Result.Success(successMessage);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                return Result.Failure(uniqueViolationMessage ?? "That value is already taken.");
+            }
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
+            {
+                Log($"update organization failed: {ex.Message}");
+                return Result.Failure("Couldn't reach the song library. Check your network connection and try again.");
+            }
+        }
+
+        private static async Task<Result> UpdateBranchAsync(
+            string sql, string value, string? requiredMessage, string? localSettingKey, string successMessage,
+            bool requireNonEmpty, string? uniqueViolationMessage = null)
+        {
+            var branchId = BranchId;
+            if (branchId == null) return Result.Failure("Not logged in to a branch.");
+            if (requireNonEmpty && requiredMessage != null && value.Length == 0) return Result.Failure(requiredMessage);
+
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null) return Result.Failure("No remote song library is configured for this build.");
+
+            try
+            {
+                await using var remote = new NpgsqlConnection(connectionString);
+                await remote.OpenAsync().ConfigureAwait(false);
+                await using var cmd = new NpgsqlCommand(sql, remote);
+                cmd.Parameters.AddWithValue("value", value);
+                cmd.Parameters.AddWithValue("id", branchId.Value);
+                await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+
+                if (localSettingKey != null) SettingsRepository.SetValue(localSettingKey, value);
+                return Result.Success(successMessage);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                return Result.Failure(uniqueViolationMessage ?? "That value is already taken.");
+            }
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
+            {
+                Log($"update branch failed: {ex.Message}");
+                return Result.Failure("Couldn't reach the song library. Check your network connection and try again.");
+            }
         }
 
         // ── Schema ───────────────────────────────────────────────────────────
@@ -293,6 +461,13 @@ namespace GoPresenter.Data
                     created_at      timestamptz NOT NULL DEFAULT now()
                 );
                 CREATE INDEX IF NOT EXISTS branches_org_idx ON branches (organization_id);
+
+                -- access_key: a second, branch-specific secret. Empty means "no key required" — only a
+                -- non-empty key is enforced (and must then be unique within the organization) so existing
+                -- branches set up before this existed don't suddenly lock anyone out.
+                ALTER TABLE branches ADD COLUMN IF NOT EXISTS access_key text NOT NULL DEFAULT '';
+                CREATE UNIQUE INDEX IF NOT EXISTS branches_org_key_idx
+                    ON branches (organization_id, access_key) WHERE access_key <> '';
                 """;
             await using (var cmd = new NpgsqlCommand(sql, remote))
                 await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
@@ -308,10 +483,36 @@ namespace GoPresenter.Data
                 await seedOrg.ExecuteNonQueryAsync().ConfigureAwait(false);
             }
 
-            await FindOrCreateBranchAsync(remote, DefaultOrganizationId, DefaultBranchName).ConfigureAwait(false);
+            // Migrate the default org's join code from the original seed value ("RATC-MAIN") to "RATC".
+            try
+            {
+                await using var migrateCode = new NpgsqlCommand(
+                    "UPDATE organizations SET join_code = @code WHERE id = @id AND join_code <> @code", remote);
+                migrateCode.Parameters.AddWithValue("id", DefaultOrganizationId);
+                migrateCode.Parameters.AddWithValue("code", DefaultOrganizationJoinCode);
+                await migrateCode.ExecuteNonQueryAsync().ConfigureAwait(false);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                Log($"could not migrate default org join code (already taken): {ex.Message}");
+            }
+
+            var defaultBranchId = await FindOrCreateBranchAsync(remote, DefaultOrganizationId, DefaultBranchName).ConfigureAwait(false);
+            try
+            {
+                await using var seedKey = new NpgsqlCommand(
+                    "UPDATE branches SET access_key = @key WHERE id = @id AND access_key = ''", remote);
+                seedKey.Parameters.AddWithValue("id", defaultBranchId);
+                seedKey.Parameters.AddWithValue("key", DefaultBranchAccessKey);
+                await seedKey.ExecuteNonQueryAsync().ConfigureAwait(false);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                Log($"could not seed default branch key (already taken): {ex.Message}");
+            }
         }
 
-        private static async Task<Guid> FindOrCreateBranchAsync(NpgsqlConnection remote, Guid organizationId, string branchName)
+        private static async Task<Guid> FindOrCreateBranchAsync(NpgsqlConnection remote, Guid organizationId, string branchName, string accessKey = "")
         {
             await using (var find = new NpgsqlCommand(
                 "SELECT id FROM branches WHERE organization_id = @org AND name = @name LIMIT 1", remote))
@@ -322,24 +523,27 @@ namespace GoPresenter.Data
             }
 
             await using var ins = new NpgsqlCommand("""
-                INSERT INTO branches (organization_id, name) VALUES (@org, @name) RETURNING id
+                INSERT INTO branches (organization_id, name, access_key) VALUES (@org, @name, @key) RETURNING id
                 """, remote);
             ins.Parameters.AddWithValue("org", organizationId);
             ins.Parameters.AddWithValue("name", branchName);
+            ins.Parameters.AddWithValue("key", accessKey.Trim());
             return (Guid)(await ins.ExecuteScalarAsync().ConfigureAwait(false))!;
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
 
-        private static void AdoptOrganization(Guid orgId, string orgName, string joinCode, Guid branchId, string branchName)
+        /// <summary>Adopts an organization locally — <paramref name="branchId"/>/<paramref name="branchName"/>
+        /// null means logging in as the main organization (no branch).</summary>
+        private static void AdoptOrganization(Guid orgId, string orgName, string joinCode, Guid? branchId, string? branchName)
         {
             var previous = OrganizationId;
 
             SettingsRepository.SetValue(OrgIdKey, orgId.ToString());
             SettingsRepository.SetValue(OrgNameKey, orgName);
             SettingsRepository.SetValue(OrgCodeKey, joinCode);
-            SettingsRepository.SetValue(BranchIdKey, branchId.ToString());
-            SettingsRepository.SetValue(BranchNameKey, branchName);
+            SettingsRepository.SetValue(BranchIdKey, branchId?.ToString() ?? "");
+            SettingsRepository.SetValue(BranchNameKey, branchName ?? "");
 
             if (previous != null && previous != orgId)
             {

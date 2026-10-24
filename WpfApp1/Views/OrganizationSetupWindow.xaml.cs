@@ -12,7 +12,7 @@ namespace GoPresenter.Views
     /// </summary>
     public partial class OrganizationSetupWindow : Window
     {
-        /// <summary>Shown in <see cref="LbBranches"/> to offer registering a brand-new branch instead of an existing one.</summary>
+        /// <summary>One row in <see cref="LbBranches"/>: a real branch, or the null-id "main organization" entry.</summary>
         private sealed record BranchPickItem(Guid? Id, string DisplayName);
 
         /// <summary>True if the user created or joined an organization before closing; false if they skipped.</summary>
@@ -24,6 +24,11 @@ namespace GoPresenter.Views
         {
             InitializeComponent();
 
+            // Set after InitializeComponent (not via XAML's IsChecked="True") so the Checked handler
+            // it fires runs once every named element below it in the tree is actually connected —
+            // doing it from XAML crashed with a NullReferenceException on PanelCreate mid-parse.
+            RbModeCreate.IsChecked = true;
+
             if (owner != null)
             {
                 Owner = owner;
@@ -33,8 +38,6 @@ namespace GoPresenter.Views
             {
                 WindowStartupLocation = WindowStartupLocation.CenterScreen;
             }
-
-            TbBranchNameCreate.Text = Environment.MachineName;
         }
 
         private void RbMode_Checked(object sender, RoutedEventArgs e)
@@ -50,7 +53,7 @@ namespace GoPresenter.Views
         {
             PanelJoinCodeEntry.Visibility = Visibility.Visible;
             PanelBranchPicker.Visibility = Visibility.Collapsed;
-            PanelNewBranchName.Visibility = Visibility.Collapsed;
+            PanelBranchKey.Visibility = Visibility.Collapsed;
             LbBranches.ItemsSource = null;
             _foundJoinCode = "";
         }
@@ -62,14 +65,9 @@ namespace GoPresenter.Views
                 ShowError("Please enter an organization name.");
                 return;
             }
-            if (string.IsNullOrWhiteSpace(TbBranchNameCreate.Text))
-            {
-                ShowError("Please enter a branch name.");
-                return;
-            }
 
             SetBusy(true, "Creating organization…");
-            var result = await TenantService.CreateOrganizationAsync(TbOrgName.Text, TbBranchNameCreate.Text);
+            var result = await TenantService.CreateOrganizationAsync(TbOrgName.Text);
             SetBusy(false);
 
             if (result.Ok) ShowSuccess(result.Message, TenantService.JoinCode);
@@ -95,12 +93,12 @@ namespace GoPresenter.Views
             }
 
             _foundJoinCode = TbJoinCode.Text.Trim().ToUpperInvariant();
-            TbFoundOrgName.Text = $"Joining \"{orgName}\" — choose which branch you're logging in as:";
+            TbFoundOrgName.Text = $"Joining \"{orgName}\" — pick a branch to log in as, or log in as the main organization:";
 
-            var items = branches.Select(b => new BranchPickItem(b.Id, b.Name)).ToList();
-            items.Add(new BranchPickItem(null, "+ Register a new branch"));
+            var items = new List<BranchPickItem> { new(null, "🏢 Main Organization (no branch)") };
+            items.AddRange(branches.Select(b => new BranchPickItem(b.Id, b.Name)));
             LbBranches.ItemsSource = items;
-            LbBranches.SelectedIndex = items.Count == 1 ? 0 : -1; // only the "new branch" option exists
+            LbBranches.SelectedIndex = -1;
 
             PanelJoinCodeEntry.Visibility = Visibility.Collapsed;
             PanelBranchPicker.Visibility = Visibility.Visible;
@@ -108,25 +106,25 @@ namespace GoPresenter.Views
 
         private void LbBranches_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            bool isNewBranch = LbBranches.SelectedItem is BranchPickItem { Id: null };
-            PanelNewBranchName.Visibility = isNewBranch ? Visibility.Visible : Visibility.Collapsed;
+            bool isBranch = LbBranches.SelectedItem is BranchPickItem { Id: not null };
+            PanelBranchKey.Visibility = isBranch ? Visibility.Visible : Visibility.Collapsed;
+            if (isBranch)
+            {
+                TbBranchKeyHint.Text = "Leave blank if this branch has no key set.";
+                TbBranchKey.Text = "";
+            }
         }
 
         private async void BtnJoin_Click(object sender, RoutedEventArgs e)
         {
             if (LbBranches.SelectedItem is not BranchPickItem selected)
             {
-                ShowError("Please choose which branch you're logging in as.");
-                return;
-            }
-            if (selected.Id == null && string.IsNullOrWhiteSpace(TbNewBranchName.Text))
-            {
-                ShowError("Please enter a name for the new branch.");
+                ShowError("Please choose a branch, or the main organization, to log in as.");
                 return;
             }
 
             SetBusy(true, "Logging in…");
-            var result = await TenantService.JoinOrganizationAsync(_foundJoinCode, selected.Id, TbNewBranchName.Text);
+            var result = await TenantService.JoinOrganizationAsync(_foundJoinCode, selected.Id, TbBranchKey.Text);
             SetBusy(false);
 
             if (result.Ok) ShowSuccess(result.Message, null);

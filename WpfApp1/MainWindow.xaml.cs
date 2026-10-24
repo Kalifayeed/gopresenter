@@ -1065,15 +1065,22 @@ namespace GoPresenter
 
         private void LoadPopupOrganizationSettings()
         {
+            bool isMainOrg = TenantService.IsConfigured && TenantService.BranchId == null;
+
             if (TenantService.IsConfigured)
             {
                 PanelPopupOrgConfigured.Visibility = Visibility.Visible;
                 PanelPopupOrgNotConfigured.Visibility = Visibility.Collapsed;
 
                 TbPopupOrgName.Text = TenantService.OrganizationName;
-                TbPopupBranchName.Text = string.IsNullOrEmpty(TenantService.BranchName)
-                    ? "(registering…)" : TenantService.BranchName;
+                TbPopupBranchName.Text = isMainOrg
+                    ? "🏢 Main Organization"
+                    : string.IsNullOrEmpty(TenantService.BranchName) ? "(registering…)" : TenantService.BranchName;
                 TbPopupJoinCode.Text = TenantService.JoinCode;
+
+                // Branches are only created from the main-organization login, never from a branch login.
+                PanelCreateBranch.Visibility = isMainOrg ? Visibility.Visible : Visibility.Collapsed;
+                PanelEditBranch.Visibility = isMainOrg ? Visibility.Collapsed : Visibility.Visible;
             }
             else
             {
@@ -1081,12 +1088,113 @@ namespace GoPresenter
                 PanelPopupOrgNotConfigured.Visibility = Visibility.Visible;
             }
 
+            PanelEdit.Visibility = Visibility.Collapsed;
             RefreshBranchIndicator();
         }
 
         private void BtnPopupCopyJoinCode_Click(object sender, RoutedEventArgs e)
         {
             try { Clipboard.SetText(TbPopupJoinCode.Text); } catch { /* clipboard can be locked by another app; not critical */ }
+        }
+
+        private async void BtnPopupToggleEdit_Click(object sender, RoutedEventArgs e)
+        {
+            if (PanelEdit.Visibility == Visibility.Visible)
+            {
+                PanelEdit.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            TbEditOrgName.Text = TenantService.OrganizationName;
+            TbEditJoinCode.Text = TenantService.JoinCode;
+
+            bool isMainOrg = TenantService.BranchId == null;
+            if (!isMainOrg)
+            {
+                TbEditBranchName.Text = TenantService.BranchName;
+                TbEditBranchKey.Text = "Loading…";
+                PanelEdit.Visibility = Visibility.Visible;
+                TbEditBranchKey.Text = await TenantService.GetCurrentBranchKeyAsync() ?? "";
+            }
+            else
+            {
+                PanelEdit.Visibility = Visibility.Visible;
+            }
+        }
+
+        private async void BtnPopupSaveEdit_Click(object sender, RoutedEventArgs e)
+        {
+            BtnPopupSaveEdit.IsEnabled = false;
+            try
+            {
+                var orgName = TbEditOrgName.Text.Trim();
+                var joinCode = TbEditJoinCode.Text.Trim();
+
+                if (orgName.Length > 0 && orgName != TenantService.OrganizationName)
+                {
+                    var r = await TenantService.RenameOrganizationAsync(orgName);
+                    if (!r.Ok) { MessageBox.Show(r.Message, "Edit Failed", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+                }
+                if (joinCode.Length > 0 && joinCode != TenantService.JoinCode)
+                {
+                    var r = await TenantService.SetOrganizationJoinCodeAsync(joinCode);
+                    if (!r.Ok) { MessageBox.Show(r.Message, "Edit Failed", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+                }
+
+                if (TenantService.BranchId != null)
+                {
+                    var branchName = TbEditBranchName.Text.Trim();
+                    var branchKey = TbEditBranchKey.Text.Trim();
+
+                    if (branchName.Length > 0 && branchName != TenantService.BranchName)
+                    {
+                        var r = await TenantService.RenameBranchAsync(branchName);
+                        if (!r.Ok) { MessageBox.Show(r.Message, "Edit Failed", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+                    }
+
+                    var currentKey = await TenantService.GetCurrentBranchKeyAsync() ?? "";
+                    if (branchKey != currentKey)
+                    {
+                        var r = await TenantService.SetBranchKeyAsync(branchKey);
+                        if (!r.Ok) { MessageBox.Show(r.Message, "Edit Failed", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+                    }
+                }
+
+                LoadPopupOrganizationSettings();
+            }
+            finally
+            {
+                BtnPopupSaveEdit.IsEnabled = true;
+            }
+        }
+
+        private async void BtnCreateBranch_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(TbNewBranchName.Text))
+            {
+                MessageBox.Show("Please enter a branch name.", "Create Branch", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            BtnCreateBranch.IsEnabled = false;
+            try
+            {
+                var result = await TenantService.CreateBranchAsync(TbNewBranchName.Text, TbNewBranchKey.Text);
+                if (result.Ok)
+                {
+                    TbNewBranchName.Text = "";
+                    TbNewBranchKey.Text = "";
+                    MessageBox.Show(result.Message, "Branch Created", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    MessageBox.Show(result.Message, "Create Branch Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            finally
+            {
+                BtnCreateBranch.IsEnabled = true;
+            }
         }
 
         private void BtnPopupSwitchOrg_Click(object sender, RoutedEventArgs e)
