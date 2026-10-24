@@ -1107,12 +1107,33 @@ namespace GoPresenter
         {
             var answer = MessageBox.Show(
                 $"Log out of \"{TenantService.OrganizationName}\"?\n\n" +
-                "Songs already shared here stay on this computer. Sync pauses until you log in again.",
+                "Songs already shared here stay on this computer, but you'll need to log back in to use GoPresenter again.",
                 "Log Out", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer != MessageBoxResult.Yes) return;
 
             TenantService.LeaveOrganization();
-            LoadPopupOrganizationSettings();
+            MonitorsPopup.IsOpen = false;
+            ShowLoginGate();
+        }
+
+        /// <summary>
+        /// Hides the main window entirely and blocks on the organization setup wizard — nothing in
+        /// GoPresenter (songs included) is reachable while logged out, exactly like the very first launch.
+        /// </summary>
+        private void ShowLoginGate()
+        {
+            Hide();
+            try
+            {
+                var dlg = new OrganizationSetupWindow(null);
+                dlg.ShowDialog();
+            }
+            finally
+            {
+                Show();
+                RefreshBranchIndicator();
+                SongSyncService.RequestSync();
+            }
         }
 
         private void LoadPopupBlackScreenSettings()

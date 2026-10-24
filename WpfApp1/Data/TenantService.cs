@@ -89,7 +89,9 @@ namespace GoPresenter.Data
 
             using var local = DatabaseService.OpenConnection();
             using var cmd = local.CreateCommand();
-            cmd.CommandText = "UPDATE Songs SET Status = 'new', RemoteId = '' WHERE Status = 'synced'";
+            // NULL, not '': idx_songs_remote is a unique index that only exempts NULL, so setting every
+            // matching row to the same empty string would collide the moment a second row matched.
+            cmd.CommandText = "UPDATE Songs SET Status = 'new', RemoteId = NULL WHERE Status = 'synced'";
             cmd.ExecuteNonQuery();
         }
 
@@ -345,7 +347,8 @@ namespace GoPresenter.Data
                 // rows) under the new one — never updated in place, or they'd leak across tenants.
                 using var local = DatabaseService.OpenConnection();
                 using var cmd = local.CreateCommand();
-                cmd.CommandText = "UPDATE Songs SET Status = 'new', RemoteId = '' WHERE Status = 'synced'";
+                // NULL, not '': see the identical note in LeaveOrganization().
+                cmd.CommandText = "UPDATE Songs SET Status = 'new', RemoteId = NULL WHERE Status = 'synced'";
                 cmd.ExecuteNonQuery();
             }
 

@@ -37,6 +37,15 @@ namespace GoPresenter
                 return;
             }
 
+            // Headless one-off: exercises TenantService.LeaveOrganization() against the real local
+            // database, then logs back in as the same organization/branch so this machine isn't left
+            // logged out by the test.
+            if (e.Args.Contains("--test-logout-flow", StringComparer.OrdinalIgnoreCase))
+            {
+                RunLogoutFlowTestAndExit();
+                return;
+            }
+
             // A second copy would fail on the locked databases and fight over the output screens;
             // hand over to the copy that is already running instead.
             if (!SingleInstance.TryClaim(() => Dispatcher.BeginInvoke(BringMainWindowToFront)))
@@ -176,6 +185,47 @@ namespace GoPresenter
             catch (Exception ex)
             {
                 Console.WriteLine($"Join flow test failed: {ex.Message}");
+            }
+            finally
+            {
+                DatabaseService.Shutdown();
+                Shutdown();
+            }
+        }
+
+        private void RunLogoutFlowTestAndExit()
+        {
+            try
+            {
+                DatabaseService.Initialize();
+
+                Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
+
+                using (var conn = DatabaseService.OpenConnection())
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT COUNT(*) FROM Songs WHERE Status = 'synced'";
+                    Console.WriteLine($"Synced songs before logout: {cmd.ExecuteScalar()}");
+                }
+
+                TenantService.LeaveOrganization();
+                Console.WriteLine("LeaveOrganization() completed without throwing.");
+                Console.WriteLine($"After logout: configured={TenantService.IsConfigured}");
+
+                using (var conn = DatabaseService.OpenConnection())
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT COUNT(*) FROM Songs WHERE Status = 'new' AND RemoteId IS NULL";
+                    Console.WriteLine($"Songs reset to 'new' with RemoteId NULL: {cmd.ExecuteScalar()}");
+                }
+
+                // Restore: log back in as the same org/branch so this machine isn't left logged out.
+                var joinResult = TenantService.JoinOrganizationAsync("RATC-MAIN", null, "TGC Rongai").GetAwaiter().GetResult();
+                Console.WriteLine(joinResult.Ok ? $"Restored: {joinResult.Message}" : $"Restore failed: {joinResult.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Logout flow test failed: {ex}");
             }
             finally
             {
