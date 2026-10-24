@@ -54,6 +54,37 @@ namespace GoPresenter.Data
             }
         }
 
+        /// <summary>
+        /// Applies the organizations/branches/songs schema to the remote database and backfills any
+        /// pre-multitenancy songs (<c>organization_id IS NULL</c>) onto the default organization — a pure
+        /// remote-side fix, independent of whether this machine has a local organization configured.
+        /// Returns a human-readable summary. Safe to call repeatedly (every statement is idempotent).
+        /// </summary>
+        public static async Task<string> MigrateRemoteSchemaOnceAsync()
+        {
+            var connectionString = RemoteConnection.Resolve();
+            if (connectionString == null) return "No remote connection configured.";
+
+            try
+            {
+                await using var remote = new NpgsqlConnection(connectionString);
+                await remote.OpenAsync().ConfigureAwait(false);
+
+                await TenantService.EnsureSchemaAsync(remote).ConfigureAwait(false);
+                await EnsureRemoteSchemaAsync(remote).ConfigureAwait(false);
+
+                await using var count = new NpgsqlCommand("SELECT count(*) FROM songs WHERE organization_id = @id", remote);
+                count.Parameters.AddWithValue("id", TenantService.DefaultOrganizationId);
+                var total = (long)(await count.ExecuteScalarAsync().ConfigureAwait(false))!;
+
+                return $"Schema migrated. {total} song(s) now belong to the default organization (RATC).";
+            }
+            catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex))
+            {
+                return $"Could not reach the remote database: {ex.Message}";
+            }
+        }
+
         /// <summary>Pushes local changes and pulls remote ones. Returns false when nothing could be synced right now.</summary>
         public static async Task<bool> SyncNowAsync()
         {

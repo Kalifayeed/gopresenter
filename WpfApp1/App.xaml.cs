@@ -20,6 +20,14 @@ namespace GoPresenter
         {
             base.OnStartup(e);
 
+            // Headless one-off: apply the remote schema/backfill and exit, without touching the
+            // single-instance mutex or opening any window. Used for maintenance, not normal launches.
+            if (e.Args.Contains("--migrate-remote-schema", StringComparer.OrdinalIgnoreCase))
+            {
+                RunRemoteSchemaMigrationAndExit();
+                return;
+            }
+
             // A second copy would fail on the locked databases and fight over the output screens;
             // hand over to the copy that is already running instead.
             if (!SingleInstance.TryClaim(() => Dispatcher.BeginInvoke(BringMainWindowToFront)))
@@ -107,6 +115,25 @@ namespace GoPresenter
                 System.IO.File.AppendAllText(CrashLogPath, $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss} ====\n{ex}\n\n");
             }
             catch { }
+        }
+
+        private void RunRemoteSchemaMigrationAndExit()
+        {
+            try
+            {
+                DatabaseService.Initialize();
+                var result = SongSyncService.MigrateRemoteSchemaOnceAsync().GetAwaiter().GetResult();
+                Console.WriteLine(result);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Migration failed: {ex.Message}");
+            }
+            finally
+            {
+                DatabaseService.Shutdown();
+                Shutdown();
+            }
         }
 
         /// <summary>Shows the operator window on top of everything, restoring it if minimised.</summary>
