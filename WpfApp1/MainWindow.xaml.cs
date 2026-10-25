@@ -1225,21 +1225,25 @@ namespace GoPresenter
         /// <summary>
         /// Hides the main window entirely and blocks on the organization setup wizard — nothing in
         /// GoPresenter (songs included) is reachable while logged out, exactly like the very first launch.
+        /// Belonging to an organization or branch is mandatory, so skipping or closing the wizard
+        /// without completing it closes GoPresenter instead of reopening an unusable dashboard.
         /// </summary>
         private void ShowLoginGate()
         {
             Hide();
-            try
+
+            var dlg = new OrganizationSetupWindow(null, required: true);
+            dlg.ShowDialog();
+
+            if (!TenantService.IsConfigured)
             {
-                var dlg = new OrganizationSetupWindow(null);
-                dlg.ShowDialog();
+                Application.Current.Shutdown();
+                return;
             }
-            finally
-            {
-                Show();
-                RefreshBranchIndicator();
-                SongSyncService.RequestSync();
-            }
+
+            Show();
+            RefreshBranchIndicator();
+            SongSyncService.RequestSync();
         }
 
         private void LoadPopupBlackScreenSettings()

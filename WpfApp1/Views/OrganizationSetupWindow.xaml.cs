@@ -24,7 +24,7 @@ namespace GoPresenter.Views
 
         private Guid? _selectedOrgId;
 
-        public OrganizationSetupWindow(Window? owner)
+        public OrganizationSetupWindow(Window? owner, bool required = false)
         {
             InitializeComponent();
 
@@ -41,6 +41,16 @@ namespace GoPresenter.Views
             else
             {
                 WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+
+            // required: this install has nowhere else to go without completing setup (first run, or
+            // right after logging out) — GoPresenter has no "work offline" mode in that case, so the
+            // skip button is relabelled to make clear it exits instead of deferring setup. The caller
+            // (not this dialog) is what actually enforces that, by checking TenantService.IsConfigured
+            // once ShowDialog() returns and exiting if it's still false.
+            if (required)
+            {
+                BtnSkip.Content = "Exit GoPresenter — an organization or branch is required";
             }
         }
 

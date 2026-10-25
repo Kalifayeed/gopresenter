@@ -98,8 +98,17 @@ namespace GoPresenter
             TenantService.AdoptDefaultOrganizationIfUpgrading();
             if (!TenantService.IsConfigured)
             {
-                var setup = new OrganizationSetupWindow(null);
+                var setup = new OrganizationSetupWindow(null, required: true);
                 setup.ShowDialog();
+
+                // Belonging to an organization or branch is mandatory to reach the dashboard — if the
+                // user skipped or closed the dialog without completing setup, there is nothing left to
+                // show them.
+                if (!TenantService.IsConfigured)
+                {
+                    Shutdown();
+                    return;
+                }
             }
 
             // Push local song changes and pull songs added at other branches (quietly skipped when offline

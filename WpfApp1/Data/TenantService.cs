@@ -23,6 +23,11 @@ namespace GoPresenter.Data
         private const string BranchIdKey  = "BranchId";
         private const string BranchNameKey = "BranchName";
 
+        /// <summary>Set once <see cref="AdoptDefaultOrganizationIfUpgrading"/> has made its one-time decision,
+        /// so it never re-evaluates on a later startup — in particular not after a deliberate logout, which
+        /// also leaves <see cref="IsConfigured"/> false and must not be mistaken for a pre-multitenancy install.</summary>
+        private const string UpgradeResolvedKey = "TenantUpgradeResolved";
+
         /// <summary>
         /// Fixed id for the organization every pre-multitenancy install is folded into, so upgrading
         /// doesn't force existing branches to re-register before they see their songs again.
@@ -63,6 +68,16 @@ namespace GoPresenter.Data
         /// </summary>
         public static void AdoptDefaultOrganizationIfUpgrading()
         {
+            // Decided at most once per install, ever. Recording that immediately — before deciding
+            // anything — means an install that is already configured the first time this runs (i.e.
+            // nearly everyone, from the next startup after this check shipped) is marked resolved
+            // before it could ever log out and re-expose the gap below. Without this, every startup
+            // with no organization configured (which a deliberate logout also produces) re-ran the
+            // hadSyncedSongs heuristic and could silently re-adopt the hardcoded default organization/
+            // branch even though the user had explicitly logged out.
+            if (SettingsRepository.GetValue(UpgradeResolvedKey) == "1") return;
+            SettingsRepository.SetValue(UpgradeResolvedKey, "1");
+
             if (IsConfigured) return;
 
             using var local = DatabaseService.OpenConnection();
@@ -562,10 +577,12 @@ namespace GoPresenter.Data
             SettingsRepository.SetValue(BranchIdKey, branchId?.ToString() ?? "");
             SettingsRepository.SetValue(BranchNameKey, branchName ?? "");
 
-            if (previous != null && previous != orgId)
+            if (previous != orgId)
             {
-                // Switching organizations: songs synced under the old one must be re-pushed (as new
-                // rows) under the new one — never updated in place, or they'd leak across tenants.
+                // Switching organizations — including logging into one after being logged out, where
+                // leftover synced rows can survive a race with an in-flight sync — songs synced under
+                // the old one must be re-pushed (as new rows) under the new one — never updated in
+                // place, or they'd leak across tenants.
                 using var local = DatabaseService.OpenConnection();
                 using var cmd = local.CreateCommand();
                 // NULL, not '': see the identical note in LeaveOrganization().

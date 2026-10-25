@@ -12,6 +12,18 @@ namespace GoPresenter.Repositories
     {
         private const string Columns = "Id, Title, Artist, Lyrics, Tags, CreatedAt, UpdatedAt, RemoteId, Status, BranchId";
 
+        /// <summary>
+        /// Restricts a query to songs this login may actually see: shared with the whole organization
+        /// (BranchId = '') or scoped to this exact branch. Without this, a song pulled while logged in
+        /// as one branch (e.g. a branch-specific translation or arrangement, see <see cref="Song.BranchId"/>)
+        /// would stay visible locally forever after switching to a different branch of the same
+        /// organization, since nothing else ever removes it from the local cache.
+        /// </summary>
+        private const string BranchScopeFilter = "(BranchId = '' OR BranchId = @branch)";
+
+        private static void BindBranchScope(SqliteCommand cmd) =>
+            cmd.Parameters.AddWithValue("@branch", TenantService.BranchId?.ToString() ?? "");
+
         // ── Read ──────────────────────────────────────────────────────────────
 
         /// <summary>Returns every song ordered by title.</summary>
@@ -20,12 +32,13 @@ namespace GoPresenter.Repositories
             const string sql = $"""
                 SELECT {Columns}
                 FROM   Songs
-                WHERE  Status <> 'deleted'
+                WHERE  Status <> 'deleted' AND {BranchScopeFilter}
                 ORDER  BY Title COLLATE NOCASE
                 """;
 
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.CommandText = sql;
+            BindBranchScope(cmd);
             return ReadSongs(cmd);
         }
 
@@ -35,7 +48,7 @@ namespace GoPresenter.Repositories
             const string sql = $"""
                 SELECT {Columns}
                 FROM   Songs
-                WHERE  Status <> 'deleted'
+                WHERE  Status <> 'deleted' AND {BranchScopeFilter}
                   AND (Title  LIKE @q COLLATE NOCASE
                     OR Artist LIKE @q COLLATE NOCASE
                     OR Tags   LIKE @q COLLATE NOCASE)
@@ -45,20 +58,23 @@ namespace GoPresenter.Repositories
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@q", $"%{query}%");
+            BindBranchScope(cmd);
             return ReadSongs(cmd);
         }
 
-        /// <summary>Returns a single song by primary key, or null if not found.</summary>
+        /// <summary>Returns a single song by primary key, or null if not found (including when it belongs
+        /// to a branch other than the one currently logged in).</summary>
         public static Song? GetById(int id)
         {
             const string sql = $"""
                 SELECT {Columns}
-                FROM   Songs WHERE Id = @id AND Status <> 'deleted'
+                FROM   Songs WHERE Id = @id AND Status <> 'deleted' AND {BranchScopeFilter}
                 """;
 
             using var cmd = DatabaseService.Sqlite.CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("@id", id);
+            BindBranchScope(cmd);
             return ReadSongs(cmd).FirstOrDefault();
         }
 
