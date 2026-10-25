@@ -114,7 +114,7 @@ namespace GoPresenter
             _previewBar.ClearSecondaryClicked += BtnClearSecondary_Click;
             _previewBar.LiveSecondaryClicked += BtnLiveSecondary_Click;
 
-            Closed += (_, _) => 
+            Closed += (_, _) =>
             {
                 SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
                 BlackScreenService.SettingsChanged -= OnGlobalBlackScreenSettingsChanged;
@@ -124,6 +124,10 @@ namespace GoPresenter
                 UnsubscribeConfidenceLockEvents();
                 _output?.CloseForShutdown();
                 _confidenceWindow?.CloseForShutdown();
+                // App.OnStartup now sets ShutdownMode to OnExplicitShutdown (so the startup sequence
+                // can't be torn down by a transient zero-window gap), so closing the last window no
+                // longer ends the app by itself — this is the one place that must do it explicitly.
+                Application.Current.Shutdown();
             };
 
             // Default to Songs section on startup

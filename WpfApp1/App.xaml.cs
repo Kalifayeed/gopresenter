@@ -21,6 +21,16 @@ namespace GoPresenter
         {
             base.OnStartup(e);
 
+            // Default ShutdownMode is OnLastWindowClose, which fires the instant the open-window count
+            // hits zero — including the brief gap between OrganizationSetupWindow closing (on a
+            // successful create/join, not just Skip) and MainWindow being created a few lines later.
+            // That race silently shut the whole app down right after a successful first-run login,
+            // before the dashboard ever appeared — the user had to relaunch to see it, because the
+            // *second* launch skips the setup dialog entirely (already configured) and never hits the
+            // zero-window gap. Shutdown is now always explicit; see MainWindow's Closed handler for the
+            // one place that must (and does) still call it on a normal quit.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
             // Headless one-off: apply the remote schema/backfill and exit, without touching the
             // single-instance mutex or opening any window. Used for maintenance, not normal launches.
             if (e.Args.Contains("--migrate-remote-schema", StringComparer.OrdinalIgnoreCase))
