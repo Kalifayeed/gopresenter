@@ -121,7 +121,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
 
     <!-- Databases -->
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.7" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="LiteDB" Version="5.0.21" />
     <!-- Shared remote song library (see Data/SongSyncService.cs) -->
     <PackageReference Include="Npgsql" Version="10.0.3" />
