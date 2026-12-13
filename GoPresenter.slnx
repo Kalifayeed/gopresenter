@@ -1,6 +1,5 @@
 <Solution>
-  <Project Path="GoPresenterSetup/GoPresenterSetup.vdproj" Type="Installer">
-    <Build />
-  </Project>
   <Project Path="WpfApp1/WpfApp1.csproj" />
+  <Project Path="GoPresenter.Tests/GoPresenter.Tests.csproj" />
+  <Project Path="GoPresenter.StartupProbe/GoPresenter.StartupProbe.csproj" />
 </Solution>

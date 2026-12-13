@@ -1,0 +1,15 @@
+# GoPresenter 1.0.79 — Continuous music deck
+
+Open Media > Music > Deck. The popup contains Deck & playlist and Output & headphone cue tabs. The compact music strip remains available and controls the same transport. Closing the popup leaves music and automatic transitions running; closing the application stops both music decks. Cue/test audio still stops when the popup closes.
+
+Deck A shows the current track, position, total duration and remaining time. Deck B shows the upcoming track and its Loading, Ready, Starting or Crossfading status. The controls include Play/Pause, Previous, Next / mix now, Fade stop, Stop now, seek, music level, tone, Repeat Off/All/One, Shuffle, Auto-next, playlist search, Play selected, Play next, Open folder and Add tracks. Added files do not interrupt current playback. The next-track marker identifies the reserved entry. “Play next” queues an entry; “Next / mix now” starts it now and finishes an already running crossfade.
+
+Automatic crossfade defaults to 10 seconds and offers Off, 5, 10 and 15 seconds. The next track is opened quietly, verified on the chosen output, paused and held ready. It resumes before the outgoing track ends; two players overlap with complementary linear gains. Repeat, shuffle, auto-next and crossfade choices are remembered. Automatic advance belongs to the music transport, so no open window or external end-of-track handler is required.
+
+For short tracks the overlap is capped at half the shorter track's known duration. A late load can shorten the overlap. This avoids the normal decoder-open handoff gap; it is not sample-accurate gapless playback, beat matching, or automatic trimming of silence embedded in the recording. Recorded silence, unplayable files, decoder/driver failures or device disconnection can still interrupt music. Untagged tracks do not receive ReplayGain normalization.
+
+Repeat Off stops at the end of the order/shuffle cycle; All restarts the cycle; One repeats the current entry automatically. An explicit Play next selection takes priority over Repeat One. Manual Next advances rather than obeying Repeat One. Shuffle reserves a stable next entry and uses all entries in a cycle before repeating. Previous restarts the current song after three seconds, otherwise returns through playback history.
+
+Pause suspends both sides of an active crossfade and freezes its progress. Seek cancels a pending/current mix and seeks the current deck. Stop now stops both decks. Named-output loss pauses music without intentionally falling back to another endpoint; reconnection does not automatically resume it. The existing DirectSound backend, output selection, saved routing, boost safeguards, ReplayGain tags, fades and private headphone cue are retained. Projection-video playback and the 1.0.77 direct video transition are unchanged.
+
+This is an internal portable candidate. Rehearse a full playlist on the intended speakers, TV and headphones, including 10/15-second overlaps and disconnect/reconnect, before live use. Portable packaging remains GoPresenter.exe plus the complete Assets folder. Close the older version before launching. Release 1.0.78 is preserved.

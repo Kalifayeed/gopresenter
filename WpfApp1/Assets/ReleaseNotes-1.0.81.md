@@ -1,0 +1,9 @@
+# GoPresenter 1.0.81 — Studio Chrome music deck
+
+The music popup now uses raised metallic buttons with beveled rims, glossy faces, pressed movement, keyboard focus outlines and clear disabled states. Transport controls have icons and labels. Play is green, Next/mix purple and Stop red. Shuffle and Auto-next use illuminated indicators. A live status badge shows Ready, Playing, Mixing or Output lost. Chrome slider handles, inset digital timing and compact metallic deck panels complete the skin.
+
+The header theme selector offers Cobalt Chrome, Graphite Gold and Arctic Steel, remembered in settings. Themes change the window and deck surfaces, accent, timing display and active vinyl label. Functional transport colors stay consistent. The vinyl animation uses cached vector drawings rather than allocating grooves, brushes and pens on every frame. Idle, hidden and minimized vinyl animations stop; the deck refresh timer stops while minimized. Playback continues independently of the popup.
+
+Output routing and headphone cue controls are constructed only when their tab is first selected; opening the deck no longer refreshes Windows audio devices. Saved playlist/library restoration runs after the first rendered frame. Library deduplication uses a hash set instead of repeated linear searches. Queue and library lists explicitly use recycling virtualization. Cached frozen brushes reduce repeated refresh allocations. Closing immediately before deferred restoration does not overwrite saved library paths.
+
+Drag-and-drop, saved playlists, headphone preview, device routing, repeat, shuffle and crossfades are retained. The playback engine and video transition logic are unchanged. Visual animation represents playback state and is not an audio spectrum analyzer. This portable candidate preserves previous releases; close the older application before launching.

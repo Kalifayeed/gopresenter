@@ -5,227 +5,41 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:GoPresenter"
         xmlns:views="clr-namespace:GoPresenter.Views"
+        xmlns:p="clr-namespace:GoPresenter.Helpers"
         mc:Ignorable="d"
         Title="GoPresenter v1.0.15"
         Height="720" Width="1280"
-        MinHeight="600" MinWidth="960"
+        MinHeight="350" MinWidth="620"
         WindowStartupLocation="CenterScreen"
-        Background="#1A1A2E"
+        Background="{DynamicResource Console.Navy}"
         PreviewKeyDown="Window_PreviewKeyDown"
         Icon="app_icon.ico">
 
     <Window.Resources>
-        <Style x:Key="NavButtonStyle" TargetType="Button">
-            <Setter Property="Background"     Value="Transparent"/>
-            <Setter Property="Foreground"     Value="#A0AEC0"/>
+        <Style x:Key="NavButtonStyle" TargetType="Button" BasedOn="{StaticResource Console.PrimaryButton}">
+            <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontFamily"     Value="Segoe UI"/>
             <Setter Property="FontSize"       Value="12"/>
             <Setter Property="Padding"        Value="10,4"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Cursor"         Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="4" Margin="2,1">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2D3748"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#4A5568"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Options Bar Button Style -->
-        <Style x:Key="OptButtonStyle" TargetType="Button">
+        <Style x:Key="OptButtonStyle" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="9,3"/>
-            <Setter Property="Height" Value="24"/>
+            <Setter Property="Height" Value="28"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Options Bar Flat ComboBox Item Style -->
-        <Style x:Key="OptComboBoxItemStyle" TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#E2E8F0"/>
-            <Setter Property="Background" Value="#16213E"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="Padding" Value="8,5"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" 
-                                Padding="{TemplateBinding Padding}" 
-                                CornerRadius="3" Margin="1,1">
-                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2563EB"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Options Bar Flat ComboBox Style (Transparent background, just text and arrow down) -->
-        <Style x:Key="OptComboStyle" TargetType="ComboBox">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="ItemContainerStyle" Value="{StaticResource OptComboBoxItemStyle}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid Background="{TemplateBinding Background}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            
-                            <ContentPresenter Grid.Column="0"
-                                              IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                              VerticalAlignment="Center"
-                                              HorizontalAlignment="Left"
-                                              Margin="2,0,4,0">
-                                <ContentPresenter.Resources>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
-                                        <Setter Property="FontFamily" Value="Segoe UI"/>
-                                        <Setter Property="FontSize" Value="11"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                    </Style>
-                                </ContentPresenter.Resources>
-                            </ContentPresenter>
-                            
-                            <Path Grid.Column="1"
-                                  Data="M 0 0 L 3.5 3.5 L 7 0 Z"
-                                  Fill="#A0AEC0"
-                                  VerticalAlignment="Center"
-                                  HorizontalAlignment="Center"
-                                  IsHitTestVisible="False"
-                                  Margin="2,1,4,0"/>
-                                  
-                            <ToggleButton Grid.ColumnSpan="2"
-                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          Opacity="0"
-                                          Cursor="Hand"/>
-                                          
-                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   Placement="Bottom"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Slide">
-                                <Border Background="#16213E" 
-                                        BorderBrush="#2D3748" 
-                                        BorderThickness="1" 
-                                        CornerRadius="4"
-                                        Padding="2"
-                                        Margin="0,3,0,0"
-                                        MinWidth="{TemplateBinding ActualWidth}">
-                                    <Border.Effect>
-                                        <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="2" Opacity="0.5"/>
-                                    </Border.Effect>
-                                    <ScrollViewer MaxHeight="220" SnapsToDevicePixels="True">
-                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="#63B3ED"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Dark Styled ComboBox for Monitor Selection -->
-        <Style x:Key="DarkComboBoxItemStyle" TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#F8FAFC"/>
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="Padding" Value="12,9"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" 
-                                Padding="{TemplateBinding Padding}" 
-                                CornerRadius="4" Margin="2,1">
-                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2563EB"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
+        <Style x:Key="OptComboStyle" TargetType="ComboBox" BasedOn="{StaticResource Console.Dropdown}"><Setter Property="FontSize" Value="11"/><Setter Property="MinHeight" Value="25"/></Style>
         <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
             <Setter Property="Background" Value="#16213E"/>
             <Setter Property="Foreground" Value="#F8FAFC"/>
@@ -252,122 +66,27 @@
             </Setter>
         </Style>
 
-        <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="Background" Value="#0F172A"/>
-            <Setter Property="Foreground" Value="#F8FAFC"/>
-            <Setter Property="BorderBrush" Value="#475569"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="10,8"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="ItemContainerStyle" Value="{StaticResource DarkComboBoxItemStyle}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton x:Name="ToggleButton"
-                                          Focusable="false"
-                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          ClickMode="Press">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Border"
-                                                Background="#0F172A"
-                                                BorderBrush="#475569"
-                                                BorderThickness="1"
-                                                CornerRadius="6"
-                                                Padding="12,9">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="20"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Path x:Name="Arrow"
-                                                      Grid.Column="1"
-                                                      Data="M 0 0 L 4 4 L 8 0 Z"
-                                                      Fill="#94A3B8"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="true">
-                                                <Setter TargetName="Border" Property="BorderBrush" Value="#3B82F6"/>
-                                            </Trigger>
-                                            <Trigger Property="IsChecked" Value="true">
-                                                <Setter TargetName="Border" Property="BorderBrush" Value="#3B82F6"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-                            <ContentPresenter Name="ContentSite"
-                                              IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                              Margin="12,8,28,8"
-                                              VerticalAlignment="Center"
-                                              HorizontalAlignment="Left">
-                                <ContentPresenter.Resources>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#F8FAFC"/>
-                                        <Setter Property="FontFamily" Value="Segoe UI"/>
-                                        <Setter Property="FontSize" Value="13"/>
-                                        <Setter Property="FontWeight" Value="Medium"/>
-                                    </Style>
-                                </ContentPresenter.Resources>
-                            </ContentPresenter>
-                            <Popup Name="Popup"
-                                   Placement="Bottom"
-                                   IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Slide">
-                                <Grid Name="DropDown"
-                                      SnapsToDevicePixels="True"
-                                      MinWidth="{TemplateBinding ActualWidth}"
-                                      MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border x:Name="DropDownBorder"
-                                            Background="#1E293B"
-                                            BorderThickness="1"
-                                            BorderBrush="#334155"
-                                            CornerRadius="6"
-                                            Padding="4"
-                                            Margin="0,4,0,4">
-                                        <Border.Effect>
-                                            <DropShadowEffect Color="Black" BlurRadius="12" ShadowDepth="3" Opacity="0.5"/>
-                                        </Border.Effect>
-                                        <ScrollViewer SnapsToDevicePixels="True">
-                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
-                                        </ScrollViewer>
-                                    </Border>
-                                </Grid>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource Console.Dropdown}"></Style>
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="OperatorRoot">
         <Grid.RowDefinitions>
             <!-- Top Header (Height 32) -->
-            <RowDefinition Height="32"/>
+            <RowDefinition Height="Auto"/>
             <!-- Options / Sub-header Bar (Height 34) -->
-            <RowDefinition Height="34"/>
+            <RowDefinition Height="Auto"/>
             <!-- Main content area -->
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- ═══════════════════════  HEADER  ═══════════════════════ -->
-        <Border Grid.Row="0" Background="#16213E" BorderBrush="#2D3748" BorderThickness="0,0,0,1">
-            <Grid Margin="16,0">
+        <Border Grid.Row="0" Background="{DynamicResource Console.Header}" BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="0,1,0,1">
+            <Grid Margin="9,4">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <!-- Brand -->
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto" MaxWidth="230"/>
                     <!-- Navigation -->
                     <ColumnDefinition Width="*"/>
                     <!-- Output Status -->
@@ -377,106 +96,88 @@
                 <!-- App brand -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
                     <Image Source="app_icon.ico" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="GoPresenter" FontFamily="Segoe UI Semibold" FontSize="14" Foreground="#E2E8F0" VerticalAlignment="Center"/>
-                    <Border x:Name="BorderCurrentBranch" Background="#0F3460" BorderBrush="#1D4ED8" BorderThickness="1"
+                    <TextBlock Text="GoPresenter" FontFamily="Segoe UI Semibold" FontSize="14" Foreground="{DynamicResource Console.Text}" VerticalAlignment="Center"/>
+                    <Border x:Name="BorderCurrentBranch" MaxWidth="105" Background="{DynamicResource Console.Selected}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
                             CornerRadius="10" Padding="9,3" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                        <TextBlock x:Name="TbCurrentBranch" FontFamily="Segoe UI Semibold" FontSize="11" Foreground="#93C5FD" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TbCurrentBranch" FontFamily="Segoe UI Semibold" FontSize="11" Foreground="{DynamicResource Console.Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </Border>
                 </StackPanel>
 
                 <!-- Navigation -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
-                    <Button x:Name="BtnSongs"         Content="🎵  Songs"          Style="{StaticResource NavButtonStyle}" Click="BtnSongs_Click"/>
-                    <Button x:Name="BtnScripture"     Content="📖  Scripture"      Style="{StaticResource NavButtonStyle}" Click="BtnScripture_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnAnnouncements" Content="📢  Announcements"  Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnMedia"         Content="🎬  Media"          Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnPresentations" Content="📊  PPT"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnThemes"        Content="🎨  Themes"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
-                    <Button x:Name="BtnNavMonitors"    Content="🖥️  Monitors"       Style="{StaticResource NavButtonStyle}" Click="BtnNavMonitors_Click" Margin="12,0,0,0"/>
-                    <Button x:Name="BtnNavBlackScreen" Content="⚫  Black Screen"   Style="{StaticResource NavButtonStyle}" Click="BtnNavBlackScreen_Click"/>
-                    <Button x:Name="BtnNavAccount"     Content="🏢  Account"        Style="{StaticResource NavButtonStyle}" Click="BtnNavAccount_Click"/>
-                    <Button x:Name="BtnEmergency"     Content="🚨  Emergency"      Style="{StaticResource NavButtonStyle}" Click="BtnEmergency_Click" Margin="12,0,0,0" Foreground="#F56565"/>
-                    <Button x:Name="BtnQuickBackground" Content="🖼  Background"    Style="{StaticResource NavButtonStyle}" Click="BtnQuickBackground_Click" Margin="6,0,0,0" ToolTip="Quickly switch the output background"/>
+                <ScrollViewer Grid.Row="1" Grid.ColumnSpan="3" Margin="0,5,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnSongs"         Content="Songs"          Style="{StaticResource NavButtonStyle}" Click="BtnSongs_Click"/>
+                    <Button x:Name="BtnScripture"     Content="Scripture"      Style="{StaticResource NavButtonStyle}" Click="BtnScripture_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnAnnouncements" Content="Announcements"  Style="{StaticResource NavButtonStyle}" Click="BtnAnnouncements_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnMedia"         Content="Media"          Style="{StaticResource NavButtonStyle}" Click="BtnMedia_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnPresentations" Content="PPT"            Style="{StaticResource NavButtonStyle}" Click="BtnPresentations_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnThemes"        Content="Themes"         Style="{StaticResource NavButtonStyle}" Click="BtnThemes_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnNavMonitors"    Content="Monitors"       Style="{StaticResource NavButtonStyle}" Click="BtnNavMonitors_Click" Margin="12,0,0,0"/>
+                    <Button x:Name="BtnNavMultiview"   Content="Multiview"      Style="{StaticResource NavButtonStyle}" Click="BtnNavMultiview_Click" ToolTip="Open the muted multiview picker — four links at a time (Ctrl+M)"/>
+                    <Button x:Name="BtnNavBlackScreen" Content="Black Screen"   Style="{StaticResource NavButtonStyle}" Click="BtnNavBlackScreen_Click"/>
+                    <Button x:Name="BtnNavAccount"     Content="Account"        Style="{StaticResource NavButtonStyle}" Click="BtnNavAccount_Click"/>
+                    <Button x:Name="BtnEmergency"     Content="Emergency"      Style="{StaticResource NavButtonStyle}" Click="BtnEmergency_Click" Margin="12,0,0,0" Foreground="#F56565"/>
+                    <Button x:Name="BtnQuickBackground" Content="Background"    Style="{StaticResource NavButtonStyle}" Click="BtnQuickBackground_Click" Margin="6,0,0,0" ToolTip="Quickly switch the output background"/>
                 </StackPanel>
+                </ScrollViewer>
 
-                <!-- Output status indicator -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="OUTPUT:" FontSize="10" Foreground="#4A5568" FontFamily="Segoe UI" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <Ellipse x:Name="OutputStatusDot" Width="7" Height="7" Fill="#48BB78" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBlock x:Name="OutputStatusText" Text="Connected" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="12" VerticalAlignment="Center"/>
-                    </StackPanel>
+                <!-- Operator and emergency controls -->
+                <WrapPanel Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="{Binding ActualWidth, ElementName=OperatorRoot}">
+                    <Button Content="Video audio" Padding="8,3" Margin="0,0,10,0" Click="VideoAudio_Click"/>
+                    <Button Content="Interface size" Padding="8,3" Margin="0,0,5,0" Click="ConsoleScale_Click" ToolTip="Set operator interface scaling"/>
+                    <Button Content="Health" Padding="8,3" Margin="0,0,10,0" Click="BtnServiceHealth_Click"
+                            ToolTip="Service readiness, library backups and diagnostics"/>
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="BtnBlackout"
                                 Content="Blackout"
                                 Padding="12,3"
                                 FontSize="12"
                                 Height="24"
-                                Background="#E53E3E"
+                                Background="{DynamicResource Console.RedMetal}"
                                 Foreground="White"
                                 BorderThickness="0"
                                 Cursor="Hand"
                                 ToolTip="Toggle Black Screen / Resume (Ctrl+B / Right-click for options)"
                                 Click="BtnBlackout_Click">
                             <Button.ContextMenu>
-                                <ContextMenu Background="#1E293B" Foreground="#F8FAFC" BorderBrush="#334155">
+                                <ContextMenu Background="{DynamicResource Console.Panel}" Foreground="{DynamicResource Console.Text}" BorderBrush="{DynamicResource Console.Steel}">
                                     <MenuItem Header="⚫ Pure Black Screen" InputGestureText="Ctrl+B" Click="MenuItemBlackoutSolid_Click"/>
                                     <MenuItem Header="🖼️ Custom Image / Logo Screen" Click="MenuItemBlackoutImage_Click"/>
-                                    <Separator Background="#334155"/>
+                                    <Separator Background="{DynamicResource Console.Steel}"/>
                                     <MenuItem Header="⚙️ Configure Black Screen..." Click="MenuItemBlackoutConfig_Click"/>
                                 </ContextMenu>
                             </Button.ContextMenu>
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}"
-                                            CornerRadius="4,0,0,4" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                         <Button x:Name="BtnBlackoutConfig"
                                 Content="⚙"
                                 Padding="6,3"
                                 FontSize="11"
                                 Height="24"
-                                Background="#B91C1C"
+                                Background="{DynamicResource Console.RedMetal}"
                                 Foreground="White"
                                 BorderThickness="0"
                                 Cursor="Hand"
                                 ToolTip="Configure Black Screen / Logo Image"
                                 Click="BtnBlackoutConfig_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="GearBd" Background="{TemplateBinding Background}"
-                                            CornerRadius="0,4,4,0" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="GearBd" Property="Background" Value="#991B1B"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                     </StackPanel>
-                </StackPanel>
+                </WrapPanel>
             </Grid>
         </Border>
 
         <!-- ═══════════════════  OPTIONS BAR (Below Header)  ═══════════════════ -->
-        <Border Grid.Row="1" Background="#131929" BorderBrush="#2D3748" BorderThickness="0,0,0,1" Padding="16,0">
+        <Border Grid.Row="1" Background="{DynamicResource Console.Housing}" BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="0,0,0,1" Padding="9,3">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
             <Grid VerticalAlignment="Center">
                 <!-- 1. Songs Options -->
                 <StackPanel x:Name="OptionsSongsPanel" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="OptSongsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsAddToSchedule_Click"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
-                    <Button x:Name="OptSongsAdd" Content="＋ Add Song" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptSongsAdd_Click"/>
-                    <Button x:Name="OptSongsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsEdit_Click"/>
-                    <Button x:Name="OptSongsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" Margin="0,0,14,0" IsEnabled="False" Click="OptSongsDelete_Click"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Font Size" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Button x:Name="OptSongsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsAddToSchedule_Click"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,6,4"/>
+                    <Button x:Name="OptSongsAdd" Content="＋ Add Song" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" Click="OptSongsAdd_Click"/>
+                    <Button x:Name="OptSongsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptSongsEdit_Click"/>
+                    <Button x:Name="OptSongsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.RedMetal}" Margin="0,0,14,0" IsEnabled="False" Click="OptSongsDelete_Click"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Size" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptSongsFontSize" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptSongsFontSize_SelectionChanged">
                         <ComboBoxItem Content="16" Tag="16"/>
                         <ComboBoxItem Content="20" Tag="20"/>
@@ -498,8 +199,8 @@
                         <ComboBoxItem Content="144" Tag="144"/>
                         <ComboBoxItem Content="156" Tag="156"/>
                     </ComboBox>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptSongsFontColor" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptSongsFontColor_SelectionChanged">
                         <ComboBoxItem Content="White" Tag="#FFFFFF" IsSelected="True"/>
                         <ComboBoxItem Content="Black" Tag="#000000"/>
@@ -508,8 +209,8 @@
                         <ComboBoxItem Content="Green" Tag="#00FF00"/>
                         <ComboBoxItem Content="Blue" Tag="#3182CE"/>
                     </ComboBox>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Reference Font" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Reference Font" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptSongsReferenceFontSize" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptSongsReferenceFontSize_SelectionChanged">
                         <ComboBoxItem Content="16" Tag="16"/>
                         <ComboBoxItem Content="20" Tag="20"/>
@@ -531,8 +232,8 @@
                         <ComboBoxItem Content="144" Tag="144"/>
                         <ComboBoxItem Content="156" Tag="156"/>
                     </ComboBox>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Reference Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Reference Color" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptSongsReferenceColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptSongsReferenceColor_SelectionChanged">
                         <ComboBoxItem Content="White" Tag="#FFFFFF"/>
                         <ComboBoxItem Content="Black" Tag="#000000"/>
@@ -545,12 +246,12 @@
 
                 <!-- 2. Scripture Options -->
                 <StackPanel x:Name="OptionsScripturePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Button x:Name="OptScriptureAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptScriptureAddToSchedule_Click"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
-                    <TextBlock Text="Bible Version" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Button x:Name="OptScriptureAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptScriptureAddToSchedule_Click"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,6,4"/>
+                    <TextBlock Text="Bible Version" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptScriptureTranslation" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureTranslation_SelectionChanged"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Font Size" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Size" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptScriptureFontSize" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureFontSize_SelectionChanged">
                         <ComboBoxItem Content="16" Tag="16"/>
                         <ComboBoxItem Content="20" Tag="20"/>
@@ -572,8 +273,8 @@
                         <ComboBoxItem Content="144" Tag="144"/>
                         <ComboBoxItem Content="156" Tag="156"/>
                     </ComboBox>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Font Color" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptScriptureFontColor" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureFontColor_SelectionChanged">
                         <ComboBoxItem Content="White" Tag="#FFFFFF" IsSelected="True"/>
                         <ComboBoxItem Content="Black" Tag="#000000"/>
@@ -582,8 +283,8 @@
                         <ComboBoxItem Content="Green" Tag="#00FF00"/>
                         <ComboBoxItem Content="Blue" Tag="#3182CE"/>
                     </ComboBox>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Reference Font" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Reference Font" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptScriptureReferenceFontSize" Style="{StaticResource OptComboStyle}" Margin="0,0,14,0" SelectionChanged="OptScriptureReferenceFontSize_SelectionChanged">
                         <ComboBoxItem Content="16" Tag="16"/>
                         <ComboBoxItem Content="20" Tag="20"/>
@@ -605,8 +306,8 @@
                         <ComboBoxItem Content="144" Tag="144"/>
                         <ComboBoxItem Content="156" Tag="156"/>
                     </ComboBox>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,14,4"/>
-                    <TextBlock Text="Reference Color" FontFamily="Segoe UI" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,14,4"/>
+                    <TextBlock Text="Reference Color" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="OptScriptureReferenceColor" Style="{StaticResource OptComboStyle}" SelectionChanged="OptScriptureReferenceColor_SelectionChanged">
                         <ComboBoxItem Content="White" Tag="#FFFFFF"/>
                         <ComboBoxItem Content="Black" Tag="#000000"/>
@@ -619,23 +320,24 @@
 
                 <!-- 3. Announcements Options -->
                 <StackPanel x:Name="OptionsAnnouncementsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Button x:Name="OptAnnouncementsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsAddToSchedule_Click"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
-                    <Button x:Name="OptAnnouncementsAdd" Content="＋ Add Announcement" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptAnnouncementsAdd_Click"/>
-                    <Button x:Name="OptAnnouncementsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsEdit_Click"/>
-                    <Button x:Name="OptAnnouncementsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptAnnouncementsDelete_Click"/>
+                    <Button x:Name="OptAnnouncementsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsAddToSchedule_Click"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,6,4"/>
+                    <Button x:Name="OptAnnouncementsAdd" Content="＋ Add Announcement" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" Click="OptAnnouncementsAdd_Click"/>
+                    <Button x:Name="OptAnnouncementsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptAnnouncementsEdit_Click"/>
+                    <Button x:Name="OptAnnouncementsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.RedMetal}" IsEnabled="False" Click="OptAnnouncementsDelete_Click"/>
                 </StackPanel>
 
                 <!-- 4. Media Options -->
                 <StackPanel x:Name="OptionsMediaPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Button x:Name="OptMediaAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaAddToSchedule_Click"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
-                    <Button x:Name="OptMediaAdd" Content="＋ Add Media" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptMediaAdd_Click"/>
-                    <Button x:Name="OptMediaEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaEdit_Click"/>
-                    <Button x:Name="OptMediaDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptMediaDelete_Click" Margin="0,0,6,0"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
+                    <Button x:Name="OptMediaAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaAddToSchedule_Click"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,6,4"/>
+                    <Button x:Name="OptMediaAdd" Content="＋ Add Media" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" Click="OptMediaAdd_Click"/>
+                    <Button x:Name="OptMediaEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptMediaEdit_Click"/>
+                    <Button x:Name="OptMediaDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.RedMetal}" IsEnabled="False" Click="OptMediaDelete_Click" Margin="0,0,6,0"/>
+                    <Button x:Name="OptMediaMultiview" Content="▦ Multiview" Style="{StaticResource OptButtonStyle}" Background="#553C9A" Margin="0,0,6,0" Click="OptMediaMultiview_Click" ToolTip="Play every video link side by side, muted, and choose which one goes live"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,6,4"/>
                     <Button x:Name="OptMediaOverlay" Content="📝 Text Overlay" Style="{StaticResource OptButtonStyle}" Background="#4A3728" Margin="0,0,6,0" Click="OptMediaOverlay_Click" Visibility="Collapsed"/>
-                    <ComboBox x:Name="OptMediaTextPosition" Width="72" Padding="4,2" FontSize="11" FontFamily="Segoe UI" Background="#2D3748" Foreground="#A0AEC0" BorderThickness="0" SelectionChanged="OptMediaTextPosition_SelectionChanged" VerticalAlignment="Center" Style="{StaticResource DarkComboBoxStyle}" ToolTip="Overlay text position" Margin="0,0,6,0" Visibility="Collapsed">
+                    <ComboBox x:Name="OptMediaTextPosition" Width="72" Padding="4,2" FontSize="11" FontFamily="Segoe UI" Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Muted}" BorderThickness="0" SelectionChanged="OptMediaTextPosition_SelectionChanged" VerticalAlignment="Center" Style="{StaticResource DarkComboBoxStyle}" ToolTip="Overlay text position" Margin="0,0,6,0" Visibility="Collapsed">
                         <ComboBoxItem Content="Top"/>
                         <ComboBoxItem Content="Bottom" IsSelected="True"/>
                     </ComboBox>
@@ -644,25 +346,26 @@
 
                 <!-- 5. Presentations (PPT) Options -->
                 <StackPanel x:Name="OptionsPresentationsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Button x:Name="OptPresentationsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsAddToSchedule_Click"/>
-                    <Border Width="1" Background="#2D3748" Margin="0,4,6,4"/>
-                    <Button x:Name="OptPresentationsAdd" Content="＋ Add PPT" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptPresentationsAdd_Click"/>
-                    <Button x:Name="OptPresentationsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="#2C5282" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsEdit_Click"/>
-                    <Button x:Name="OptPresentationsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" IsEnabled="False" Click="OptPresentationsDelete_Click"/>
+                    <Button x:Name="OptPresentationsAddToSchedule" Content="＋ Add to Schedule" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsAddToSchedule_Click"/>
+                    <Border Width="1" Background="{DynamicResource Console.Steel}" Margin="0,4,6,4"/>
+                    <Button x:Name="OptPresentationsAdd" Content="＋ Add PPT" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" Click="OptPresentationsAdd_Click"/>
+                    <Button x:Name="OptPresentationsEdit" Content="✎ Edit" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptPresentationsEdit_Click"/>
+                    <Button x:Name="OptPresentationsDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.RedMetal}" IsEnabled="False" Click="OptPresentationsDelete_Click"/>
                 </StackPanel>
 
                 <!-- 6. Themes Options -->
                 <StackPanel x:Name="OptionsThemesPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Button x:Name="OptThemesUpload" Content="🖼 Upload Image" Style="{StaticResource OptButtonStyle}" Background="#276749" Margin="0,0,6,0" Click="OptThemesUpload_Click"/>
-                    <Button x:Name="OptThemesDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="#742A2A" Margin="0,0,6,0" IsEnabled="False" Click="OptThemesDelete_Click"/>
-                    <Button x:Name="OptThemesSetDefault" Content="⭐ Set Default" Style="{StaticResource OptButtonStyle}" Background="#744210" Margin="0,0,6,0" IsEnabled="False" Click="OptThemesSetDefault_Click"/>
-                    <Button x:Name="OptThemesApply" Content="▶ Apply Theme" Style="{StaticResource OptButtonStyle}" Background="#D69E2E" IsEnabled="False" Click="OptThemesApply_Click"/>
+                    <Button x:Name="OptThemesUpload" Content="Upload Image" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" Click="OptThemesUpload_Click"/>
+                    <Button x:Name="OptThemesDelete" Content="🗑 Delete" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.RedMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptThemesDelete_Click"/>
+                    <Button x:Name="OptThemesSetDefault" Content="⭐ Set Default" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" Margin="0,0,6,0" IsEnabled="False" Click="OptThemesSetDefault_Click"/>
+                    <Button x:Name="OptThemesApply" Content="▶ Apply Theme" Style="{StaticResource OptButtonStyle}" Background="{DynamicResource Console.BlueMetal}" IsEnabled="False" Click="OptThemesApply_Click"/>
                 </StackPanel>
             </Grid>
+            </ScrollViewer>
         </Border>
 
         <!-- ═══════════════════════  MAIN CONTENT  ═══════════════════════ -->
-        <Grid Grid.Row="2" Background="#1A1A2E">
+        <Grid Grid.Row="2" Background="{DynamicResource Console.Navy}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" MinWidth="380"/>
                 <ColumnDefinition Width="*"/>
@@ -675,7 +378,7 @@
             <Grid Grid.Column="1" x:Name="GlobalDetailPanel">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
-                    <RowDefinition Height="240"/>
+                    <RowDefinition Height="*" MinHeight="100"/>
                 </Grid.RowDefinitions>
                 
                 <Grid Grid.Row="0">
@@ -686,13 +389,22 @@
                     </Grid.ColumnDefinitions>
                     
                     <ContentControl x:Name="GlobalPreviewContainer" Grid.Column="0"/>
-                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="{DynamicResource Console.Panel}" Cursor="SizeWE"/>
                     <ContentControl x:Name="GlobalLiveContainer" Grid.Column="2"/>
                 </Grid>
                 
                 <ContentControl x:Name="GlobalPreviewBarContainer" Grid.Row="1"/>
             </Grid>
         </Grid>
+
+        <Border Grid.Row="3" Background="{DynamicResource Console.Header}" BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="0,1,0,0" Padding="10,4">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="OUTPUT" FontSize="10" Foreground="{DynamicResource Console.Muted}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <Ellipse x:Name="OutputStatusDot" Width="7" Height="7" Fill="{DynamicResource Console.Success}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock x:Name="OutputStatusText" Text="Checking displays" Foreground="{DynamicResource Console.Text}" FontSize="12" VerticalAlignment="Center"
+                           AutomationProperties.Name="Audience output status"/>
+            </StackPanel>
+        </Border>
 
         <!-- ═══════════════════════  SETTINGS & MONITORS POPUP  ═══════════════════════ -->
         <!-- PlacementTarget is set in code-behind to whichever of the three nav buttons opened it. -->
@@ -701,7 +413,7 @@
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="Fade">
-            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+            <Border Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
                     CornerRadius="10" Padding="22" Width="430">
                 <Border.Effect>
                     <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
@@ -710,71 +422,37 @@
                     <!-- Popup Header with Tabs and Close Icon -->
                     <DockPanel Margin="0,0,0,14" LastChildFill="False">
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                            <Button x:Name="BtnTabMonitors" Content="🖥️ Monitors" 
-                                    Background="#2563EB" Foreground="White" BorderThickness="0" 
+                            <Button x:Name="BtnTabMonitors" Content="Monitors" 
+                                    Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" 
                                     Padding="10,5" Cursor="Hand" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" 
                                     Margin="0,0,6,0" Click="BtnTabMonitors_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="TabBd1" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
-                            <Button x:Name="BtnTabBlackScreen" Content="⚫ Black Screen"
-                                    Background="#334155" Foreground="#CBD5E1" BorderThickness="0"
+                            <Button x:Name="BtnTabBlackScreen" Content="Black Screen"
+                                    Background="{DynamicResource Console.Steel}" Foreground="#CBD5E1" BorderThickness="0"
                                     Padding="10,5" Cursor="Hand" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12"
                                     Margin="0,0,6,0" Click="BtnTabBlackScreen_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="TabBd2" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
-                            <Button x:Name="BtnTabOrganization" Content="🏢 Organization"
-                                    Background="#334155" Foreground="#CBD5E1" BorderThickness="0"
+                            <Button x:Name="BtnTabOrganization" Content="Organization"
+                                    Background="{DynamicResource Console.Steel}" Foreground="#CBD5E1" BorderThickness="0"
                                     Padding="10,5" Cursor="Hand" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12"
                                     Click="BtnTabOrganization_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="TabBd3" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
                         </StackPanel>
                         <Button x:Name="BtnCloseMonitorsPopup" DockPanel.Dock="Right" Content="✕" 
                                 Background="Transparent" Foreground="#94A3B8" BorderThickness="0" 
                                 Cursor="Hand" FontSize="13" FontWeight="Bold" Padding="6,2"
                                 Click="BtnCloseMonitorsPopup_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="CloseBorder" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="CloseBorder" Property="Background" Value="#334155"/>
-                                            <Setter Property="Foreground" Value="#F8FAFC"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                     </DockPanel>
 
                     <!-- Divider -->
-                    <Border Height="1" Background="#334155" Margin="0,0,0,14"/>
+                    <Border Height="1" Background="{DynamicResource Console.Steel}" Margin="0,0,0,14"/>
 
                     <!-- Tab 1: Monitors Panel -->
                     <StackPanel x:Name="PanelTabMonitors" Visibility="Visible">
                         <!-- Primary Monitor -->
                         <TextBlock Text="Primary Monitor (Operator / Control)" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="#F8FAFC" Margin="0,0,0,4"/>
+                                   Foreground="{DynamicResource Console.Text}" Margin="0,0,0,4"/>
                         <TextBlock Text="Screen where GoPresenter interface runs" FontFamily="Segoe UI" FontSize="11"
                                    Foreground="#64748B" Margin="0,0,0,6"/>
                         <ComboBox x:Name="CbPopupPrimary"
@@ -789,7 +467,7 @@
 
                         <!-- Secondary Monitor -->
                         <TextBlock Text="Secondary Monitor (Audience / Live)" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="#F8FAFC" Margin="0,0,0,4"/>
+                                   Foreground="{DynamicResource Console.Text}" Margin="0,0,0,4"/>
                         <TextBlock Text="Screen where lyrics, scripture &amp; media are projected" FontFamily="Segoe UI" FontSize="11"
                                    Foreground="#64748B" Margin="0,0,0,6"/>
                         <ComboBox x:Name="CbPopupSecondary"
@@ -804,7 +482,7 @@
 
                         <!-- Confidence Monitor -->
                         <TextBlock Text="Confidence Monitor (Stage Display)" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="#F8FAFC" Margin="0,0,0,4"/>
+                                   Foreground="{DynamicResource Console.Text}" Margin="0,0,0,4"/>
                         <TextBlock Text="Screen facing the presenter for stage view" FontFamily="Segoe UI" FontSize="11"
                                    Foreground="#64748B" Margin="0,0,0,6"/>
                         <ComboBox x:Name="CbPopupConfidence"
@@ -818,28 +496,14 @@
                         </ComboBox>
 
                         <Button x:Name="BtnIdentifyMonitors" Content="👁️ Identify Displays" Margin="0,0,0,14"
-                                Background="#334155" Foreground="#CBD5E1"
+                                Background="{DynamicResource Console.Steel}" Foreground="#CBD5E1"
                                 BorderThickness="0" Padding="14,8"
                                 FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
                                 Cursor="Hand" Click="BtnIdentifyMonitors_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="IdentifyBd" Background="{TemplateBinding Background}" CornerRadius="6"
-                                            Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="IdentifyBd" Property="Background" Value="#475569"/>
-                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
 
                         <!-- Detection status message -->
-                        <Border Background="#0F172A" CornerRadius="6" Padding="10,8" Margin="0,0,0,14" BorderBrush="#1E293B" BorderThickness="1">
+                        <Border Background="#0F172A" CornerRadius="6" Padding="10,8" Margin="0,0,0,14" BorderBrush="{DynamicResource Console.Panel}" BorderThickness="1">
                             <TextBlock x:Name="TbPopupScreenInfo" Text="Detecting displays..." FontFamily="Segoe UI" FontSize="11"
                                        Foreground="#94A3B8" TextWrapping="Wrap"/>
                         </Border>
@@ -854,58 +518,31 @@
                         <!-- Action buttons -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="BtnCancelMonitors" Content="Cancel" Margin="0,0,8,0"
-                                    Background="#334155" Foreground="#CBD5E1"
+                                    Background="{DynamicResource Console.Steel}" Foreground="#CBD5E1"
                                     BorderThickness="0" Padding="14,8"
                                     FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
                                     Cursor="Hand" Click="BtnCancelMonitors_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="CancelBd" Background="{TemplateBinding Background}" CornerRadius="6"
-                                                Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="CancelBd" Property="Background" Value="#475569"/>
-                                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
 
                             <Button x:Name="BtnSaveMonitors" Content="Save Configuration"
-                                    Background="#2563EB" Foreground="White"
+                                    Background="{DynamicResource Console.BlueMetal}" Foreground="White"
                                     BorderThickness="0" Padding="16,8"
                                     FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
                                     Cursor="Hand" Click="BtnSaveMonitors_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="SaveBd" Background="{TemplateBinding Background}" CornerRadius="6"
-                                                Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="SaveBd" Property="Background" Value="#1D4ED8"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
                         </StackPanel>
                     </StackPanel>
 
                     <!-- Tab 2: Black Screen Panel -->
                     <StackPanel x:Name="PanelTabBlackScreen" Visibility="Collapsed">
-                        <TextBlock Text="Display Mode When Blackout Active" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,0,0,6"/>
+                        <TextBlock Text="Display Mode When Blackout Active" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Console.Text}" Margin="0,0,0,6"/>
                         <StackPanel Orientation="Vertical" Margin="0,0,0,10">
-                            <RadioButton x:Name="RbPopupSolidBlack" GroupName="PopupBlackMode" Content="⚫ Pure Black Screen" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="12" Margin="0,0,0,6" Cursor="Hand" Checked="RbPopupBlackMode_Changed"/>
-                            <RadioButton x:Name="RbPopupCustomImage" GroupName="PopupBlackMode" Content="🖼️ Custom Image / Church Logo" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="12" Cursor="Hand" Checked="RbPopupBlackMode_Changed"/>
+                            <RadioButton x:Name="RbPopupSolidBlack" GroupName="PopupBlackMode" Content="Pure Black Screen" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontSize="12" Margin="0,0,0,6" Cursor="Hand" Checked="RbPopupBlackMode_Changed"/>
+                            <RadioButton x:Name="RbPopupCustomImage" GroupName="PopupBlackMode" Content="🖼️ Custom Image / Church Logo" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontSize="12" Cursor="Hand" Checked="RbPopupBlackMode_Changed"/>
                         </StackPanel>
 
                         <!-- Thumbnail Preview -->
-                        <Border Height="120" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Margin="0,0,0,10" ClipToBounds="True">
+                        <Border Height="120" Background="#0F172A" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,10" ClipToBounds="True">
                             <Grid>
                                 <Image x:Name="ImgPopupBlackPreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <StackPanel x:Name="PanelPopupEmptyPrompt" VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -917,38 +554,14 @@
 
                         <!-- Actions -->
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Button x:Name="BtnPopupUploadBlackImage" Content="📁 Upload Image" Background="#2563EB" Foreground="White" BorderThickness="0" Padding="12,6" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Margin="0,0,6,0" Click="BtnPopupUploadBlackImage_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="UpBd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="UpBd" Property="Background" Value="#1D4ED8"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
+                            <Button x:Name="BtnPopupUploadBlackImage" Content="📁 Upload Image" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Padding="12,6" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Margin="0,0,6,0" Click="BtnPopupUploadBlackImage_Click">
                             </Button>
-                            <Button x:Name="BtnPopupClearBlackImage" Content="🗑️ Reset to Black" Background="#334155" Foreground="#EF4444" BorderThickness="0" Padding="10,6" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Click="BtnPopupClearBlackImage_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="ClrBd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="ClrBd" Property="Background" Value="#475569"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
+                            <Button x:Name="BtnPopupClearBlackImage" Content="🗑️ Reset to Black" Background="{DynamicResource Console.Steel}" Foreground="#EF4444" BorderThickness="0" Padding="10,6" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Click="BtnPopupClearBlackImage_Click">
                             </Button>
                         </StackPanel>
 
                         <!-- Stretch Selection -->
-                        <TextBlock Text="Scaling Mode" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="12" Margin="0,0,0,4"/>
+                        <TextBlock Text="Scaling Mode" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontSize="12" Margin="0,0,0,4"/>
                         <ComboBox x:Name="CbPopupBlackStretch" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,0,14" SelectionChanged="CbPopupBlackStretch_SelectionChanged">
                             <ComboBoxItem Content="Cover / Fill Screen (UniformToFill)" Tag="UniformToFill"/>
                             <ComboBoxItem Content="Fit Screen Centered (Uniform)" Tag="Uniform"/>
@@ -963,19 +576,7 @@
 
                         <!-- Save -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button x:Name="BtnPopupSaveBlack" Content="Save Black Screen" Background="#2563EB" Foreground="White" BorderThickness="0" Padding="16,8" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" Click="BtnPopupSaveBlack_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="SaveBBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="SaveBBd" Property="Background" Value="#1D4ED8"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
+                            <Button x:Name="BtnPopupSaveBlack" Content="Save Black Screen" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Padding="16,8" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" Click="BtnPopupSaveBlack_Click">
                             </Button>
                         </StackPanel>
                     </StackPanel>
@@ -992,11 +593,11 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="ORGANIZATION" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                    <TextBlock x:Name="TbPopupOrgName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
+                                    <TextBlock x:Name="TbPopupOrgName" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Text="LOGGED IN AS" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                    <TextBlock x:Name="TbPopupBranchName" Foreground="#F8FAFC" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
+                                    <TextBlock x:Name="TbPopupBranchName" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="14"/>
                                 </StackPanel>
                             </Grid>
 
@@ -1007,19 +608,12 @@
                                     <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="10,8">
-                                    <TextBlock x:Name="TbPopupJoinCode" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                                <Border Grid.Column="0" Background="#0F172A" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                    <TextBlock x:Name="TbPopupJoinCode" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Console.Text}" HorizontalAlignment="Center"/>
                                 </Border>
                                 <Button Grid.Column="2" x:Name="BtnPopupCopyJoinCode" Content="📋 Copy"
-                                        Background="#334155" Foreground="#E2E8F0" BorderThickness="0" Padding="12,8" Cursor="Hand"
+                                        Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Text}" BorderThickness="0" Padding="12,8" Cursor="Hand"
                                         FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Click="BtnPopupCopyJoinCode_Click">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Button.Template>
                                 </Button>
                             </Grid>
 
@@ -1027,14 +621,9 @@
                             <Button x:Name="BtnPopupToggleEdit" Content="✏️ Edit organization / branch…" Margin="0,0,0,10"
                                     Background="Transparent" Foreground="#60A5FA" BorderThickness="0" Padding="0" Cursor="Hand"
                                     FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left" Click="BtnPopupToggleEdit_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
 
-                            <Border x:Name="PanelEdit" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8"
+                            <Border x:Name="PanelEdit" Background="#0F172A" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="8"
                                     Padding="14" Margin="0,0,0,14" Visibility="Collapsed">
                                 <StackPanel>
                                     <TextBlock Text="ORGANIZATION NAME" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -1052,23 +641,16 @@
                                     </StackPanel>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button x:Name="BtnPopupSaveEdit" Content="Save Changes" Background="#2563EB" Foreground="White"
+                                        <Button x:Name="BtnPopupSaveEdit" Content="Save Changes" Background="{DynamicResource Console.BlueMetal}" Foreground="White"
                                                 BorderThickness="0" Padding="14,8" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                                                 Click="BtnPopupSaveEdit_Click">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                </ControlTemplate>
-                                            </Button.Template>
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
 
                             <!-- Create branch — main organization login only -->
-                            <Border x:Name="PanelCreateBranch" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8"
+                            <Border x:Name="PanelCreateBranch" Background="#0F172A" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="8"
                                     Padding="14" Margin="0,0,0,14" Visibility="Collapsed">
                                 <StackPanel>
                                     <TextBlock Text="➕ CREATE A BRANCH" Foreground="#38BDF8" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
@@ -1077,16 +659,9 @@
                                     <TextBlock Text="BRANCH KEY (blank = no key required)" Foreground="#64748B" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                     <TextBox x:Name="TbNewBranchKey" CharacterCasing="Upper" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button x:Name="BtnCreateBranch" Content="Create Branch" Background="#2563EB" Foreground="White"
+                                        <Button x:Name="BtnCreateBranch" Content="Create Branch" Background="{DynamicResource Console.BlueMetal}" Foreground="White"
                                                 BorderThickness="0" Padding="14,8" Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                                                 Click="BtnCreateBranch_Click">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                </ControlTemplate>
-                                            </Button.Template>
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
@@ -1094,55 +669,24 @@
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button x:Name="BtnPopupLogOut" Content="🚪 Log Out" Margin="0,0,8,0"
-                                        Background="#334155" Foreground="#EF4444" BorderThickness="0" Padding="14,8"
+                                        Background="{DynamicResource Console.Steel}" Foreground="#EF4444" BorderThickness="0" Padding="14,8"
                                         FontFamily="Segoe UI" FontSize="13" FontWeight="Medium" Cursor="Hand" Click="BtnPopupLogOut_Click">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="LogoutBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="LogoutBd" Property="Background" Value="#475569"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
                                 </Button>
                                 <Button x:Name="BtnPopupSwitchOrg" Content="🔁 Log In as Another Branch…"
-                                        Background="#2563EB" Foreground="White" BorderThickness="0" Padding="14,8"
+                                        Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Padding="14,8"
                                         FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" Click="BtnPopupSwitchOrg_Click">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="SwitchBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="SwitchBd" Property="Background" Value="#1D4ED8"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
                                 </Button>
                             </StackPanel>
                         </StackPanel>
 
                         <!-- Not configured state -->
                         <StackPanel x:Name="PanelPopupOrgNotConfigured" Visibility="Collapsed">
-                            <TextBlock Text="This installation isn't logged in to an organization yet." Foreground="#F8FAFC"
+                            <TextBlock Text="This installation isn't logged in to an organization yet." Foreground="{DynamicResource Console.Text}"
                                        FontFamily="Segoe UI" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button x:Name="BtnPopupSetUpOrg" Content="Create or Log In to an Organization…"
-                                        Background="#2563EB" Foreground="White" BorderThickness="0" Padding="14,8"
+                                        Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Padding="14,8"
                                         FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" Click="BtnPopupSetUpOrg_Click">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Button.Template>
                                 </Button>
                             </StackPanel>
                         </StackPanel>
@@ -1158,7 +702,7 @@
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="Fade">
-            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+            <Border Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
                     CornerRadius="10" Padding="14" Width="480">
                 <Border.Effect>
                     <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
@@ -1166,13 +710,13 @@
                 <StackPanel>
                     <DockPanel Margin="4,0,4,10" LastChildFill="False">
                         <TextBlock Text="🖼 Quick Background" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
-                                   Foreground="#E2E8F0" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                                   Foreground="{DynamicResource Console.Text}" DockPanel.Dock="Left" VerticalAlignment="Center"/>
                         <Button DockPanel.Dock="Right" Content="Manage themes…" Style="{StaticResource LibraryActionBtn}"
                                 Click="BtnQuickBackgroundManage_Click"/>
                     </DockPanel>
                     <TextBlock x:Name="TbQuickBackgroundEmpty" Margin="4,8" Visibility="Collapsed"
                                Text="No themes yet — add background images in Themes."
-                               FontFamily="Segoe UI" FontSize="12" Foreground="#718096"/>
+                               FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource Console.Muted}"/>
                     <ListBox x:Name="QuickBackgroundList"
                              MaxHeight="360"
                              Background="Transparent" BorderThickness="0"
@@ -1197,7 +741,7 @@
                                     </Border>
                                     <TextBlock Text="{Binding Name}" Margin="8,5,8,6"
                                                FontFamily="Segoe UI Semibold" FontSize="11.5"
-                                               Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
+                                               Foreground="{DynamicResource Console.Text}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -1213,7 +757,7 @@
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="Fade">
-            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+            <Border Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
                     CornerRadius="10" Padding="22" Width="400">
                 <Border.Effect>
                     <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
@@ -1226,29 +770,16 @@
                                 Background="Transparent" Foreground="#94A3B8" BorderThickness="0" 
                                 Cursor="Hand" FontSize="13" FontWeight="Bold" Padding="6,2"
                                 Click="BtnCloseEmergencyPopup_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="CloseBorder" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="CloseBorder" Property="Background" Value="#334155"/>
-                                            <Setter Property="Foreground" Value="#F8FAFC"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                     </DockPanel>
 
                     <!-- Divider -->
-                    <Border Height="1" Background="#334155" Margin="0,0,0,14"/>
+                    <Border Height="1" Background="{DynamicResource Console.Steel}" Margin="0,0,0,14"/>
 
                     <TextBlock Text="Enter message for the speaker. It appears only on the Confidence Monitor — never on the audience screen — and stays visible over any song, scripture, media, announcement or PPT until cleared:" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,8" TextWrapping="Wrap"/>
 
                     <TextBox x:Name="TxtEmergencyMessage" Height="80" TextWrapping="Wrap" AcceptsReturn="True"
-                             Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8"
+                             Background="#0F172A" Foreground="{DynamicResource Console.Text}" BorderBrush="{DynamicResource Console.Steel}" Padding="8"
                              FontFamily="Segoe UI" FontSize="14" Margin="0,0,0,10"
                              PreviewKeyDown="TxtEmergencyMessage_PreviewKeyDown"/>
                     <TextBlock x:Name="TbEmergencyStatus" Text="Tip: Ctrl+Enter sends the alert." FontFamily="Segoe UI" FontSize="11"
@@ -1257,44 +788,17 @@
                     <!-- Actions -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="BtnClearEmergency" Content="Clear Alert" Margin="0,0,8,0"
-                                Background="#334155" Foreground="#CBD5E1"
+                                Background="{DynamicResource Console.Steel}" Foreground="#CBD5E1"
                                 BorderThickness="0" Padding="14,8"
                                 FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
                                 Cursor="Hand" Click="BtnClearEmergency_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="ClrBd" Background="{TemplateBinding Background}" CornerRadius="6"
-                                            Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="ClrBd" Property="Background" Value="#475569"/>
-                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
 
                         <Button x:Name="BtnSendEmergency" Content="Send Alert"
-                                Background="#E53E3E" Foreground="White"
+                                Background="{DynamicResource Console.RedMetal}" Foreground="White"
                                 BorderThickness="0" Padding="16,8"
                                 FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
                                 Cursor="Hand" Click="BtnSendEmergency_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="SendBd" Background="{TemplateBinding Background}" CornerRadius="6"
-                                            Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="SendBd" Property="Background" Value="#C53030"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                     </StackPanel>
                 </StackPanel>
@@ -1307,7 +811,7 @@
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="Fade">
-            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+            <Border Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
                     CornerRadius="10" Padding="18" Width="360">
                 <Border.Effect>
                     <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="6" Opacity="0.7"/>
@@ -1315,83 +819,45 @@
                 <StackPanel>
                     <!-- Header -->
                     <DockPanel Margin="0,0,0,12" LastChildFill="False">
-                        <TextBlock Text="📝 Text Overlay" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                        <TextBlock Text="📝 Text Overlay" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Console.Text}" DockPanel.Dock="Left" VerticalAlignment="Center"/>
                         <Button x:Name="BtnCloseOverlayPopup" DockPanel.Dock="Right" Content="✕"
                                 Background="Transparent" Foreground="#94A3B8" BorderThickness="0"
                                 Cursor="Hand" FontSize="13" FontWeight="Bold" Padding="6,2"
                                 Click="BtnCloseOverlayPopup_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="CloseBorder" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="CloseBorder" Property="Background" Value="#334155"/>
-                                            <Setter Property="Foreground" Value="#F8FAFC"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                     </DockPanel>
 
                     <!-- Divider -->
-                    <Border Height="1" Background="#334155" Margin="0,0,0,12"/>
+                    <Border Height="1" Background="{DynamicResource Console.Steel}" Margin="0,0,0,12"/>
 
                     <TextBlock Text="Display text on top of the live feed or media:" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,8" TextWrapping="Wrap"/>
 
                     <!-- Scroll toggle -->
                     <CheckBox x:Name="ChkScrollOverlay"
-                              Content="🎬  Scroll right to left (ticker)"
-                              Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="12"
+                              Content="Scroll right to left (ticker)"
+                              Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontSize="12"
                               Margin="0,0,0,10" Cursor="Hand"
                               Checked="ChkScrollOverlay_Changed"
                               Unchecked="ChkScrollOverlay_Changed"/>
 
                     <TextBox x:Name="TxtOverlayText" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
-                             Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8"
+                             Background="#0F172A" Foreground="{DynamicResource Console.Text}" BorderBrush="{DynamicResource Console.Steel}" Padding="8"
                              FontFamily="Segoe UI" FontSize="14" Margin="0,0,0,12"/>
 
                     <!-- Actions -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="BtnClearOverlay" Content="Clear" Margin="0,0,8,0"
-                                Background="#334155" Foreground="#CBD5E1"
+                                Background="{DynamicResource Console.Steel}" Foreground="#CBD5E1"
                                 BorderThickness="0" Padding="14,8"
                                 FontFamily="Segoe UI" FontSize="13" FontWeight="Medium"
                                 Cursor="Hand" Click="BtnClearOverlay_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="ClrBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="ClrBd" Property="Background" Value="#475569"/>
-                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
 
                         <Button x:Name="BtnApplyOverlay" Content="Apply Overlay"
-                                Background="#2563EB" Foreground="White"
+                                Background="{DynamicResource Console.BlueMetal}" Foreground="White"
                                 BorderThickness="0" Padding="16,8"
                                 FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
                                 Cursor="Hand" Click="BtnApplyOverlay_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="ApplyBd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="ApplyBd" Property="Background" Value="#1D4ED8"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
                         </Button>
                     </StackPanel>
                 </StackPanel>

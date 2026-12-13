@@ -9,7 +9,7 @@
         MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#1A1A2E"
+        Background="{DynamicResource Console.Navy}"
         WindowStyle="SingleBorderWindow">
 
     <Window.Resources>
@@ -55,35 +55,12 @@
         </Style>
 
         <!-- Action button base -->
-        <Style x:Key="ActionBtn" TargetType="Button">
+        <Style x:Key="ActionBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="20,9"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="7"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </Window.Resources>
 
@@ -153,10 +130,10 @@
                 <StackPanel Grid.Row="4" x:Name="PanelScope" Orientation="Horizontal" Visibility="Collapsed">
                     <TextBlock Text="VISIBLE TO" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <RadioButton x:Name="RbScopeOrg" GroupName="SongScope" Content="Entire Organization"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13" Margin="0,0,20,0"
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontSize="13" Margin="0,0,20,0"
                                  Cursor="Hand" Checked="RbScope_Checked" VerticalAlignment="Center"/>
                     <RadioButton x:Name="RbScopeBranch" GroupName="SongScope" Content="This Branch Only"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI" FontSize="13"
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI" FontSize="13"
                                  Cursor="Hand" Checked="RbScope_Checked" VerticalAlignment="Center"/>
                 </StackPanel>
 
@@ -169,7 +146,7 @@
                             Content="✂ Split long slides"
                             Style="{StaticResource ActionBtn}"
                             Padding="10,4" FontSize="12" Margin="8,0,0,0"
-                            Background="#2D3748" Foreground="#CBD5E0"
+                            Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Text}"
                             ToolTip="Splits any slide longer than 4 lines into evenly sized slides of 2–4 lines (Ctrl+Z undoes it)"
                             Click="BtnSplitLong_Click"/>
                     <Button DockPanel.Dock="Right"
@@ -177,7 +154,7 @@
                             Content="🧹 Tidy up"
                             Style="{StaticResource ActionBtn}"
                             Padding="10,4" FontSize="12"
-                            Background="#2D3748" Foreground="#CBD5E0"
+                            Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Text}"
                             ToolTip="Cleans pasted lyrics: removes section labels (Verse 1, Chorus, [Bridge] …) and trailing spaces, and leaves exactly one blank line between slides (Ctrl+Z undoes it)"
                             Click="BtnTidy_Click"/>
                 </DockPanel>
@@ -194,8 +171,8 @@
                          VerticalContentAlignment="Top"/>
 
                 <!-- ── Hint ── -->
-                <Border Grid.Row="9" Background="#0F3460" CornerRadius="6" Padding="12,8">
-                    <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
+                <Border Grid.Row="9" Background="{DynamicResource Console.Selected}" CornerRadius="6" Padding="12,8">
+                    <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource Console.Muted}" TextWrapping="Wrap">
                         <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
                         <Run>Leave a blank line between slides. 2–4 short lines per slide read best on screen.</Run>
                     </TextBlock>
@@ -209,13 +186,13 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Text="SLIDE PREVIEW" Style="{StaticResource FieldLabel}"/>
-                <Border Grid.Row="1" Background="#0D1117" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6">
+                <Border Grid.Row="1" Background="{DynamicResource Console.Shadow}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="6">
                     <Grid>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8">
                             <ItemsControl x:Name="SlidePreviewList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="#16213E" BorderBrush="#2D3748" BorderThickness="1"
+                                        <Border Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
                                                 CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
                                             <StackPanel>
                                                 <DockPanel Margin="0,0,0,6">
@@ -225,7 +202,7 @@
                                                                Foreground="#F6AD55" HorizontalAlignment="Right"/>
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Text}" FontFamily="Segoe UI" FontSize="12"
-                                                           Foreground="#E2E8F0" TextWrapping="Wrap" TextAlignment="Center"/>
+                                                           Foreground="{DynamicResource Console.Text}" TextWrapping="Wrap" TextAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -242,7 +219,7 @@
         </Grid>
 
         <!-- ── Footer: buttons stay visible however small the screen ── -->
-        <Border Grid.Row="1" Background="#151B2E" BorderBrush="#2D3748" BorderThickness="0,1,0,0" Padding="28,12,28,14">
+        <Border Grid.Row="1" Background="#151B2E" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="0,1,0,0" Padding="28,12,28,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -258,22 +235,22 @@
                            Text="0 slides"
                            FontFamily="Segoe UI"
                            FontSize="12"
-                           Foreground="#718096"
+                           Foreground="{DynamicResource Console.Muted}"
                            VerticalAlignment="Center"/>
 
                 <Button Grid.Column="2"
                         x:Name="BtnCancel"
                         Content="Cancel"
                         Style="{StaticResource ActionBtn}"
-                        Background="#2D3748"
-                        Foreground="#A0AEC0"
+                        Background="{DynamicResource Console.Steel}"
+                        Foreground="{DynamicResource Console.Muted}"
                         Click="BtnCancel_Click"/>
 
                 <Button Grid.Column="4"
                         x:Name="BtnSave"
                         Content="Save Song"
                         Style="{StaticResource ActionBtn}"
-                        Background="#3182CE"
+                        Background="{DynamicResource Console.BlueMetal}"
                         Foreground="White"
                         ToolTip="Ctrl+S"
                         Click="BtnSave_Click"/>

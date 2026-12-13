@@ -33,6 +33,10 @@ namespace GoPresenter.Data
         private static readonly object Gate = new();
         private static Timer? _debounceTimer;
         private static Timer? _pollTimer;
+        private static bool _started;
+
+        public static string Status { get; private set; } = "Not started";
+        public static DateTimeOffset? LastSuccessUtc { get; private set; }
 
         /// <summary>Raised (on a background thread) after a pull changed the local song library.</summary>
         public static event Action? SongsChanged;
@@ -40,7 +44,9 @@ namespace GoPresenter.Data
         /// <summary>Starts the background triggers (poll timer + network-came-back). Call once after <see cref="DatabaseService.Initialize"/>.</summary>
         public static void Start()
         {
-            NetworkChange.NetworkAvailabilityChanged += (_, e) => { if (e.IsAvailable) RequestSync(); };
+            if (_started) return;
+            _started = true;
+            NetworkChange.NetworkAvailabilityChanged += NetworkAvailabilityChanged;
             _pollTimer = new Timer(_ => _ = SyncNowAsync(), null, TimeSpan.Zero, PollInterval);
         }
 
@@ -49,8 +55,44 @@ namespace GoPresenter.Data
         {
             lock (Gate)
             {
+                if (!_started) return;
                 _debounceTimer ??= new Timer(_ => _ = SyncNowAsync());
                 _debounceTimer.Change(Debounce, Timeout.InfiniteTimeSpan);
+            }
+        }
+
+        private static void NetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs args)
+        {
+            if (args.IsAvailable) RequestSync();
+        }
+
+        public static void Stop()
+        {
+            lock (Gate)
+            {
+                _started = false;
+                NetworkChange.NetworkAvailabilityChanged -= NetworkAvailabilityChanged;
+                _pollTimer?.Dispose();
+                _debounceTimer?.Dispose();
+                _pollTimer = null;
+                _debounceTimer = null;
+            }
+        }
+
+        public static async Task<IDisposable> PauseForMaintenanceAsync()
+        {
+            await RunLock.WaitAsync();
+            return new MaintenanceLease();
+        }
+
+        private sealed class MaintenanceLease : IDisposable
+        {
+            private bool _disposed;
+            public void Dispose()
+            {
+                if (_disposed) return;
+                _disposed = true;
+                RunLock.Release();
             }
         }
 
@@ -91,6 +133,7 @@ namespace GoPresenter.Data
             var orgId = TenantService.OrganizationId;
             if (orgId == null)
             {
+                Status = "No organization configured";
                 Log("no organization configured; song sync disabled");
                 return false;
             }
@@ -98,15 +141,21 @@ namespace GoPresenter.Data
             var connectionString = RemoteConnection.Resolve();
             if (connectionString == null)
             {
+                Status = "Local mode; cloud connection not configured";
                 Log("no remote connection configured; song sync disabled");
                 return false;
             }
 
-            if (!NetworkInterface.GetIsNetworkAvailable()) return false;
+            if (!NetworkInterface.GetIsNetworkAvailable())
+            {
+                Status = "Offline; changes remain on this computer";
+                return false;
+            }
 
-            await RunLock.WaitAsync().ConfigureAwait(false);
+            if (!await RunLock.WaitAsync(0).ConfigureAwait(false)) return false;
             try
             {
+                Status = "Synchronizing";
                 await using var remote = new NpgsqlConnection(connectionString);
                 await remote.OpenAsync().ConfigureAwait(false);
 
@@ -121,16 +170,20 @@ namespace GoPresenter.Data
                 int pulled = await PullAsync(local, remote, orgId.Value, branchId).ConfigureAwait(false);
 
                 Log($"sync done: pushed {pushed}, pulled {pulled}");
+                LastSuccessUtc = DateTimeOffset.UtcNow;
+                Status = "Up to date";
                 if (pulled > 0) SongsChanged?.Invoke();
                 return true;
             }
             catch (Exception ex) when (RemoteConnection.IsConnectivityException(ex) || ex is SqliteException)
             {
+                Status = "Connection unavailable; will retry";
                 Log($"sync skipped: {ex.Message}");
                 return false;
             }
             catch (Exception ex)
             {
+                Status = "Sync failed; see diagnostics";
                 Log($"sync failed: {ex}");
                 return false;
             }
@@ -410,6 +463,6 @@ namespace GoPresenter.Data
             return cmd.ExecuteNonQuery();
         }
 
-        private static void Log(string message) => System.Diagnostics.Debug.WriteLine($"[SongSync] {message}");
+        private static void Log(string message) => Helpers.AppLog.Write("sync", message);
     }
 }

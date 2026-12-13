@@ -12,7 +12,7 @@ namespace GoPresenter.Models
         public string   FilePath      = string.Empty;
         /// <summary>Optional user-friendly label; falls back to <see cref="FileName"/>.</summary>
         public string   DisplayName   = string.Empty;
-        /// <summary>video | image | audio</summary>
+        /// <summary>video | image | audio | feed | link</summary>
         public string   MediaType     = "video";
         public long     FileSizeBytes;
         public DateTime AddedAt       = DateTime.UtcNow;
@@ -49,6 +49,7 @@ namespace GoPresenter.Models
             "image"        => GoPresenter.Helpers.Thumbnails.Load(FilePath),
             "presentation" => GoPresenter.Helpers.Thumbnails.Load(GoPresenter.Helpers.SlideCache.GetFirstSlide(FilePath) ?? FilePath),
             "video"        => GoPresenter.Helpers.Thumbnails.Load(FilePath),
+            "link"         => null,
             _              => null
         };
 
@@ -59,6 +60,7 @@ namespace GoPresenter.Models
             "audio" => "\U0001F3B5",
             "presentation" => "\U0001F4CA",
             "feed" => "\U0001F4F7",
+            "link" => "\U0001F517",
             _       => "\U0001F3AC"
         };
 

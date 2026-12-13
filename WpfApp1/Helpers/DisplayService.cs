@@ -10,8 +10,14 @@ namespace GoPresenter.Helpers
     /// <param name="DevicePath">Stable per monitor + port; empty when Windows does not report it.</param>
     public sealed record DisplayInfo(
         int Number, string DeviceName, string DevicePath, string FriendlyName,
-        bool IsPrimary, Rect PixelBounds, Rect PixelWorkArea)
+        bool IsPrimary, Rect PixelBounds, Rect PixelWorkArea, uint OutputTechnology = uint.MaxValue, double RefreshRate = 0)
     {
+        public bool IsWireless => OutputTechnology == 15;
+        public string Connection => OutputTechnology switch
+        {
+            15 => "Wireless (Miracast)", 5 => "HDMI", 4 => "DVI", 10 or 11 or 18 => "DisplayPort",
+            0x80000000 => "Built-in", _ => "Display connection"
+        };
         public string Label =>
             $"Screen {Number} — {FriendlyName} ({PixelBounds.Width:0}×{PixelBounds.Height:0}){(IsPrimary ? " · Main display" : "")}";
     }
@@ -44,7 +50,7 @@ namespace GoPresenter.Helpers
                 names.TryGetValue(m.device, out var n);
                 return new DisplayInfo(i + 1, m.device, n.path ?? "",
                     string.IsNullOrWhiteSpace(n.friendly) ? "Display" : n.friendly,
-                    m.primary, m.bounds, m.work);
+                    m.primary, m.bounds, m.work, n.technology, n.refresh);
             }).ToList();
         }
 
@@ -81,16 +87,22 @@ namespace GoPresenter.Helpers
             return hwnd != IntPtr.Zero && IsAt(hwnd, pixelBounds);
         }
 
+        internal static Rect GetWindowBounds(Window window)
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            return hwnd != IntPtr.Zero && GetWindowRect(hwnd, out var bounds) ? bounds.ToRect() : Rect.Empty;
+        }
+
         /// <summary>
         /// Moves a normal (framed) window onto <paramref name="display"/>, centred in its work area.
         /// Does nothing when the window is already on that display, so the operator's own placement is kept.
         /// </summary>
-        public static void MoveToDisplay(Window window, DisplayInfo display)
+        public static void MoveToDisplay(Window window, DisplayInfo display, bool force = false)
         {
             var hwnd = new WindowInteropHelper(window).EnsureHandle();
             if (!GetWindowRect(hwnd, out var current)) return;
             var center = new Point((current.Left + current.Right) / 2.0, (current.Top + current.Bottom) / 2.0);
-            if (display.PixelBounds.Contains(center)) return;
+            if (!force && display.PixelBounds.Contains(center)) return;
 
             bool wasMaximized = window.WindowState == WindowState.Maximized;
             if (wasMaximized) window.WindowState = WindowState.Normal;
@@ -119,9 +131,9 @@ namespace GoPresenter.Helpers
         // ── Monitor names (DisplayConfig API) ─────────────────────────────────
 
         /// <summary>Maps \\.\DISPLAYn → (monitor friendly name, stable device path).</summary>
-        private static Dictionary<string, (string? friendly, string? path)> GetMonitorNames()
+        private static Dictionary<string, (string? friendly, string? path, uint technology, double refresh)> GetMonitorNames()
         {
-            var result = new Dictionary<string, (string?, string?)>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, (string?, string?, uint, double)>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, out uint pathCount, out uint modeCount) != 0)
@@ -153,7 +165,9 @@ namespace GoPresenter.Helpers
                         friendly = "Built-in display";
 
                     // Cloned outputs share a source; keep the first monitor's identity.
-                    result.TryAdd(source.viewGdiDeviceName, (friendly, target.monitorDevicePath));
+                    var rate = paths[i].targetInfo.refreshRateDenominator;
+                    double refresh = rate == 0 ? 0 : (double)paths[i].targetInfo.refreshRateNumerator / rate;
+                    result.TryAdd(source.viewGdiDeviceName, (friendly, target.monitorDevicePath, target.outputTechnology, refresh));
                 }
             }
             catch (Exception ex)

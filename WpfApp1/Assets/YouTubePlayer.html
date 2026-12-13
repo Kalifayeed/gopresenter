@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body, #player { height: 100%; width: 100%; margin: 0; background: #000; overflow: hidden; }
+    #message { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+               color: #fff; font: 16px/1.4 "Segoe UI", sans-serif; text-align: center; padding: 24px; }
+  </style>
+</head>
+<body>
+  <div id="player"></div>
+  <div id="message"></div>
+  <script>
+    const parameters = new URLSearchParams(window.location.search);
+    const stateInterval = parameters.get('preview') === '1' ? 1000 : 500;
+    const queuedCommands = [];
+    let player;
+    let ready = false;
+    let pausedAt = null;
+    let lastPost = 0;
+    let commandRevision = 0;
+    let resizeFrame = 0;
+
+    function sizePlayer() {
+      if (player && typeof player.setSize === 'function')
+        player.setSize(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight));
+    }
+
+    window.addEventListener('resize', () => {
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; sizePlayer(); });
+    });
+
+    function postState(force) {
+      if (!player || !ready) return;
+      const bridge = window.chrome && window.chrome.webview;
+      if (!bridge) return;
+
+      const now = Date.now();
+      if (!force && now - lastPost < stateInterval - 50) return;
+      lastPost = now;
+
+      try {
+        bridge.postMessage({
+          kind: 'state',
+          state: player.getPlayerState(),
+          position: player.getCurrentTime() || 0,
+          duration: player.getDuration() || 0,
+          viewportWidth: Math.round(window.innerWidth * (window.devicePixelRatio || 1)),
+          viewportHeight: Math.round(window.innerHeight * (window.devicePixelRatio || 1)),
+          pausedAt
+        });
+      } catch { }
+    }
+
+    function run(command, amount, play) {
+      if (!player || !ready) {
+        queuedCommands.push([command, amount, play]);
+        return;
+      }
+      const revision = ++commandRevision;
+
+      if (command === 'sync') {
+        const target = Math.max(0, Number.isFinite(amount) ? amount : 0);
+        pausedAt = play ? null : target;
+        player.seekTo(target, true);
+        if (play) player.playVideo();
+        else player.pauseVideo();
+      }
+
+      if (command === 'play') {
+        const resumeAt = pausedAt;
+        pausedAt = null;
+        player.playVideo();
+        // Live streams otherwise jump back to the live edge. Seek back to the point where the
+        // operator paused so a picture/slide detour resumes exactly where the stream left off.
+        if (resumeAt !== null) {
+          setTimeout(() => {
+            if (revision !== commandRevision) return;
+            try { player.seekTo(resumeAt, true); } catch { }
+            postState(true);
+          }, 300);
+        }
+      }
+      if (command === 'pause') {
+        pausedAt = player.getCurrentTime() || 0;
+        player.pauseVideo();
+      }
+      if (command === 'stop') {
+        pausedAt = null;
+        player.stopVideo();
+      }
+      if (command === 'seek') {
+        pausedAt = null;
+        player.seekTo(Math.max(0, player.getCurrentTime() + amount), true);
+      }
+      if (command === 'seekTo') {
+        pausedAt = null;
+        player.seekTo(Math.max(0, amount), true);
+      }
+
+      setTimeout(() => postState(true), 150);
+    }
+
+    window.goPresenterControl = (command, amount = 0) => run(command, amount);
+    window.goPresenterSync = (position, play) => run('sync', position, play);
+    window.goPresenterState = () => {
+      if (!player || !ready) return { ready: false, state: -1, position: 0, duration: 0 };
+      return {
+        ready: true,
+        state: player.getPlayerState(),
+        position: player.getCurrentTime() || 0,
+        duration: player.getDuration() || 0
+      };
+    };
+
+    window.onYouTubeIframeAPIReady = () => {
+      const video = parameters.get('video');
+      const list = parameters.get('list');
+      const muted = parameters.get('muted') === '1';
+      const autoplay = parameters.get('autoplay') === '1';
+      const playerVars = {
+        autoplay: autoplay ? 1 : 0,
+        controls: 1,
+        enablejsapi: 1,
+        playsinline: 1,
+        rel: 0,
+        mute: muted ? 1 : 0,
+        origin: window.location.origin
+      };
+
+      if (list) {
+        playerVars.list = list;
+        playerVars.listType = 'playlist';
+      }
+
+      const index = parameters.get('index');
+      if (index) playerVars.index = Number(index);
+
+      // Resume from the position shown in Multiview instead of restarting at 0:00.
+      const start = Number(parameters.get('start') || 0);
+      if (Number.isFinite(start) && start > 0) playerVars.start = Math.floor(start);
+
+      player = new YT.Player('player', {
+        width: Math.max(1, window.innerWidth),
+        height: Math.max(1, window.innerHeight),
+        videoId: video || undefined,
+        playerVars,
+        events: {
+          onReady: event => {
+            ready = true;
+            sizePlayer();
+            if (muted) event.target.mute();
+            if (autoplay) event.target.playVideo();
+            while (queuedCommands.length) run(...queuedCommands.shift());
+            postState(true);
+          },
+          onStateChange: () => postState(true),
+          onPlaybackQualityChange: event => {
+            window.chrome?.webview?.postMessage({ kind: 'quality', quality: event.data });
+          },
+          onError: event => {
+            // 2/5/100/101/150: owner restrictions, private, removed or embedding disabled.
+            const message = document.getElementById('message');
+            message.textContent = 'This video cannot be played in the embedded player (code ' + event.data + ').';
+            message.style.display = 'flex';
+            window.chrome?.webview?.postMessage({ kind: 'error', code: event.data });
+          }
+        }
+      });
+
+      setInterval(() => postState(false), stateInterval);
+    };
+  </script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

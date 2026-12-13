@@ -6,40 +6,17 @@
              xmlns:views="clr-namespace:GoPresenter.Views"
              mc:Ignorable="d"
              PreviewKeyDown="UserControl_PreviewKeyDown"
-             Background="#1A1A2E">
+             Background="{DynamicResource Console.Navy}">
 
     <UserControl.Resources>
 
         <!-- Icon button (toolbar) -->
-        <Style x:Key="IconBtn" TargetType="Button">
+        <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="14,7"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Search box (Underline style) -->
@@ -86,7 +63,7 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="#1E293B"
+                                BorderBrush="{DynamicResource Console.Panel}"
                                 BorderThickness="0,0,0,1"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
@@ -105,6 +82,17 @@
             </Setter>
         </Style>
 
+        <!-- Compact music transport button -->
+        <Style x:Key="MusicBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
+            <Setter Property="Background"      Value="#1E293B"/>
+            <Setter Property="Foreground"      Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding"         Value="10,5"/>
+            <Setter Property="FontFamily"      Value="Segoe UI Semibold"/>
+            <Setter Property="FontSize"        Value="11"/>
+            <Setter Property="Cursor"          Value="Hand"/>
+        </Style>
+
     </UserControl.Resources>
 
     <Grid>
@@ -114,7 +102,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════════  LEFT: media list  ══════════════════ -->
-        <Grid Grid.Column="0" Background="#131929">
+        <Grid Grid.Column="0" Background="{DynamicResource Console.Navy}">
             <Grid.RowDefinitions>
                 <!-- Schedule Container -->
                 <RowDefinition Height="260" MinHeight="100"/>
@@ -129,7 +117,7 @@
 
             <!-- Schedule Container -->
             <ContentControl x:Name="ScheduleContainer" Grid.Row="0"/>
-            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="#0D1117" Cursor="SizeNS"/>
+            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource Console.Shadow}" Cursor="SizeNS"/>
 
             <!-- Section Nav Bar -->
             <views:SectionNavBar ActiveSection="Media" Grid.Row="2"/>
@@ -138,12 +126,12 @@
             <Popup x:Name="MediaPopup"
                    StaysOpen="False"
                    Placement="Bottom">
-                <Border Background="#1A1A2E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
+                <Border Background="{DynamicResource Console.Navy}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
                     <StackPanel MinWidth="130">
                         <Button x:Name="BtnAdd"
                                 Content="＋ Add Media"
                                 Background="Transparent"
-                                Foreground="#E2E8F0"
+                                Foreground="{DynamicResource Console.Text}"
                                 BorderThickness="0"
                                 Padding="12,8"
                                 HorizontalContentAlignment="Left"
@@ -151,7 +139,7 @@
                         <Button x:Name="BtnDetailEdit"
                                 Content="✎ Edit"
                                 Background="Transparent"
-                                Foreground="#E2E8F0"
+                                Foreground="{DynamicResource Console.Text}"
                                 BorderThickness="0"
                                 Padding="12,8"
                                 HorizontalContentAlignment="Left"
@@ -171,14 +159,14 @@
             </Popup>
 
             <!-- Search -->
-            <Border Grid.Row="3" Background="#16213E"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,1"
+            <Border x:Name="SearchBar" Grid.Row="3" Background="{DynamicResource Console.Panel}"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,1,0,1"
                     Padding="12,5">
                 <DockPanel LastChildFill="True" VerticalAlignment="Center">
                     <TextBlock Text="Name"
                                FontFamily="Segoe UI Semibold"
                                FontSize="12"
-                               Foreground="#A0AEC0"
+                               Foreground="{DynamicResource Console.Muted}"
                                VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
                     <TextBox x:Name="TbSearch"
@@ -200,7 +188,16 @@
                      Padding="4"
                      SelectionChanged="MediaList_SelectionChanged"
                      PreviewMouseLeftButtonDown="MediaList_PreviewMouseLeftButtonDown"
+                     PreviewMouseRightButtonDown="MediaList_PreviewMouseRightButtonDown"
                      MouseDoubleClick="MediaList_MouseDoubleClick">
+                <ListBox.ContextMenu>
+                    <ContextMenu x:Name="MediaContextMenu" Opened="MediaContextMenu_Opened">
+                        <MenuItem x:Name="MenuQueueMultiview"
+                                  Header="🎛  Queue on Multiview"
+                                  Click="MenuQueueMultiview_Click"
+                                  ToolTipService.ShowOnDisabled="True"/>
+                    </ContextMenu>
+                </ListBox.ContextMenu>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel ToolTip="{Binding Label}">
@@ -216,24 +213,162 @@
                             <StackPanel Margin="5,3,5,4">
                                 <TextBlock Text="{Binding Label}"
                                            FontFamily="Segoe UI Semibold" FontSize="10.5"
-                                           Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
+                                           Foreground="{DynamicResource Console.Text}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding FileSizeDisplay}"
                                            FontFamily="Segoe UI" FontSize="9"
-                                           Foreground="#718096" Margin="0,1,0,0"/>
+                                           Foreground="{DynamicResource Console.Muted}" Margin="0,1,0,0"/>
                             </StackPanel>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
 
+            <!-- ══════════════════  MUSIC PLAYER (background, own volume)  ══════════════════ -->
+            <Grid x:Name="MusicPane" Grid.Row="4" Background="{DynamicResource Console.Navy}" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Now playing -->
+                <Border Grid.Row="0" Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Panel}"
+                        BorderThickness="0,1,0,1" Padding="12,8">
+                    <DockPanel LastChildFill="True">
+                        <Button x:Name="BtnMusicFolder" DockPanel.Dock="Right" Content="📁 Folder"
+                                Style="{StaticResource MusicBtn}" Margin="8,0,0,0"
+                                ToolTip="Choose a music folder (includes supported files in subfolders)"
+                                Click="BtnMusicFolder_Click"/>
+                        <Button DockPanel.Dock="Right" Content="Deck" Style="{StaticResource MusicBtn}"
+                                Margin="8,0,0,0" Click="MusicAudio_Click" ToolTip="Music deck, playlist, repeat, shuffle, crossfade, outputs and cue"/>
+                        <Button DockPanel.Dock="Right" Content="Tone" Style="{StaticResource MusicBtn}"
+                                Margin="8,0,0,0" Click="MusicToneMenu_Click" ToolTip="Choose an audio equalizer preset">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Flat" Tag="Flat" Click="MusicTone_Click"/>
+                                    <MenuItem Header="Speech clarity" Tag="Speech" Click="MusicTone_Click"/>
+                                    <MenuItem Header="Warm music" Tag="Warm" Click="MusicTone_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TbMusicTitle" Text="No track playing"
+                                       FontFamily="Segoe UI Semibold" FontSize="12.5"
+                                       Foreground="{DynamicResource Console.Text}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TbMusicSubtitle" Text="Open a folder to build a playlist"
+                                       FontFamily="Segoe UI" FontSize="10"
+                                       Foreground="{DynamicResource Console.Muted}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TbMusicOutput" Text="Output: Windows default"
+                                       FontSize="10" Foreground="#A5C8EF" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Progress -->
+                <StackPanel Grid.Row="1" Margin="12,8,12,0">
+                    <Slider x:Name="MusicSeek" Minimum="0" Maximum="1" Value="0"
+                            IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                            ValueChanged="MusicSeek_ValueChanged"
+                            PreviewMouseLeftButtonDown="MusicSeek_PreviewMouseDown"
+                            PreviewMouseLeftButtonUp="MusicSeek_PreviewMouseUp"
+                            ToolTip="Seek within the track"/>
+                    <DockPanel Margin="0,2,0,0">
+                        <TextBlock x:Name="TbMusicPosition" DockPanel.Dock="Left" Text="0:00"
+                                   FontFamily="Segoe UI" FontSize="10" Foreground="{DynamicResource Console.Muted}"/>
+                        <TextBlock x:Name="TbMusicDuration" DockPanel.Dock="Right" Text="0:00"
+                                   FontFamily="Segoe UI" FontSize="10" Foreground="{DynamicResource Console.Muted}"/>
+                    </DockPanel>
+                </StackPanel>
+
+                <!-- Transport + independent volume -->
+                <Grid Grid.Row="2" Margin="12,6,12,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BtnMusicPrev" Content="⏮" Style="{StaticResource MusicBtn}"
+                                Margin="0,0,4,0" Click="BtnMusicPrev_Click" ToolTip="Previous track"/>
+                        <Button x:Name="BtnMusicPlay" Content="▶" Style="{StaticResource MusicBtn}"
+                                Background="{DynamicResource Console.BlueMetal}" Padding="14,5" Margin="0,0,4,0"
+                                Click="BtnMusicPlay_Click" ToolTip="Play or pause"/>
+                        <Button x:Name="BtnMusicNext" Content="⏭" Style="{StaticResource MusicBtn}"
+                                Margin="0,0,4,0" Click="BtnMusicNext_Click" ToolTip="Next track"/>
+                        <Button x:Name="BtnMusicStop" Content="⏹" Style="{StaticResource MusicBtn}"
+                                Click="BtnMusicStop_Click" ToolTip="Stop"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="🔊" FontSize="11" Foreground="{DynamicResource Console.Muted}"
+                                   VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Slider x:Name="MusicVolume" Width="82" Minimum="0" Maximum="100" Value="100"
+                                VerticalAlignment="Center"
+                                ValueChanged="MusicVolume_ValueChanged"
+                                ToolTip="Music level — enable optional boost in Audio settings"/>
+                        <TextBlock x:Name="TbMusicVolume" Text="100%" FontFamily="Segoe UI" FontSize="10"
+                                   Foreground="{DynamicResource Console.Muted}" Width="34" TextAlignment="Right"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Playlist -->
+                <ListBox x:Name="MusicList" Grid.Row="3" Background="Transparent" BorderThickness="0"
+                         Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         MouseDoubleClick="MusicList_MouseDoubleClick">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Foreground" Value="#CBD5E0"/>
+                            <Setter Property="Padding" Value="12,7"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                                BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,0,0,1"
+                                                Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#16213E"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#0F3460"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3182CE"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel LastChildFill="True">
+                                <TextBlock Text="🎵" FontSize="11" Foreground="#63B3ED"
+                                           Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding}" FontFamily="Segoe UI" FontSize="11.5"
+                                           Foreground="{DynamicResource Console.Text}" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
             <!-- Tabs -->
-            <Border Grid.Row="5" Background="#0D1117" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#1E293B">
+            <Border Grid.Row="5" Background="{DynamicResource Console.Shadow}" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Console.Panel}">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <RadioButton x:Name="RbTabPicture" Content="Picture" IsChecked="True" Checked="RbMediaType_Checked"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
                         <RadioButton.Template>
                             <ControlTemplate TargetType="RadioButton">
-                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="12,4">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -249,10 +384,10 @@
                         </RadioButton.Template>
                     </RadioButton>
                     <RadioButton x:Name="RbTabVideo" Content="Video" Checked="RbMediaType_Checked"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
                         <RadioButton.Template>
                             <ControlTemplate TargetType="RadioButton">
-                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="12,4">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -268,10 +403,29 @@
                         </RadioButton.Template>
                     </RadioButton>
                     <RadioButton x:Name="RbTabFeed" Content="Feed" Checked="RbTabFeed_Checked"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
                         <RadioButton.Template>
                             <ControlTemplate TargetType="RadioButton">
-                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="12,4">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#3182CE"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </RadioButton.Template>
+                    </RadioButton>
+                    <RadioButton x:Name="RbTabMusic" Content="Music" Checked="RbMusicTab_Checked"
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="11" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                        <RadioButton.Template>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="12,4">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -290,8 +444,8 @@
             </Border>
 
             <!-- Status bar + quick Add / Edit / Delete -->
-            <Border Grid.Row="6" Background="#16213E"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+            <Border Grid.Row="6" Background="{DynamicResource Console.Panel}"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -311,7 +465,7 @@
         </Grid>
 
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
-        <Grid Grid.Column="1" Background="#1A1A2E">
+        <Grid Grid.Column="1" Background="{DynamicResource Console.Navy}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="240"/>
@@ -348,18 +502,18 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
+                            <Border Background="{DynamicResource Console.Steel}" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <Image x:Name="ImgPreview" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed"/>
                                     <!-- Video Controls -->
                                     <StackPanel x:Name="VideoControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed">
-                                        <Button x:Name="BtnRewind" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnRewind_Click" />
-                                        <Button x:Name="BtnPlay" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="#276749" Foreground="White" BorderThickness="0" Click="BtnPlay_Click" />
+                                        <Button x:Name="BtnRewind" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Click="BtnRewind_Click" />
+                                        <Button x:Name="BtnPlay" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Click="BtnPlay_Click" />
                                         <Button x:Name="BtnPause" Content="⏸ Pause" Margin="0,0,8,0" Padding="8,4" Background="#B7791F" Foreground="White" BorderThickness="0" Click="BtnPause_Click" />
-                                        <Button x:Name="BtnForward" Content="⏩ Forward" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnForward_Click" />
+                                        <Button x:Name="BtnForward" Content="⏩ Forward" Padding="8,4" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Click="BtnForward_Click" />
                                     </StackPanel>
                                     <!-- Primary progress + loop -->
                                     <Grid x:Name="PrimaryProgressPanel" Visibility="Collapsed" Margin="0,0,0,12">
@@ -394,7 +548,7 @@
                                                                 <RepeatButton Command="Slider.IncreaseLarge">
                                                                     <RepeatButton.Template>
                                                                         <ControlTemplate TargetType="RepeatButton">
-                                                                            <Border Height="4" CornerRadius="2" Background="#2D3748"/>
+                                                                            <Border Height="4" CornerRadius="2" Background="{DynamicResource Console.Steel}"/>
                                                                         </ControlTemplate>
                                                                     </RepeatButton.Template>
                                                                 </RepeatButton>
@@ -424,7 +578,7 @@
                                                           Unchecked="BtnPrimaryLoop_Unchecked">
                                                 <ToggleButton.Template>
                                                     <ControlTemplate TargetType="ToggleButton">
-                                                        <Border x:Name="Bd" Background="#2D3748" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                        <Border x:Name="Bd" Background="{DynamicResource Console.Steel}" CornerRadius="3" Padding="{TemplateBinding Padding}">
                                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
                                                         <ControlTemplate.Triggers>
@@ -446,7 +600,7 @@
                             </ScrollViewer>
                         </Grid>
 
-                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="{DynamicResource Console.Panel}" Cursor="SizeWE"/>
 
                         <!-- Secondary Column -->
                         <Grid Grid.Column="2" x:Name="SecondaryPanelGrid">
@@ -455,16 +609,16 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                                <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
+                                <TextBlock Text="LIVE (SECONDARY)" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <Image x:Name="ImgLiveSecondary" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed"/>
                                     <StackPanel x:Name="VideoControlsPanelSecondary" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed">
-                                        <Button x:Name="BtnRewindSecondary" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnRewindSecondary_Click" />
-                                        <Button x:Name="BtnPlaySecondary" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="#276749" Foreground="White" BorderThickness="0" Click="BtnPlaySecondary_Click" />
+                                        <Button x:Name="BtnRewindSecondary" Content="⏪ Rewind" Margin="0,0,8,0" Padding="8,4" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Click="BtnRewindSecondary_Click" />
+                                        <Button x:Name="BtnPlaySecondary" Content="▶ Play" Margin="0,0,8,0" Padding="8,4" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Click="BtnPlaySecondary_Click" />
                                         <Button x:Name="BtnPauseSecondary" Content="⏸ Pause" Margin="0,0,8,0" Padding="8,4" Background="#B7791F" Foreground="White" BorderThickness="0" Click="BtnPauseSecondary_Click" />
-                                        <Button x:Name="BtnForwardSecondary" Content="⏩ Forward" Padding="8,4" Background="#2C5282" Foreground="White" BorderThickness="0" Click="BtnForwardSecondary_Click" />
+                                        <Button x:Name="BtnForwardSecondary" Content="⏩ Forward" Padding="8,4" Background="{DynamicResource Console.BlueMetal}" Foreground="White" BorderThickness="0" Click="BtnForwardSecondary_Click" />
                                     </StackPanel>
                                     <!-- Secondary progress + loop -->
                                     <Grid x:Name="SecondaryProgressPanel" Visibility="Collapsed" Margin="0,0,0,12">
@@ -499,7 +653,7 @@
                                                                 <RepeatButton Command="Slider.IncreaseLarge">
                                                                     <RepeatButton.Template>
                                                                         <ControlTemplate TargetType="RepeatButton">
-                                                                            <Border Height="4" CornerRadius="2" Background="#2D3748"/>
+                                                                            <Border Height="4" CornerRadius="2" Background="{DynamicResource Console.Steel}"/>
                                                                         </ControlTemplate>
                                                                     </RepeatButton.Template>
                                                                 </RepeatButton>
@@ -529,7 +683,7 @@
                                                           Unchecked="BtnSecondaryLoop_Unchecked">
                                                 <ToggleButton.Template>
                                                     <ControlTemplate TargetType="ToggleButton">
-                                                        <Border x:Name="Bd" Background="#2D3748" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                        <Border x:Name="Bd" Background="{DynamicResource Console.Steel}" CornerRadius="3" Padding="{TemplateBinding Padding}">
                                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
                                                         <ControlTemplate.Triggers>

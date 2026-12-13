@@ -1,0 +1,279 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:p="clr-namespace:GoPresenter.Helpers">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ConsoleTokens.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style x:Key="Console.FocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="2" CornerRadius="4" BorderBrush="{DynamicResource Console.Focus}" BorderThickness="2" IsHitTestVisible="False"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <ControlTemplate x:Key="Console.ButtonTemplate" TargetType="Button">
+        <Grid Background="Transparent">
+            <Border x:Name="Base" Margin="0,3,0,0" Background="{DynamicResource Console.Shadow}"
+                    CornerRadius="{Binding Path=(p:ConsoleAppearance.ButtonRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
+            <Border x:Name="Surface" Margin="0,0,0,3" Background="{TemplateBinding Background}"
+                    BorderBrush="{DynamicResource Console.Edge}" BorderThickness="1"
+                    CornerRadius="{Binding Path=(p:ConsoleAppearance.ButtonRadius), RelativeSource={RelativeSource TemplatedParent}}">
+                <Grid>
+                    <Border x:Name="Sheen" IsHitTestVisible="False" Background="{DynamicResource Console.Gloss}"
+                            BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="1"
+                            CornerRadius="{Binding Path=(p:ConsoleAppearance.ButtonRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <ContentPresenter RecognizesAccessKey="True" Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="p:ConsoleAppearance.IsActive" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Console.BlueMetal}"/>
+                <Setter TargetName="Surface" Property="TextElement.Foreground" Value="{DynamicResource Console.Text}"/>
+                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Console.Focus}"/>
+            </Trigger>
+            <Trigger Property="IsDefaulted" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Console.Focus}"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Console.Focus}"/>
+                <Setter TargetName="Sheen" Property="Background" Value="#24C8E7FF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Margin" Value="0,2,0,1"/>
+                <Setter TargetName="Sheen" Property="Background" Value="#35080F1E"/>
+                <Setter TargetName="Base" Property="Opacity" Value=".45"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Console.Focus}"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Base" Property="Opacity" Value="0"/>
+                <Setter TargetName="Surface" Property="Opacity" Value=".59"/>
+                <Setter TargetName="Sheen" Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style x:Key="Console.Button" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource Console.Metal}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Console.Ink}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource Console.Font}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="{DynamicResource Console.ButtonPadding}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource Console.ControlHeight}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Console.FocusVisual}"/>
+        <Setter Property="Template" Value="{StaticResource Console.ButtonTemplate}"/>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Console.Button}"/>
+    <Style x:Key="Console.PrimaryButton" TargetType="Button" BasedOn="{StaticResource Console.Button}">
+        <Setter Property="Background" Value="{DynamicResource Console.BlueMetal}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+    </Style>
+    <Style x:Key="Console.Transport" TargetType="Button" BasedOn="{StaticResource Console.Button}">
+        <Setter Property="Width" Value="46"/><Setter Property="Height" Value="46"/>
+        <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="p:ConsoleAppearance.ButtonRadius" Value="{DynamicResource Console.Round}"/>
+    </Style>
+    <Style x:Key="Console.PanelFrame" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource Console.Bevel}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource Console.Radius}"/>
+        <Setter Property="Background" Value="{DynamicResource Console.Panel}"/>
+    </Style>
+    <Style x:Key="Console.DisplayFrame" TargetType="Border" BasedOn="{StaticResource Console.PanelFrame}">
+        <Setter Property="Background" Value="{DynamicResource Console.LCD}"/>
+        <Setter Property="BorderThickness" Value="2,2,1,1"/>
+        <Setter Property="Padding" Value="{DynamicResource Console.PanelPadding}"/>
+    </Style>
+    <Style TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="Background" Value="{DynamicResource Console.Display}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Console.Steel}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource Console.Selected}"/>
+        <Setter Property="Padding" Value="6,3"/>
+        <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Console.Focus}"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource Console.Panel}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Console.Steel}"/>
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Console.FocusVisual}"/>
+    </Style>
+    <Style TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Console.FocusVisual}"/>
+    </Style>
+    <Style TargetType="ProgressBar">
+        <Setter Property="Background" Value="{DynamicResource Console.Display}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Console.Selected}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Console.Steel}"/>
+    </Style>
+    <Style TargetType="GridViewColumnHeader">
+        <Setter Property="Background" Value="{DynamicResource Console.Metal}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Console.Ink}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="6,4"/>
+    </Style>
+    <Style x:Key="Console.Rail" TargetType="RepeatButton">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent">
+                        <Border Height="6" VerticalAlignment="Center" CornerRadius="3" Background="{TemplateBinding Background}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Console.Thumb" TargetType="Thumb">
+        <Setter Property="Background" Value="{DynamicResource Console.Metal}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Console.Edge}" BorderThickness="1" CornerRadius="4">
+                        <Border Margin="1,1,1,2" BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="1" CornerRadius="3"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource Console.Chrome}"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter Property="Background" Value="{DynamicResource Console.BlueMetal}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Console.HorizontalSlider" TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Console.FocusVisual}"/>
+        <Setter Property="MinHeight" Value="22"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Margin="4,0">
+                        <Border Height="8" VerticalAlignment="Center" Background="{DynamicResource Console.Shadow}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="4"/>
+                        <Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+                            <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Background="{DynamicResource Console.Selected}" Style="{StaticResource Console.Rail}"/></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Console.Rail}"/></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Width="16" Height="20" Style="{StaticResource Console.Thumb}"/></Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Slider" BasedOn="{StaticResource Console.HorizontalSlider}"/>
+    <Style x:Key="Console.Dropdown" TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="Background" Value="{DynamicResource Console.Display}"/>
+        <Setter Property="Padding" Value="6,3"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Console.Steel}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Console.FocusVisual}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Housing" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                            BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="1" CornerRadius="4">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Width="20" Background="{DynamicResource Console.Metal}" CornerRadius="0,3,3,0">
+                                                <Path Data="M 0,0 L 8,0 L 4,4 Z" Fill="{DynamicResource Console.Ink}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ContentPresenter Margin="6,3" VerticalAlignment="Center"
+                                                Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                TextElement.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Housing" Property="BorderBrush" Value="{DynamicResource Console.Focus}"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                            <Border Background="{DynamicResource Console.Display}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1"
+                                    MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ComboBox" BasedOn="{StaticResource Console.Dropdown}"/>
+    <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource Console.Text}"/>
+        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="Plate" Background="{DynamicResource Console.Display}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Plate" Property="Background" Value="{DynamicResource Console.Selected}"/></Trigger>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Plate" Property="Background" Value="{DynamicResource Console.Header}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="TabItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Console.FocusVisual}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Plate" Margin="0,0,3,0" Padding="12,6" CornerRadius="6,6,0,0"
+                            BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="1"
+                            Background="{DynamicResource Console.Metal}" TextElement.Foreground="{DynamicResource Console.Ink}">
+                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Plate" Property="Background" Value="{DynamicResource Console.BlueMetal}"/>
+                            <Setter TargetName="Plate" Property="TextElement.Foreground" Value="{DynamicResource Console.Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource Console.Focus}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".55"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Setter Property="Background" Value="{DynamicResource Console.Display}"/>
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="3">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton><RepeatButton x:Name="PageBack" Command="ScrollBar.PageUpCommand" Style="{StaticResource Console.Rail}"/></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton x:Name="PageForward" Command="ScrollBar.PageDownCommand" Style="{StaticResource Console.Rail}"/></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource Console.Thumb}"/></Track.Thumb>
+                        </Track>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Orientation" Value="Horizontal">
+                            <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                            <Setter TargetName="PageBack" Property="Command" Value="ScrollBar.PageLeftCommand"/>
+                            <Setter TargetName="PageForward" Property="Command" Value="ScrollBar.PageRightCommand"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="14"/></Trigger></Style.Triggers>
+    </Style>
+</ResourceDictionary>

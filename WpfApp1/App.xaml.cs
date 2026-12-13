@@ -17,9 +17,10 @@ namespace GoPresenter
 
         private ConfidenceWindow? _confidenceWindow;
 
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            AppIdentity.Initialize();
 
             // Default ShutdownMode is OnLastWindowClose, which fires the instant the open-window count
             // hits zero — including the brief gap between OrganizationSetupWindow closing (on a
@@ -31,39 +32,16 @@ namespace GoPresenter
             // one place that must (and does) still call it on a normal quit.
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-            // Headless one-off: apply the remote schema/backfill and exit, without touching the
-            // single-instance mutex or opening any window. Used for maintenance, not normal launches.
-            if (e.Args.Contains("--migrate-remote-schema", StringComparer.OrdinalIgnoreCase))
+
+            if (e.Args.Any(argument => argument.StartsWith("--test-", StringComparison.OrdinalIgnoreCase) ||
+                argument.Equals("--migrate-remote-schema", StringComparison.OrdinalIgnoreCase)))
             {
-                RunRemoteSchemaMigrationAndExit();
+                MessageBox.Show("Maintenance tests are disabled in the desktop application. Use the isolated test project.",
+                    "GoPresenter", MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown();
                 return;
             }
 
-            // Headless one-off: exercises the exact TenantService calls the "Join Existing Organization"
-            // picker makes (find by code, list branches, log in as an existing one), without any UI.
-            if (e.Args.Contains("--test-join-flow", StringComparer.OrdinalIgnoreCase))
-            {
-                RunJoinFlowTestAndExit();
-                return;
-            }
-
-            // Headless one-off: exercises TenantService.LeaveOrganization() against the real local
-            // database, then logs back in as the same organization/branch so this machine isn't left
-            // logged out by the test.
-            if (e.Args.Contains("--test-logout-flow", StringComparer.OrdinalIgnoreCase))
-            {
-                RunLogoutFlowTestAndExit();
-                return;
-            }
-
-            // Headless one-off: exercises the main-organization login, branch creation (main-org only),
-            // and branch-key verification (correct and incorrect) against the live database, cleaning up
-            // its temporary test branch and restoring the prior login afterward.
-            if (e.Args.Contains("--test-tenant-model", StringComparer.OrdinalIgnoreCase))
-            {
-                RunTenantModelTestAndExit();
-                return;
-            }
 
             // A second copy would fail on the locked databases and fight over the output screens;
             // hand over to the copy that is already running instead.
@@ -80,7 +58,7 @@ namespace GoPresenter
                 try
                 {
                     MessageBox.Show(
-                        $"Something went wrong, but GoPresenter will keep running so your service isn't interrupted.\n\n{args.Exception.Message}\n\nDetails were saved to:\n{CrashLogPath}",
+                        "An operation failed. Check the audience output before continuing. Details are available in Service Health diagnostics.",
                         "GoPresenter Error", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
                 catch { }
@@ -100,15 +78,44 @@ namespace GoPresenter
                 args.SetObserved();
             };
 
+            var processStarted = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
+            void RecordStartup(string stage) => AppLog.Write("startup",
+                $"{stage}: {(DateTime.UtcNow - processStarted).TotalMilliseconds:F0} ms since process start.");
+            var startupWindow = new StartupWindow();
+            startupWindow.ContentRendered += (_, _) => RecordStartup("Loading window visible");
+            startupWindow.Show();
+            await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+
             // Initialize databases on startup
-            DatabaseService.Initialize();
+            try
+            {
+                await Task.Run(() =>
+                {
+                    LibraryBackup.ApplyPendingRestore(AppPaths.DataDirectory);
+                    LibraryBackup.CreateIfDue(AppPaths.DataDirectory);
+                });
+                RecordStartup("Recovery and backup checked");
+                DatabaseService.Initialize();
+                RecordStartup("Library opened");
+                AppLog.Write("startup", "Library initialized.");
+            }
+            catch (Exception exception)
+            {
+                AppLog.Write("startup", "Library initialization failed.", exception);
+                MessageBox.Show("GoPresenter could not safely open the library. No live output has started.\n\n" +
+                    exception.Message + "\n\nLibrary and recovery files: " + AppPaths.DataDirectory,
+                    "Library recovery", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown();
+                return;
+            }
 
             // Installs that were already syncing songs before organizations/branches existed are folded
             // into the default organization automatically; everyone else is asked to set one up.
             TenantService.AdoptDefaultOrganizationIfUpgrading();
-            if (!TenantService.IsConfigured)
+            if (!TenantService.IsConfigured && RemoteConnection.Resolve() != null)
             {
                 var setup = new OrganizationSetupWindow(null, required: true);
+                startupWindow.Hide();
                 setup.ShowDialog();
 
                 // Belonging to an organization or branch is mandatory to reach the dashboard — if the
@@ -119,11 +126,11 @@ namespace GoPresenter
                     Shutdown();
                     return;
                 }
+                startupWindow.Show();
             }
 
             // Push local song changes and pull songs added at other branches (quietly skipped when offline
             // or when no organization has been set up yet).
-            SongSyncService.Start();
 
             _outputWindow = new OutputWindow();
             _confidenceWindow = new ConfidenceWindow();
@@ -131,8 +138,20 @@ namespace GoPresenter
             var screens = Screen.AllScreens.ToList();
             
             // Launch the operator (control) window
+            if (int.TryParse(Repositories.SettingsRepository.GetValue("OperatorScale"), out int operatorScale))
+                ConsoleAppearance.SetScale(operatorScale);
             _mainWindow = new MainWindow(_outputWindow, _confidenceWindow);
+            RecordStartup("Main window constructed");
             MainWindow = _mainWindow;
+            EventHandler? rendered = null;
+            rendered = (_, _) =>
+            {
+                _mainWindow.ContentRendered -= rendered;
+                RecordStartup("Main window visible");
+                startupWindow.Close();
+                SongSyncService.Start();
+            };
+            _mainWindow.ContentRendered += rendered;
             
             var configuredControlMonitor = GoPresenter.Repositories.SettingsRepository.GetValue("ControlMonitorName");
             var controlScreen = (!string.IsNullOrEmpty(configuredControlMonitor) ? screens.FirstOrDefault(s => s.DeviceName == configuredControlMonitor) : null)
@@ -155,195 +174,17 @@ namespace GoPresenter
 
         private static void WriteCrashLog(Exception ex)
         {
+            AppLog.Write("error", "Unhandled application error.", ex);
             try
             {
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CrashLogPath)!);
-                System.IO.File.AppendAllText(CrashLogPath, $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss} ====\n{ex}\n\n");
+                if (System.IO.File.Exists(CrashLogPath) && new System.IO.FileInfo(CrashLogPath).Length > 1024 * 1024)
+                    System.IO.File.Move(CrashLogPath, CrashLogPath + ".previous", true);
+                System.IO.File.AppendAllText(CrashLogPath, $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss} ====\n{AppLog.Redact(ex.ToString())}\n\n");
             }
             catch { }
         }
 
-        private void RunRemoteSchemaMigrationAndExit()
-        {
-            try
-            {
-                DatabaseService.Initialize();
-                var result = SongSyncService.MigrateRemoteSchemaOnceAsync().GetAwaiter().GetResult();
-                Console.WriteLine(result);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Migration failed: {ex.Message}");
-            }
-            finally
-            {
-                DatabaseService.Shutdown();
-                Shutdown();
-            }
-        }
-
-        private void RunJoinFlowTestAndExit()
-        {
-            try
-            {
-                DatabaseService.Initialize();
-
-                Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
-
-                var orgId = TenantService.DefaultOrganizationId;
-                var (listResult, branches) = TenantService.ListBranchesAsync(orgId).GetAwaiter().GetResult();
-                if (!listResult.Ok)
-                {
-                    Console.WriteLine($"List branches failed: {listResult.Message}");
-                    return;
-                }
-                Console.WriteLine($"RATC has {branches.Count} branch(es): {string.Join(", ", branches.Select(b => b.Name))}");
-
-                var targetBranch = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
-                if (targetBranch.Id == Guid.Empty)
-                {
-                    Console.WriteLine("Branch \"TGC Rongai\" not found in the list — cannot simulate selecting it.");
-                    return;
-                }
-
-                var joinResult = TenantService.JoinOrganizationAsync(orgId, "RATC", targetBranch.Id, "TGCR").GetAwaiter().GetResult();
-                Console.WriteLine(joinResult.Ok ? $"Join succeeded: {joinResult.Message}" : $"Join failed: {joinResult.Message}");
-
-                Console.WriteLine($"After: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Join flow test failed: {ex.Message}");
-            }
-            finally
-            {
-                DatabaseService.Shutdown();
-                Shutdown();
-            }
-        }
-
-        private void RunLogoutFlowTestAndExit()
-        {
-            try
-            {
-                DatabaseService.Initialize();
-
-                Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
-
-                using (var conn = DatabaseService.OpenConnection())
-                using (var cmd = conn.CreateCommand())
-                {
-                    cmd.CommandText = "SELECT COUNT(*) FROM Songs WHERE Status = 'synced'";
-                    Console.WriteLine($"Synced songs before logout: {cmd.ExecuteScalar()}");
-                }
-
-                TenantService.LeaveOrganization();
-                Console.WriteLine("LeaveOrganization() completed without throwing.");
-                Console.WriteLine($"After logout: configured={TenantService.IsConfigured}");
-
-                using (var conn = DatabaseService.OpenConnection())
-                using (var cmd = conn.CreateCommand())
-                {
-                    cmd.CommandText = "SELECT COUNT(*) FROM Songs WHERE Status = 'new' AND RemoteId IS NULL";
-                    Console.WriteLine($"Songs reset to 'new' with RemoteId NULL: {cmd.ExecuteScalar()}");
-                }
-
-                // Restore: log back in as the same org/branch so this machine isn't left logged out.
-                var orgId = TenantService.DefaultOrganizationId;
-                var (listResult, branches) = TenantService.ListBranchesAsync(orgId).GetAwaiter().GetResult();
-                var rongai = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
-                var joinResult = listResult.Ok && rongai.Id != Guid.Empty
-                    ? TenantService.JoinOrganizationAsync(orgId, "RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
-                    : TenantService.Result.Failure("Could not find RATC/TGC Rongai to restore into.");
-                Console.WriteLine(joinResult.Ok ? $"Restored: {joinResult.Message}" : $"Restore failed: {joinResult.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Logout flow test failed: {ex}");
-            }
-            finally
-            {
-                DatabaseService.Shutdown();
-                Shutdown();
-            }
-        }
-
-        private void RunTenantModelTestAndExit()
-        {
-            const string testBranchName = "ZZ Headless Test Branch";
-            const string testBranchKey = "ZZTESTKEY";
-
-            try
-            {
-                DatabaseService.Initialize();
-                Console.WriteLine($"Before: configured={TenantService.IsConfigured}, org={TenantService.OrganizationName}, branch={TenantService.BranchName}");
-
-                var orgId = TenantService.DefaultOrganizationId;
-
-                // 0. Wrong organization code should be rejected (browsing orgs needs no code; logging in does).
-                var wrongCode = TenantService.JoinOrganizationAsync(orgId, "WRONG-CODE", null).GetAwaiter().GetResult();
-                Console.WriteLine($"Wrong org code (expect failure): ok={wrongCode.Ok}, message=\"{wrongCode.Message}\"");
-
-                // 1. Log in as the main organization (no branch).
-                var mainLogin = TenantService.JoinOrganizationAsync(orgId, "RATC", null).GetAwaiter().GetResult();
-                Console.WriteLine(mainLogin.Ok ? $"Main-org login: {mainLogin.Message}" : $"Main-org login FAILED: {mainLogin.Message}");
-                Console.WriteLine($"  -> IsConfigured={TenantService.IsConfigured}, BranchId={TenantService.BranchId}, BranchName=\"{TenantService.BranchName}\"");
-
-                // 2. Create a branch from the main-org login.
-                var create = TenantService.CreateBranchAsync(testBranchName, testBranchKey).GetAwaiter().GetResult();
-                Console.WriteLine(create.Ok ? $"Create branch: {create.Message}" : $"Create branch FAILED: {create.Message}");
-
-                // 3. Creating the same name again should fail.
-                var createDup = TenantService.CreateBranchAsync(testBranchName, "OTHERKEY").GetAwaiter().GetResult();
-                Console.WriteLine($"Duplicate create (expect failure): ok={createDup.Ok}, message=\"{createDup.Message}\"");
-
-                var (listResult, branches) = TenantService.ListBranchesAsync(orgId).GetAwaiter().GetResult();
-                if (!listResult.Ok) Console.WriteLine($"List branches failed: {listResult.Message}");
-                var testBranch = branches.FirstOrDefault(b => b.Name == testBranchName);
-                var rongai = branches.FirstOrDefault(b => b.Name == "TGC Rongai");
-
-                // 4. Wrong key against an existing branch should be rejected.
-                if (rongai.Id != Guid.Empty)
-                {
-                    var wrongKey = TenantService.JoinOrganizationAsync(orgId, "RATC", rongai.Id, "WRONG-KEY").GetAwaiter().GetResult();
-                    Console.WriteLine($"Wrong key against TGC Rongai (expect failure): ok={wrongKey.Ok}, message=\"{wrongKey.Message}\"");
-                }
-
-                // 5. Correct key against the new test branch should succeed.
-                if (testBranch.Id != Guid.Empty)
-                {
-                    var rightKey = TenantService.JoinOrganizationAsync(orgId, "RATC", testBranch.Id, testBranchKey).GetAwaiter().GetResult();
-                    Console.WriteLine(rightKey.Ok ? $"Correct key against test branch: {rightKey.Message}" : $"Correct key against test branch FAILED: {rightKey.Message}");
-                }
-
-                // Cleanup: remove the temporary test branch so it doesn't linger in the shared database.
-                var connectionString = RemoteConnection.Resolve();
-                if (connectionString != null && testBranch.Id != Guid.Empty)
-                {
-                    using var remote = new Npgsql.NpgsqlConnection(connectionString);
-                    remote.Open();
-                    using var del = new Npgsql.NpgsqlCommand("DELETE FROM branches WHERE id = @id", remote);
-                    del.Parameters.AddWithValue("id", testBranch.Id);
-                    int deleted = del.ExecuteNonQuery();
-                    Console.WriteLine($"Cleanup: deleted {deleted} test branch row(s).");
-                }
-
-                // Restore: log back in as TGC Rongai so this machine isn't left on the test branch/main org.
-                var restore = rongai.Id != Guid.Empty
-                    ? TenantService.JoinOrganizationAsync(orgId, "RATC", rongai.Id, "TGCR").GetAwaiter().GetResult()
-                    : TenantService.Result.Failure("Could not find TGC Rongai to restore into.");
-                Console.WriteLine(restore.Ok ? $"Restored: {restore.Message}" : $"Restore FAILED: {restore.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Tenant model test failed: {ex}");
-            }
-            finally
-            {
-                DatabaseService.Shutdown();
-                Shutdown();
-            }
-        }
 
         /// <summary>Shows the operator window on top of everything, restoring it if minimised.</summary>
         private void BringMainWindowToFront()
@@ -355,6 +196,8 @@ namespace GoPresenter
 
         protected override void OnExit(ExitEventArgs e)
         {
+            VideoAudioRouting.RestoreProcessPolicies();
+            SongSyncService.Stop();
             DatabaseService.Shutdown();
             SingleInstance.Release();
             base.OnExit(e);

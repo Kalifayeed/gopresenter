@@ -1,0 +1,8 @@
+{
+  "baselineVersion": "1.0.93",
+  "sourceDirectory": "H:\\Apps\\GoPresenter\\Portable\\.development\\spotify-stable-1.0.93",
+  "sourceCommit": "f5ad9a9c8a98ffee83faf890e426f1ef6c3aa340",
+  "sourceHasUncommittedChanges": true,
+  "baselineExecutableSha256": "6015E1BBDAE2A9B29D675EEEDCDD57E02331AACA7413DEFACF0853896AA01CF0",
+  "developmentMode": "isolated copy; original dirty source preserved; private RemoteDb.txt excluded"
+}

@@ -5,7 +5,7 @@
         Width="560" SizeToContent="Height"
         MinWidth="560"
         ResizeMode="NoResize"
-        Background="#1A1A2E"
+        Background="{DynamicResource Console.Navy}"
         WindowStyle="SingleBorderWindow"
         ShowInTaskbar="True">
 
@@ -47,30 +47,13 @@
             </Setter>
         </Style>
 
-        <Style x:Key="ActionBtn" TargetType="Button">
+        <Style x:Key="ActionBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="FontWeight"      Value="SemiBold"/>
             <Setter Property="Padding"         Value="20,10"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <Style x:Key="ModeToggle" TargetType="RadioButton">
@@ -138,7 +121,7 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,20">
-            <TextBlock Text="🏢 Organization Setup" FontFamily="Segoe UI" FontWeight="Bold" FontSize="22" Foreground="#F8FAFC"/>
+            <TextBlock Text="🏢 Organization Setup" FontFamily="Segoe UI" FontWeight="Bold" FontSize="22" Foreground="{DynamicResource Console.Text}"/>
             <TextBlock Text="Connect this installation to your organization's shared song library. Every branch of the same organization sees the same songs."
                        FontFamily="Segoe UI" FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,6,0,0"/>
         </StackPanel>
@@ -166,7 +149,7 @@
                            FontFamily="Segoe UI" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                 <Button x:Name="BtnCreate" Content="Create Organization" Style="{StaticResource ActionBtn}"
-                        Background="#2563EB" Foreground="White" HorizontalAlignment="Left" Click="BtnCreate_Click"/>
+                        Background="{DynamicResource Console.BlueMetal}" Foreground="White" HorizontalAlignment="Left" Click="BtnCreate_Click"/>
             </StackPanel>
 
             <!-- Join panel -->
@@ -196,7 +179,7 @@
                     </StackPanel>
 
                     <Button x:Name="BtnJoin" Content="Log In" Style="{StaticResource ActionBtn}"
-                            Background="#2563EB" Foreground="White" HorizontalAlignment="Left" Click="BtnJoin_Click"/>
+                            Background="{DynamicResource Console.BlueMetal}" Foreground="White" HorizontalAlignment="Left" Click="BtnJoin_Click"/>
                 </StackPanel>
             </StackPanel>
 
@@ -217,17 +200,17 @@
                             <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="#16213E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Grid.Column="0" Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="6" Padding="12,10">
                             <TextBlock x:Name="TbJoinCodeDisplay" FontFamily="Consolas" FontSize="18" FontWeight="Bold"
-                                       Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                                       Foreground="{DynamicResource Console.Text}" HorizontalAlignment="Center"/>
                         </Border>
                         <Button Grid.Column="2" x:Name="BtnCopyCode" Content="📋 Copy" Style="{StaticResource ActionBtn}"
-                                Background="#334155" Foreground="#E2E8F0" Padding="14,10" Click="BtnCopyCode_Click"/>
+                                Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Text}" Padding="14,10" Click="BtnCopyCode_Click"/>
                     </Grid>
                 </StackPanel>
 
                 <Button x:Name="BtnContinue" Content="Continue to GoPresenter" Style="{StaticResource ActionBtn}"
-                        Background="#2563EB" Foreground="White" HorizontalAlignment="Left" Click="BtnContinue_Click"/>
+                        Background="{DynamicResource Console.BlueMetal}" Foreground="White" HorizontalAlignment="Left" Click="BtnContinue_Click"/>
             </StackPanel>
         </Grid>
 
@@ -238,7 +221,7 @@
                 <TextBlock x:Name="TbError" FontFamily="Segoe UI" FontSize="12" Foreground="#FCA5A5" TextWrapping="Wrap"/>
             </Border>
 
-            <Border x:Name="BorderBusy" Background="#16213E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6"
+            <Border x:Name="BorderBusy" Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="6"
                     Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
                 <TextBlock x:Name="TbBusy" FontFamily="Segoe UI" FontSize="12" Foreground="#94A3B8"/>
             </Border>

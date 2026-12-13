@@ -5,113 +5,22 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:GoPresenter.Views"
              mc:Ignorable="d"
-             Background="#1A1A2E"
+             Background="{DynamicResource Console.Navy}"
              PreviewKeyDown="UserControl_PreviewKeyDown">
 
     <UserControl.Resources>
 
-        <Style x:Key="IconBtn" TargetType="Button">
+        <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="14,8"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="6" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style x:Key="DarkCombo" TargetType="ComboBox">
-            <Setter Property="Background"      Value="#16213E"/>
-            <Setter Property="Foreground"      Value="#E2E8F0"/>
-            <Setter Property="BorderBrush"     Value="#2D3748"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding"         Value="10,6"/>
-            <Setter Property="FontFamily"      Value="Segoe UI"/>
-            <Setter Property="FontSize"        Value="13"/>
-        </Style>
+        <Style x:Key="DarkCombo" TargetType="ComboBox" BasedOn="{StaticResource Console.Dropdown}"></Style>
 
-        <Style x:Key="FlatCombo" TargetType="ComboBox">
-            <Setter Property="Background"      Value="Transparent"/>
-            <Setter Property="Foreground"      Value="#E2E8F0"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontFamily"      Value="Segoe UI Semibold"/>
-            <Setter Property="FontSize"        Value="13"/>
-            <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid Background="{TemplateBinding Background}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            
-                            <ContentPresenter Grid.Column="0"
-                                              IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                              VerticalAlignment="Center"
-                                              HorizontalAlignment="Right"
-                                              Margin="0,0,6,0"/>
-                            
-                            <Path Grid.Column="1"
-                                  Data="M 0 0 L 4 4 L 8 0 Z"
-                                  Fill="{TemplateBinding Foreground}"
-                                  VerticalAlignment="Center"
-                                  HorizontalAlignment="Center"
-                                  IsHitTestVisible="False"
-                                  Margin="0,2,0,0"/>
-                                  
-                            <ToggleButton Grid.ColumnSpan="2"
-                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          Opacity="0"
-                                          Cursor="Hand"/>
-                                          
-                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   Placement="Bottom"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Slide">
-                                <Border Background="#16213E" 
-                                        BorderBrush="#2D3748" 
-                                        BorderThickness="1"
-                                        CornerRadius="4"
-                                        Margin="0,4,0,0">
-                                    <ScrollViewer MaxHeight="250">
-                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="#3182CE"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style x:Key="FlatCombo" TargetType="ComboBox" BasedOn="{StaticResource Console.Dropdown}"></Style>
 
         <Style x:Key="DarkSpinner" TargetType="TextBox">
             <Setter Property="Background"      Value="Transparent"/>
@@ -153,7 +62,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                BorderBrush="#1E293B" BorderThickness="0,0,0,1"
+                                BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,0,0,1"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
                         </Border>
@@ -177,8 +86,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Background="#131929"
-                                BorderBrush="#1E293B" BorderThickness="1"
+                        <Border x:Name="Bd" Background="{DynamicResource Console.Navy}"
+                                BorderBrush="{DynamicResource Console.Panel}" BorderThickness="1"
                                 CornerRadius="8" Padding="20,14">
                             <ContentPresenter/>
                         </Border>
@@ -204,7 +113,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Verse number pill -->
-                <Border Grid.Column="0" Background="#0F3460"
+                <Border Grid.Column="0" Background="{DynamicResource Console.Selected}"
                         CornerRadius="4" Padding="9,3"
                         Margin="0,0,14,0" VerticalAlignment="Top">
                     <TextBlock Text="{Binding Verse}"
@@ -216,7 +125,7 @@
                 <TextBlock Grid.Column="1"
                            Text="{Binding MainText}"
                            FontFamily="Segoe UI" FontSize="15"
-                           Foreground="#E2E8F0"
+                           Foreground="{DynamicResource Console.Text}"
                            TextWrapping="Wrap"
                            LineHeight="24"/>
             </Grid>
@@ -233,7 +142,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════  LEFT: Browse + Search  ══════════════ -->
-        <Grid Grid.Column="0" Background="#131929">
+        <Grid Grid.Column="0" Background="{DynamicResource Console.Navy}">
             <Grid.RowDefinitions>
                 <!-- Schedule Container -->
                 <RowDefinition Height="260" MinHeight="100"/>
@@ -249,7 +158,7 @@
 
             <!-- Schedule Container -->
             <ContentControl x:Name="ScheduleContainer" Grid.Row="0"/>
-            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="#0D1117" Cursor="SizeNS"/>
+            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource Console.Shadow}" Cursor="SizeNS"/>
 
             <!-- Section Nav Bar -->
             <views:SectionNavBar ActiveSection="Scripture" Grid.Row="2"/>
@@ -258,11 +167,11 @@
             <Popup x:Name="ScripturePopup"
                    StaysOpen="False"
                    Placement="Bottom">
-                <Border Background="#1A1A2E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
+                <Border Background="{DynamicResource Console.Navy}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
                     <StackPanel MinWidth="130">
-                        <TextBlock Text="Bible Version" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
+                        <TextBlock Text="Bible Version" Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbTranslation"
-                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Style="{StaticResource FlatCombo}" Foreground="{DynamicResource Console.Text}"
                                   Margin="10,2,10,4"
                                   SelectionChanged="CbTranslation_SelectionChanged">
                             <ComboBox.ItemContainerStyle>
@@ -273,10 +182,10 @@
                                 </Style>
                             </ComboBox.ItemContainerStyle>
                         </ComboBox>
-                        <Separator Background="#2D3748" Margin="0,4"/>
-                        <TextBlock Text="Font Size" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
+                        <Separator Background="{DynamicResource Console.Steel}" Margin="0,4"/>
+                        <TextBlock Text="Font Size" Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbFontSize"
-                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Style="{StaticResource FlatCombo}" Foreground="{DynamicResource Console.Text}"
                                   Margin="10,2,10,4"
                                   SelectionChanged="CbFontSize_SelectionChanged">
                             <ComboBox.ItemContainerStyle>
@@ -306,9 +215,9 @@
                             <ComboBoxItem Content="144" Tag="144"/>
                             <ComboBoxItem Content="156" Tag="156"/>
                         </ComboBox>
-                        <TextBlock Text="Font Color" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
+                        <TextBlock Text="Font Color" Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbFontColor"
-                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Style="{StaticResource FlatCombo}" Foreground="{DynamicResource Console.Text}"
                                   Margin="10,2,10,8"
                                   SelectionChanged="CbFontColor_SelectionChanged">
                             <ComboBox.ItemContainerStyle>
@@ -325,9 +234,9 @@
                             <ComboBoxItem Content="Green" Tag="#00FF00"/>
                             <ComboBoxItem Content="Blue" Tag="#3182CE"/>
                         </ComboBox>
-                        <TextBlock Text="Reference Font" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
+                        <TextBlock Text="Reference Font" Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbReferenceFontSize"
-                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Style="{StaticResource FlatCombo}" Foreground="{DynamicResource Console.Text}"
                                   Margin="10,2,10,8"
                                   SelectionChanged="CbReferenceFontSize_SelectionChanged">
                             <ComboBox.ItemContainerStyle>
@@ -357,9 +266,9 @@
                             <ComboBoxItem Content="144" Tag="144"/>
                             <ComboBoxItem Content="156" Tag="156"/>
                         </ComboBox>
-                        <TextBlock Text="Reference Color" Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
+                        <TextBlock Text="Reference Color" Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="11" Margin="10,4,10,2"/>
                         <ComboBox x:Name="CbReferenceColor"
-                                  Style="{StaticResource FlatCombo}" Foreground="#E2E8F0"
+                                  Style="{StaticResource FlatCombo}" Foreground="{DynamicResource Console.Text}"
                                   Margin="10,2,10,8"
                                   SelectionChanged="CbReferenceColor_SelectionChanged">
                             <ComboBox.ItemContainerStyle>
@@ -381,58 +290,32 @@
             </Popup>
 
             <!-- Tab strip -->
-            <Border Grid.Row="3" Background="#0D1117" Padding="8,6"
-                    BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <Border Grid.Row="3" Background="{DynamicResource Console.Shadow}" Padding="8,6"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,0,0,1">
                 <StackPanel Orientation="Horizontal">
                     <!-- Browse tab button -->
                     <Button x:Name="BtnTabBrowse"
                             Content="📖  Browse"
                             FontFamily="Segoe UI Semibold" FontSize="12"
                             Padding="14,6" BorderThickness="0" Cursor="Hand"
-                            Background="#3182CE" Foreground="White"
+                            Background="{DynamicResource Console.BlueMetal}" Foreground="White"
                             Click="BtnTabBrowse_Click">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                        CornerRadius="5" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
                     </Button>
                     <!-- Search tab button -->
                     <Button x:Name="BtnTabSearch"
                             Content="🔍  Search"
                             FontFamily="Segoe UI Semibold" FontSize="12"
                             Padding="14,6" BorderThickness="0" Cursor="Hand"
-                            Background="Transparent" Foreground="#718096"
+                            Background="Transparent" Foreground="{DynamicResource Console.Muted}"
                             Margin="4,0,0,0"
                             Click="BtnTabSearch_Click">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                        CornerRadius="5" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
                     </Button>
                 </StackPanel>
             </Border>
 
             <!-- ── BROWSE panel (Smart Input) ── -->
-            <Border x:Name="PanelBrowse" Grid.Row="4" Background="#131929" Padding="12,6"
-                    BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+            <Border x:Name="PanelBrowse" Grid.Row="4" Background="{DynamicResource Console.Navy}" Padding="12,6"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,0,0,1">
                 <StackPanel>
                     <Border BorderThickness="0,0,0,1" Background="Transparent">
                         <Border.Style>
@@ -453,7 +336,7 @@
                                     <Run x:Name="RunBookGhostRemainder" Foreground="#4A5568"/>
                                 </TextBlock>
                                 <TextBox x:Name="TbBook" Text="Genesis"
-                                         Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2"
+                                         Background="Transparent" Foreground="{DynamicResource Console.Text}" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2"
                                          TextChanged="TbBook_TextChanged" PreviewKeyDown="TbBook_PreviewKeyDown"
                                          GotKeyboardFocus="TextBox_GotKeyboardFocus" PreviewMouseLeftButtonDown="TextBox_PreviewMouseLeftButtonDown"/>
                             </Grid>
@@ -461,14 +344,14 @@
                             <TextBlock Text=" " Foreground="#4A5568" VerticalAlignment="Center"/>
                             
                             <TextBox x:Name="TbChapter" Text="1"
-                                     Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
+                                     Background="Transparent" Foreground="{DynamicResource Console.Text}" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
                                      PreviewKeyDown="TbChapter_PreviewKeyDown" TextChanged="TbChapter_TextChanged"
                                      GotKeyboardFocus="TextBox_GotKeyboardFocus" PreviewMouseLeftButtonDown="TextBox_PreviewMouseLeftButtonDown"/>
                                      
-                            <TextBlock Text=":" Foreground="#E2E8F0" FontSize="13" VerticalAlignment="Center" Margin="1,0,1,2" FontWeight="Bold"/>
+                            <TextBlock Text=":" Foreground="{DynamicResource Console.Text}" FontSize="13" VerticalAlignment="Center" Margin="1,0,1,2" FontWeight="Bold"/>
                             
                             <TextBox x:Name="TbVerse" Text="1"
-                                     Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
+                                     Background="Transparent" Foreground="{DynamicResource Console.Text}" CaretBrush="#E2E8F0" BorderThickness="0" FontSize="13" Padding="4,2" HorizontalContentAlignment="Center"
                                      PreviewKeyDown="TbVerse_PreviewKeyDown" TextChanged="TbVerse_TextChanged"
                                      GotKeyboardFocus="TextBox_GotKeyboardFocus" PreviewMouseLeftButtonDown="TextBox_PreviewMouseLeftButtonDown"/>
                         </StackPanel>
@@ -476,7 +359,7 @@
 
                     <ListBox x:Name="LbBookSuggestions"
                              Background="Transparent" BorderThickness="0"
-                             Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="13"
+                             Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="13"
                              Margin="4,8,0,0" MaxHeight="120"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              SelectionChanged="LbBookSuggestions_SelectionChanged">
@@ -509,11 +392,11 @@
             </Border>
 
             <!-- ── SEARCH panel (keyword / random text) ── -->
-            <Border x:Name="PanelSearch" Grid.Row="4" Background="#131929" Padding="12,8"
-                    BorderBrush="#1E293B" BorderThickness="0,0,0,1"
+            <Border x:Name="PanelSearch" Grid.Row="4" Background="{DynamicResource Console.Navy}" Padding="12,8"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,0,0,1"
                     Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="WORD SEARCH" FontFamily="Segoe UI Semibold"
+                    <TextBlock Text="SCRIPTURE SEARCH" FontFamily="Segoe UI Semibold"
                                FontSize="10" Foreground="#4A5568" FontWeight="Bold"
                                Margin="0,0,0,6"/>
 
@@ -536,13 +419,13 @@
                             </Grid.ColumnDefinitions>
                             <Grid Grid.Column="0">
                                 <TextBox x:Name="TbSearch"
-                                         Background="Transparent" Foreground="#E2E8F0" CaretBrush="#E2E8F0"
+                                         Background="Transparent" Foreground="{DynamicResource Console.Text}" CaretBrush="#E2E8F0"
                                          BorderThickness="0" FontFamily="Segoe UI" FontSize="13" Padding="4,3"
                                          KeyDown="TbSearch_KeyDown"
                                          TextChanged="TbSearch_TextChanged"/>
                                 <!-- Placeholder overlay -->
                                 <TextBlock x:Name="TbSearchPlaceholder"
-                                           Text="Words, phrase, or ref (e.g. love, ps 23, jn 3:16)…"
+                                         Text="Word, phrase, or ref (e.g. God so loved, jn 3:16)…"
                                            FontFamily="Segoe UI" FontSize="12"
                                            Foreground="#4A5568"
                                            IsHitTestVisible="False"
@@ -562,31 +445,18 @@
                             </Grid>
                             <!-- Clear button -->
                             <Button x:Name="BtnSearchClear" Grid.Column="1"
-                                    Content="✕" FontSize="11" Foreground="#718096"
+                                    Content="✕" FontSize="11" Foreground="{DynamicResource Console.Muted}"
                                     Background="Transparent" BorderThickness="0" Cursor="Hand"
                                     Padding="6,2" VerticalAlignment="Center"
                                     Visibility="Collapsed"
                                     Click="BtnSearchClear_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="#1E293B"/>
-                                                <Setter Property="Foreground" Value="#E2E8F0"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
                         </Grid>
                     </Border>
 
                     <!-- Hint text -->
                     <TextBlock x:Name="TbSearchHint"
-                               Text="Tip: try 'grace', 'faith hope love', 'ps 23', 'jn 3:16', '1co 13:4'"
+                               Text="Type a sentence or phrase to find its words in order within a verse. Use double quotes for exact phrase only; references like jn 3:16 also work."
                                FontFamily="Segoe UI" FontSize="11"
                                Foreground="#4A5568" TextWrapping="Wrap"
                                Margin="0,5,0,0"/>
@@ -599,7 +469,7 @@
                 <!-- Book list (browse tab only) -->
                 <ListBox x:Name="LbAllBooks"
                          Background="Transparent" BorderThickness="0"
-                         Foreground="#A0AEC0" FontFamily="Segoe UI" FontSize="12"
+                         Foreground="{DynamicResource Console.Muted}" FontFamily="Segoe UI" FontSize="12"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          SelectionChanged="LbAllBooks_SelectionChanged"
                          Visibility="Visible">
@@ -610,7 +480,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="#1E293B" Padding="{TemplateBinding Padding}">
+                                        <Border x:Name="Bd" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Console.Panel}" Padding="{TemplateBinding Padding}">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -648,7 +518,7 @@
                                            Foreground="#4A90D9"/>
                                 <TextBlock Grid.Row="1" Text="{Binding MainText}"
                                            FontFamily="Segoe UI" FontSize="13"
-                                           Foreground="#CBD5E0" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Console.Text}" TextWrapping="Wrap"
                                            MaxHeight="52" Margin="0,3,0,0"
                                            TextTrimming="CharacterEllipsis"/>
                             </Grid>
@@ -668,13 +538,13 @@
                                Foreground="#4A5568" HorizontalAlignment="Center"/>
                     <TextBlock Text="Try different keywords"
                                FontFamily="Segoe UI" FontSize="12"
-                               Foreground="#2D3748" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Console.Steel}" HorizontalAlignment="Center"
                                Margin="0,4,0,0"/>
                 </StackPanel>
             </Grid>
 
             <!-- Quick Bible Version Select -->
-            <Border Grid.Row="6" Background="#0D1117" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#1E293B">
+            <Border Grid.Row="6" Background="{DynamicResource Console.Shadow}" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Console.Panel}">
                 <ListBox x:Name="LbQuickVersions" 
                          Background="Transparent" 
                          BorderThickness="0"
@@ -697,7 +567,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                        <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -718,8 +588,8 @@
             </Border>
 
             <!-- Status -->
-            <Border Grid.Row="7" Background="#16213E"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+            <Border Grid.Row="7" Background="{DynamicResource Console.Panel}"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <TextBlock x:Name="TbStatus" FontFamily="Segoe UI" FontSize="12"
                            Foreground="#4A5568" Text="Ready"/>
@@ -727,7 +597,7 @@
         </Grid>
 
         <!-- ══════════════  RIGHT: Passage preview  ══════════════ -->
-        <Grid Grid.Column="1" Background="#1A1A2E">
+        <Grid Grid.Column="1" Background="{DynamicResource Console.Navy}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="240"/>
@@ -759,11 +629,11 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0">
-                            <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                        <Border Background="{DynamicResource Console.Steel}" Padding="12,6" CornerRadius="4,4,0,0">
+                            <TextBlock Text="PREVIEW (PRIMARY)" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
                         </Border>
                         <!-- Name of the item currently loaded in this list -->
-                        <Border Grid.Row="1" Background="#1A202C" BorderBrush="#2D3748" BorderThickness="1,0,1,1" Padding="12,5" CornerRadius="0,0,4,4" Margin="0,0,0,8">
+                        <Border Grid.Row="1" Background="#1A202C" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1,0,1,1" Padding="12,5" CornerRadius="0,0,4,4" Margin="0,0,0,8">
                             <TextBlock x:Name="TbPrimaryItemName" Text="—" Foreground="#F7FAFC" FontFamily="Segoe UI Semibold" FontSize="13"
                                        HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Border>
@@ -780,7 +650,7 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
                     </Grid>
 
-                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+                    <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="{DynamicResource Console.Panel}" Cursor="SizeWE"/>
 
                     <!-- Secondary Column -->
                     <Grid Grid.Column="2" x:Name="SecondaryPanelGrid">
@@ -790,7 +660,7 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0">
-                            <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
+                            <TextBlock Text="LIVE (SECONDARY)" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="12" HorizontalAlignment="Center"/>
                         </Border>
                         <!-- Name of the item currently loaded in this list -->
                         <Border Grid.Row="1" Background="#1A202C" BorderBrush="#2C5282" BorderThickness="1,0,1,1" Padding="12,5" CornerRadius="0,0,4,4" Margin="0,0,0,8">

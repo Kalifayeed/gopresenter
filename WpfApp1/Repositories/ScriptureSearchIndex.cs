@@ -8,7 +8,7 @@ namespace GoPresenter.Repositories
     /// <param name="Verses">Matching verses, best first (capped at the requested limit).</param>
     /// <param name="TotalMatches">Number of verses that matched before the limit was applied.</param>
     /// <param name="IsApproximate">True when no verse contained every word and the closest verses are shown instead.</param>
-    public sealed record ScriptureSearchResult(List<ScriptureVerse> Verses, int TotalMatches, bool IsApproximate)
+    public sealed record ScriptureSearchResult(List<ScriptureVerse> Verses, int TotalMatches, bool IsApproximate, bool IsPhraseMatch = false)
     {
         public static readonly ScriptureSearchResult Empty = new(new List<ScriptureVerse>(), 0, false);
     }
@@ -91,6 +91,8 @@ namespace GoPresenter.Repositories
 
         public ScriptureSearchResult Search(string query, int limit)
         {
+            var trimmedQuery = query.Trim();
+            bool exactPhraseOnly = trimmedQuery.Length >= 2 && trimmedQuery[0] == '"' && trimmedQuery[^1] == '"';
             var terms = Tokenize(query);
             int n = terms.Count;
             if (n == 0 || _verses.Length == 0) return ScriptureSearchResult.Empty;
@@ -110,9 +112,18 @@ namespace GoPresenter.Repositories
             for (int v = 0; v < hits.Length; v++)
                 if (hits[v] == n) ranked.Add((Tier(_tokens[v], exact, forms), v));
 
+            if (n > 1)
+            {
+                var phraseMatches = ranked.Where(hit => hit.tier == 0).ToList();
+                if (phraseMatches.Count > 0)
+                    return BuildResult(phraseMatches, limit, isApproximate: false, isPhraseMatch: true);
+                if (exactPhraseOnly) return ScriptureSearchResult.Empty;
+            }
+
             if (ranked.Count > 0)
                 return BuildResult(ranked, limit, isApproximate: false);
 
+            if (exactPhraseOnly) return ScriptureSearchResult.Empty;
             return ClosestMatches(terms, forms, limit);
         }
 
@@ -170,11 +181,11 @@ namespace GoPresenter.Repositories
             return false;
         }
 
-        private ScriptureSearchResult BuildResult(List<(int tier, int index)> ranked, int limit, bool isApproximate)
+        private ScriptureSearchResult BuildResult(List<(int tier, int index)> ranked, int limit, bool isApproximate, bool isPhraseMatch = false)
         {
             ranked.Sort((a, b) => a.tier != b.tier ? a.tier.CompareTo(b.tier) : a.index.CompareTo(b.index));
             var verses = ranked.Take(limit).Select(r => Clone(_verses[r.index])).ToList();
-            return new ScriptureSearchResult(verses, ranked.Count, isApproximate);
+            return new ScriptureSearchResult(verses, ranked.Count, isApproximate, isPhraseMatch);
         }
 
         private static ScriptureVerse Clone(ScriptureVerse v) => new()

@@ -1,6 +1,7 @@
 using LiteDB;
 using Microsoft.Data.Sqlite;
 using System.IO;
+using GoPresenter.Helpers;
 
 namespace GoPresenter.Data
 {
@@ -16,13 +17,13 @@ namespace GoPresenter.Data
     public static class DatabaseService
     {
         // ── Paths ─────────────────────────────────────────────────────────────
-        private static readonly string AppDataDir =
+        private static string AppDataDir =
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "GoPresenter");
 
-        private static readonly string SqlitePath  = Path.Combine(AppDataDir, "gopresenter.db");
-        private static readonly string LiteDbPath  = Path.Combine(AppDataDir, "gopresenter_docs.litedb");
+        private static string SqlitePath => Path.Combine(AppDataDir, "gopresenter.db");
+        private static string LiteDbPath => Path.Combine(AppDataDir, "gopresenter_docs.litedb");
 
         // ── Connections ───────────────────────────────────────────────────────
         private static SqliteConnection? _sqlite;
@@ -54,7 +55,15 @@ namespace GoPresenter.Data
         /// Opens both databases and creates schema if it doesn't exist yet.
         /// Call once at application startup.
         /// </summary>
-        public static void Initialize()
+        public static void Initialize() => InitializeCore(true);
+
+        internal static void InitializeForUiProbe(string directory)
+        {
+            AppDataDir = directory;
+            InitializeCore(false);
+        }
+
+        private static void InitializeCore(bool seedScripture)
         {
             Directory.CreateDirectory(AppDataDir);
 
@@ -68,30 +77,7 @@ namespace GoPresenter.Data
                 cmd.ExecuteNonQuery();
             }
 
-            CreateSqliteSchema();
-            
-            // Migrate announcements table
-            try
-            {
-                using var alterCmd = _sqlite.CreateCommand();
-                alterCmd.CommandText = "ALTER TABLE Announcements ADD COLUMN ImagePath TEXT;";
-                alterCmd.ExecuteNonQuery();
-            }
-            catch { }
-
-            // Migrate songs table: sync columns. Existing songs start as 'new' so the first sync uploads them.
-            AddColumnIfMissing("Songs", "RemoteId", "TEXT");
-            AddColumnIfMissing("Songs", "Status",   "TEXT NOT NULL DEFAULT 'new'");
-            // BranchId empty = shared with the whole organization; set = only that one branch sees it.
-            AddColumnIfMissing("Songs", "BranchId", "TEXT NOT NULL DEFAULT ''");
-            using (var idxCmd = _sqlite.CreateCommand())
-            {
-                idxCmd.CommandText = """
-                    CREATE INDEX IF NOT EXISTS idx_songs_status ON Songs(Status);
-                    CREATE UNIQUE INDEX IF NOT EXISTS idx_songs_remote ON Songs(RemoteId) WHERE RemoteId IS NOT NULL;
-                    """;
-                idxCmd.ExecuteNonQuery();
-            }
+            SchemaMigration.Apply(_sqlite, CreateSqliteSchema);
 
             // ── LiteDB ────────────────────────────────────────────────────────
             _liteDb = new LiteDatabase(LiteDbPath);
@@ -99,6 +85,7 @@ namespace GoPresenter.Data
 
             System.Diagnostics.Debug.WriteLine("[DB] Databases initialized.");
 
+            if (!seedScripture) return;
             // Ensure Bible versions are seeded on startup
             Task.Run(async () =>
             {
@@ -132,7 +119,7 @@ namespace GoPresenter.Data
             var conn = new SqliteConnection($"Data Source={SqlitePath};Default Timeout=120");
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "PRAGMA busy_timeout=120000;";
+            cmd.CommandText = "PRAGMA busy_timeout=120000; PRAGMA foreign_keys=ON;";
             cmd.ExecuteNonQuery();
             return conn;
         }
@@ -150,21 +137,10 @@ namespace GoPresenter.Data
 
         // ── Schema creation ───────────────────────────────────────────────────
 
-        private static void AddColumnIfMissing(string table, string column, string definition)
-        {
-            using var check = _sqlite!.CreateCommand();
-            check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = @col";
-            check.Parameters.AddWithValue("@col", column);
-            if (Convert.ToInt32(check.ExecuteScalar()) > 0) return;
-
-            using var alter = _sqlite.CreateCommand();
-            alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
-            alter.ExecuteNonQuery();
-        }
-
-        private static void CreateSqliteSchema()
+        private static void CreateSqliteSchema(SqliteTransaction transaction)
         {
             using var cmd = _sqlite!.CreateCommand();
+            cmd.Transaction = transaction;
             cmd.CommandText = """
                 CREATE TABLE IF NOT EXISTS Songs (
                     Id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -216,6 +192,7 @@ namespace GoPresenter.Data
 
             // Standard indexes for browsing
             using var idxCmd = _sqlite.CreateCommand();
+            idxCmd.Transaction = transaction;
             idxCmd.CommandText = """
                 CREATE INDEX IF NOT EXISTS idx_scripture_book_ch ON ScriptureVerses(Book, Chapter);
                 CREATE INDEX IF NOT EXISTS idx_scripture_translation ON ScriptureVerses(Translation);
@@ -226,6 +203,7 @@ namespace GoPresenter.Data
             // We create it as a content table backed by ScriptureVerses so no data duplication.
             // The table is rebuilt lazily on first search if missing.
             using var ftsCmd = _sqlite.CreateCommand();
+            ftsCmd.Transaction = transaction;
             ftsCmd.CommandText = """
                 CREATE VIRTUAL TABLE IF NOT EXISTS ScriptureVersesFts
                 USING fts5(
@@ -239,7 +217,7 @@ namespace GoPresenter.Data
                     tokenize='porter unicode61 remove_diacritics 2'
                 );
                 """;
-            try { ftsCmd.ExecuteNonQuery(); } catch { /* FTS5 may not be available in all builds */ }
+            ftsCmd.ExecuteNonQuery();
         }
 
         /// <summary>

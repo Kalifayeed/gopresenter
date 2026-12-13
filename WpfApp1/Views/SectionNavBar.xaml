@@ -6,53 +6,23 @@
              mc:Ignorable="d">
 
     <UserControl.Resources>
-        <Style x:Key="NavTabBtn" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#718096"/>
-            <Setter Property="BorderThickness" Value="0,0,0,2"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Padding" Value="8,5"/>
-            <Setter Property="Template">
+        <Style x:Key="NavTabBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
+            <Setter Property="Padding" Value="2,5"/>
+            <Setter Property="Margin" Value="1,2"/>
+            <Setter Property="ContentTemplate">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}">
-                            <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
-                                <TextBlock x:Name="IconText" Text="{TemplateBinding Tag}"
-                                           FontSize="15" HorizontalAlignment="Center"
-                                           Foreground="{TemplateBinding Foreground}"/>
-                                <TextBlock x:Name="LabelText"
-                                           Text="{TemplateBinding Content}"
-                                           FontSize="10" FontFamily="Segoe UI"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{TemplateBinding Foreground}"
-                                           Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1A2744"/>
-                                <Setter Property="Foreground" Value="#CBD5E0"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#243058"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
+                    <DataTemplate>
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" FontFamily="Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding}" FontSize="10.5" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </UserControl.Resources>
 
-    <Border Background="#0D1117" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="4,0">
+    <Border Background="{DynamicResource Console.Housing}" BorderBrush="{DynamicResource Console.Bevel}" BorderThickness="0,0,0,1" Padding="4,0">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -65,7 +35,7 @@
 
             <Button x:Name="BtnNavSongs"
                     Grid.Column="0"
-                    Tag="🎵"
+                    Tag="&#xE8D6;"
                     Content="Songs"
                     ToolTip="Songs (F1)"
                     Style="{StaticResource NavTabBtn}"
@@ -73,7 +43,7 @@
 
             <Button x:Name="BtnNavScripture"
                     Grid.Column="1"
-                    Tag="📖"
+                    Tag="&#xE82D;"
                     Content="Scripture"
                     ToolTip="Scripture (F2)"
                     Style="{StaticResource NavTabBtn}"
@@ -81,7 +51,7 @@
 
             <Button x:Name="BtnNavAnnouncements"
                     Grid.Column="2"
-                    Tag="📢"
+                    Tag="&#xE789;"
                     Content="Announce"
                     ToolTip="Announcements (F3)"
                     Style="{StaticResource NavTabBtn}"
@@ -89,7 +59,7 @@
 
             <Button x:Name="BtnNavMedia"
                     Grid.Column="3"
-                    Tag="🎬"
+                    Tag="&#xE8B2;"
                     Content="Media"
                     ToolTip="Media (F4)"
                     Style="{StaticResource NavTabBtn}"
@@ -97,7 +67,7 @@
 
             <Button x:Name="BtnNavPresentations"
                     Grid.Column="4"
-                    Tag="📊"
+                    Tag="&#xE7F4;"
                     Content="PPT"
                     ToolTip="Presentations (F5)"
                     Style="{StaticResource NavTabBtn}"
@@ -105,7 +75,7 @@
 
             <Button x:Name="BtnNavThemes"
                     Grid.Column="5"
-                    Tag="🎨"
+                    Tag="&#xE790;"
                     Content="Themes"
                     ToolTip="Themes (F6)"
                     Style="{StaticResource NavTabBtn}"

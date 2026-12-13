@@ -1,0 +1,45 @@
+<UserControl x:Class="GoPresenter.Views.SpotifyWebView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             Foreground="{DynamicResource Console.Text}">
+    <Grid x:Name="PlayerLayout" Margin="6">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border x:Name="OperatorToolbar" Style="{DynamicResource Console.PanelFrame}" Padding="7" Margin="0,0,0,5">
+            <StackPanel>
+                <WrapPanel>
+                    <Button x:Name="Back" Content="Back" Click="Back_Click" IsEnabled="False" Margin="0,0,5,3"/>
+                    <Button x:Name="Reload" Content="Reload Spotify" Click="Reload_Click" Margin="0,0,5,3"/>
+                    <Button x:Name="UseOutput" Content="Use music output" Click="UseOutput_Click" IsEnabled="False" Margin="0,0,5,3"/>
+                    <Button x:Name="LyricsLive" Content="Lyrics Go Live" Click="LyricsLive_Click" IsEnabled="False" Margin="0,0,5,3"
+                            ToolTip="Open Lyrics in Spotify, then mirror the player on the assigned TV."/>
+                    <CheckBox x:Name="FillTv" IsChecked="False" Visibility="Collapsed" Content="Stretch to fill TV" Margin="0,0,8,3"
+                              Checked="FillTv_Changed" Unchecked="FillTv_Changed"
+                              ToolTip="Stretch the player to fill the TV. Leave off to preserve the original text proportions."/>
+                    <Button x:Name="OpenInBrowser" Content="Open in browser" Click="OpenInBrowser_Click" Margin="0,0,5,3"/>
+                    <Button Content="Open Spotify desktop" Click="OpenDesktop_Click" Margin="0,0,5,3"/>
+                    <Button Content="Audio options" Click="AudioOptions_Click" Margin="0,0,5,3">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Use music output for Spotify desktop" Click="UseDesktopOutput_Click"/>
+                                <MenuItem Header="Open Windows Volume mixer" Click="VolumeMixer_Click"/>
+                                <MenuItem Header="Download Spotify for Windows" Click="Download_Click"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </WrapPanel>
+                <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                           Foreground="{DynamicResource Console.Muted}"
+                           Margin="2,2,0,0" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+        </Border>
+        <Grid Grid.Row="1" Background="#121212">
+            <wv:WebView2 x:Name="Player" AutomationProperties.Name="Spotify Web Player" Visibility="Hidden"/>
+            <TextBlock x:Name="Placeholder" Text="Opening Spotify…" Foreground="{DynamicResource Console.Text}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="14"/>
+        </Grid>
+    </Grid>
+</UserControl>

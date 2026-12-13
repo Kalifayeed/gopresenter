@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using GoPresenter.Helpers;
 using GoPresenter.Models;
 using Microsoft.Win32;
@@ -79,6 +81,8 @@ namespace GoPresenter.Views
 
             // Populate fields from the working copy
             TbFilePath.Text    = _working.FilePath;
+            if (_working.MediaType == "link" || (_working.FilePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || _working.FilePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                TbFilePath.IsReadOnly = true;
             TbDisplayName.Text = _working.DisplayName;
 
             // In edit mode: populate info panel and enable Save immediately
@@ -86,7 +90,10 @@ namespace GoPresenter.Views
             {
                 TbFullPath.Text = _working.FilePath;
                 UpdateTypeDisplay(_working.MediaType);
-                UpdateSizeDisplay(_working.FileSizeBytes);
+                if (_working.MediaType == "link")
+                    TbFileSize.Text = "—";
+                else
+                    UpdateSizeDisplay(_working.FileSizeBytes);
                 BtnSave.IsEnabled = true;
             }
 
@@ -96,6 +103,7 @@ namespace GoPresenter.Views
 
             // Wire dirty tracking
             TbDisplayName.TextChanged += (_, _) => MarkDirty();
+            TbFilePath.TextChanged += (_, _) => { MarkDirty(); };
 
             // Ctrl+S keyboard shortcut
             var saveCmd = new RelayCommand(_ => TrySave());
@@ -159,6 +167,10 @@ namespace GoPresenter.Views
                     System.Windows.Media.Color.FromRgb(0x1A, 0x36, 0x5D)),  // #1A365D
                 "presentation" => new System.Windows.Media.SolidColorBrush(
                     System.Windows.Media.Color.FromRgb(0x7B, 0x2C, 0xBF)),  // Purple
+                "link"  => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0xC5, 0x30, 0x2B)),  // Red
+                "feed"  => new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0x31, 0x82, 0xCE)),  // Blue
                 _       => new System.Windows.Media.SolidColorBrush(
                     System.Windows.Media.Color.FromRgb(0x0F, 0x34, 0x60))   // #0F3460
             };
@@ -174,7 +186,7 @@ namespace GoPresenter.Views
         {
             if (string.IsNullOrWhiteSpace(TbFilePath.Text))
             {
-                MessageBox.Show("Please select a media file.", "Validation",
+                MessageBox.Show("Please select a media file or add a video link.", "Validation",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
@@ -186,7 +198,18 @@ namespace GoPresenter.Views
         {
             if (!Validate()) return false;
 
-            _working.FilePath    = TbFilePath.Text.Trim();
+            var path = TbFilePath.Text.Trim();
+            if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                _working.FilePath = path;
+                if (_working.MediaType != "link")
+                    _working.MediaType = "link";
+                _working.FileSizeBytes = 0;
+            }
+            else
+            {
+                _working.FilePath = path;
+            }
             _working.DisplayName = TbDisplayName.Text.Trim();
 
             Result         = _working;
@@ -230,6 +253,7 @@ namespace GoPresenter.Views
             _working.AddedAt       = DateTime.UtcNow;
 
             // Update UI
+            TbFilePath.IsReadOnly = true;
             TbFilePath.Text = path;
             TbFullPath.Text = path;
             UpdateTypeDisplay(type);
@@ -241,6 +265,96 @@ namespace GoPresenter.Views
 
             BtnSave.IsEnabled = true;
             MarkDirty();
+        }
+
+        private void BtnAddLink_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Simple input dialog for video link
+                string input = "";
+                try
+                {
+                    input = Microsoft.VisualBasic.Interaction.InputBox(
+                        "Paste a video link (YouTube, Vimeo, direct video URL, etc.):",
+                        "Add Video Link",
+                        "https://");
+                }
+                catch
+                {
+                    // Fallback for environments where VB InputBox is not supported
+                    var dlg = new Window
+                    {
+                        Title = "Add Video Link",
+                        Width = 450,
+                        Height = 150,
+                        WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                        Owner = this,
+                        ResizeMode = ResizeMode.NoResize,
+                        Background = System.Windows.Media.Brushes.White
+                    };
+                    var stack = new StackPanel { Margin = new Thickness(10) };
+                    stack.Children.Add(new TextBlock { Text = "Paste a video link:", Margin = new Thickness(0,0,0,5) });
+                    var tb = new TextBox { Text = "https://", Margin = new Thickness(0,0,0,10) };
+                    stack.Children.Add(tb);
+                    var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+                    var ok = new Button { Content = "OK", Width = 60, Margin = new Thickness(0,0,5,0), IsDefault = true };
+                    var cancel = new Button { Content = "Cancel", Width = 60, IsCancel = true };
+                    ok.Click += (_, _) => { dlg.DialogResult = true; dlg.Close(); };
+                    cancel.Click += (_, _) => { dlg.DialogResult = false; dlg.Close(); };
+                    panel.Children.Add(ok);
+                    panel.Children.Add(cancel);
+                    stack.Children.Add(panel);
+                    dlg.Content = stack;
+                    tb.Focus();
+                    tb.SelectAll();
+                    if (dlg.ShowDialog() == true)
+                        input = tb.Text;
+                    else
+                        input = "";
+                }
+                if (string.IsNullOrWhiteSpace(input)) return;
+                var url = input.Trim();
+
+                // Basic validation
+                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                {
+                    MessageBox.Show("Please enter a valid http(s) URL.", "Invalid Link", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // For YouTube and other streaming links, store as link type
+                _working.FilePath = url;
+                _working.MediaType = "link";
+                _working.FileSizeBytes = 0;
+                _working.AddedAt = DateTime.UtcNow;
+
+                TbFilePath.IsReadOnly = true;
+                TbFilePath.Text = url;
+                TbFullPath.Text = url;
+                UpdateTypeDisplay("link");
+
+                TbFileSize.Text = "—";
+
+                if (string.IsNullOrWhiteSpace(TbDisplayName.Text))
+                {
+                    // Try to extract video ID for nicer name
+                    string name = "Video Link";
+                    if (url.Contains("youtube.com/watch") || url.Contains("youtu.be/"))
+                        name = "YouTube Video";
+                    else if (url.Contains("vimeo.com"))
+                        name = "Vimeo Video";
+                    TbDisplayName.Text = name;
+                }
+
+                BtnSave.IsEnabled = true;
+                MarkDirty();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error adding link: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)

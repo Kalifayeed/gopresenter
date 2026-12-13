@@ -762,6 +762,7 @@ namespace GoPresenter.Views
             if (BtnSearchClear != null)
                 BtnSearchClear.Visibility = string.IsNullOrEmpty(q) ? Visibility.Collapsed : Visibility.Visible;
 
+            _searchCts?.Cancel();
             if (q.Length == 0)
             {
                 ResultsList.ItemsSource = null;
@@ -770,7 +771,6 @@ namespace GoPresenter.Views
             }
 
             // Cancel any pending debounce / in-flight search
-            _searchCts?.Cancel();
             _searchCts = new CancellationTokenSource();
             var cts = _searchCts;
 
@@ -870,7 +870,9 @@ namespace GoPresenter.Views
             if (results.Count == 0)
             {
                 PanelNoResults.Visibility = Visibility.Visible;
-                TbNoResultsMsg.Text       = $"No verses found for \"{q}\"";
+                TbNoResultsMsg.Text       = q.StartsWith('"') && q.EndsWith('"')
+                    ? $"No verse contains the exact phrase {q}"
+                    : $"No verses found for \"{q}\"";
                 TbStatus.Text             = "No results";
                 return;
             }
@@ -878,9 +880,13 @@ namespace GoPresenter.Views
             PanelNoResults.Visibility = Visibility.Collapsed;
             string total = search.TotalMatches.ToString("N0");
             string shown = search.TotalMatches > results.Count ? $" (showing the best {results.Count})" : "";
-            TbStatus.Text = search.IsApproximate
-                ? $"No verse has every word — {total} closest match{(search.TotalMatches == 1 ? "" : "es")}{shown}"
-                : $"Found {total} verse{(search.TotalMatches == 1 ? "" : "s")}{shown} — click a verse to preview it";
+            TbStatus.Text = search.IsPhraseMatch
+                ? $"Found {total} exact phrase match{(search.TotalMatches == 1 ? "" : "es")}{shown} — click to preview"
+                : search.IsApproximate
+                    ? $"No verse has every word — {total} closest match{(search.TotalMatches == 1 ? "" : "es")}{shown}"
+                    : q.Contains(' ')
+                        ? $"No exact phrase — {total} verse{(search.TotalMatches == 1 ? "" : "s")} contain all words{shown}"
+                        : $"Found {total} verse{(search.TotalMatches == 1 ? "" : "s")}{shown} — click to preview";
         }
 
         private const int MaxSearchResults = 500;

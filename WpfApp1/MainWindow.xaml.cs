@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -20,7 +21,10 @@ namespace GoPresenter
     /// </summary>
     public partial class MainWindow : Window
     {
-        private readonly OutputWindow _output;
+        private OutputWindow _output;
+        private OutputWindow? _pendingOutput;
+        private OutputWindow? _standbyOutput;
+        private CancellationTokenSource? _outputSwitchCancellation;
         private readonly ConfidenceWindow? _confidenceWindow;
         private bool _isBlackout = false;
         private bool _isSecondaryCleared = false;
@@ -42,6 +46,16 @@ namespace GoPresenter
         private readonly System.Windows.Threading.DispatcherTimer _mediaProgressTimer;
         private TimeSpan _primaryVideoDuration  = TimeSpan.Zero;
         private TimeSpan _secondaryVideoDuration = TimeSpan.Zero;
+        private int _primaryWebPreviewRequest;
+        private string? _primaryWebPlayerUri;
+        private string? _primaryWebNavigatedUri;
+        private bool _primaryWebPaused = true;
+        private bool _primaryWebResumeWhenShown;
+        private MultiviewSession? _multiviewWindow;
+        private MusicDeckWindow? _spotifyLiveDeck;
+        private DisplayInfo? _spotifyLiveDisplay;
+        private readonly PlaybackCoordinator _playbackCoordinator = new();
+        private string? _lastOutputLogState;
 
         // Keep the full text/content for the primary preview so we don't send truncated strings to live
         private string? _primaryFullContent;
@@ -78,10 +92,39 @@ namespace GoPresenter
         public Button BtnLiveSecondary => _previewBar.BtnLiveSecondary;
 
         public MainWindow(OutputWindow output, ConfidenceWindow? confidenceWindow = null)
+            : this(output, confidenceWindow, false) { }
+
+        internal MainWindow(OutputWindow output, ConfidenceWindow? confidenceWindow, bool isolatedPreview)
         {
             InitializeComponent();
             _output = output;
             _confidenceWindow = confidenceWindow;
+            _playbackCoordinator.CommandRequested += command =>
+            {
+                if (_isSecondaryCleared || _secondaryFullContent != "MEDIA:" + command.Source) return;
+                if (command.Source.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                    command.Source.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                {
+                    _output.SyncWebPlayback(command.PositionSeconds, command.Play);
+                    _ = _previewBar.SecondaryWebPreview.CoreWebView2?.ExecuteScriptAsync($"window.goPresenterSync && window.goPresenterSync({command.PositionSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {(command.Play ? "true" : "false")});");
+                }
+                else
+                {
+                    _output.SyncLocalPlayback(command.PositionSeconds, command.Play);
+                    SecondaryVideoPreview.Position = TimeSpan.FromSeconds(command.PositionSeconds);
+                    _confidenceWindow?.SetVideoPosition(TimeSpan.FromSeconds(command.PositionSeconds));
+                    if (command.Play)
+                    {
+                        SecondaryVideoPreview.Play();
+                        _confidenceWindow?.ResumeVideo();
+                    }
+                    else
+                    {
+                        SecondaryVideoPreview.Pause();
+                        _confidenceWindow?.PauseVideo();
+                    }
+                }
+            };
 
             _mediaProgressTimer = new System.Windows.Threading.DispatcherTimer
                 { Interval = TimeSpan.FromMilliseconds(500) };
@@ -116,12 +159,20 @@ namespace GoPresenter
 
             Closed += (_, _) =>
             {
+                VideoAudioRouting.RestoreProcessPolicies();
+                _previewBar.SecondaryWebPreview.Dispose();
+                _previewBar.PrimaryWebPreview.Dispose();
+                CancelPendingOutput();
+                _standbyOutput?.CloseForShutdown();
+                _standbyOutput = null;
                 SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
                 BlackScreenService.SettingsChanged -= OnGlobalBlackScreenSettingsChanged;
                 _displayChangeDebounce.Stop();
                 _outputReconnectTimer.Stop();
                 UnsubscribeOutputLockEvents();
                 UnsubscribeConfidenceLockEvents();
+                try { _multiviewWindow?.Close(); } catch { }
+                _mediaView?.CloseMusicPlayer();
                 _output?.CloseForShutdown();
                 _confidenceWindow?.CloseForShutdown();
                 // App.OnStartup now sets ShutdownMode to OnExplicitShutdown (so the startup sequence
@@ -140,13 +191,16 @@ namespace GoPresenter
                 }
                 NavigateToSongs();
                 // Startup placement is in WPF units, which drift with mixed display scaling — correct it.
-                PlaceControlWindow();
-                UpdateOutputStatus();
+                if (!isolatedPreview)
+                {
+                    PlaceControlWindow();
+                    UpdateOutputStatus();
+                }
 
                 if (SharedScheduleView != null)
                 {
                     // Bring back the running order from the last session.
-                    SharedScheduleView.RestoreAutoSave();
+                    if (!isolatedPreview) SharedScheduleView.RestoreAutoSave();
 
                     SharedScheduleView.ItemSelected += PreviewScheduleItem;
                     SharedScheduleView.GoLiveRequested += item =>
@@ -172,7 +226,7 @@ namespace GoPresenter
                 }
             };
 
-            SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+            if (!isolatedPreview) SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
             BlackScreenService.SettingsChanged += OnGlobalBlackScreenSettingsChanged;
         }
 
@@ -312,6 +366,15 @@ namespace GoPresenter
         {
             LoadMonitorsIntoPopup();
             OpenMonitorsPopup(BtnNavMonitors, () => BtnTabMonitors_Click(this, new RoutedEventArgs()));
+        }
+
+        private void BtnNavMultiview_Click(object sender, RoutedEventArgs e) => OpenMultiview();
+
+        private void BtnServiceHealth_Click(object sender, RoutedEventArgs e)
+        {
+            new ServiceHealthWindow(() => OutputStatusText.Text + "\n" + _output.GetQualityReport(),
+                () => !_isSecondaryCleared && !string.IsNullOrEmpty(_secondaryFullContent),
+                () => _mediaView?.MusicAudioReport ?? "Music: not initialized") { Owner = this }.ShowDialog();
         }
 
         private void BtnNavBlackScreen_Click(object sender, RoutedEventArgs e)
@@ -494,8 +557,11 @@ namespace GoPresenter
             if (_mediaView == null)
             {
                 _mediaView = new MediaView();
+                _mediaView.MusicDeckOpened += RegisterSpotifyDeck;
                 _mediaView.SendToOutputRequested += OnMediaOutput;
                 _mediaView.PreviewOutputRequested += OnMediaPreview;
+                _mediaView.QueueToMultiviewRequested += QueueMediaOnMultiview;
+                _mediaView.MediaDeleted += item => _multiviewWindow?.RemoveItem(item);
                 _mediaView.ItemWentLive += (item) => {
                     _currentLiveView = _mediaView;
                     UpdateGlobalPanels();
@@ -696,6 +762,311 @@ namespace GoPresenter
         private void OptMediaAdd_Click(object sender, RoutedEventArgs e) => _mediaView?.AddMedia();
         private void OptMediaEdit_Click(object sender, RoutedEventArgs e) => _mediaView?.EditMedia();
         private void OptMediaDelete_Click(object sender, RoutedEventArgs e) => _mediaView?.DeleteMedia();
+
+        private void OptMediaMultiview_Click(object sender, RoutedEventArgs e) => OpenMultiview();
+
+        /// <summary>
+        /// Opens the muted six-up picker, or brings an existing one forward. The link set is
+        /// refreshed only when the library really changed, so paging state is preserved.
+        /// </summary>
+        private void VideoAudio_Click(object sender, RoutedEventArgs e) => new VideoAudioWindow { Owner=this }.ShowDialog();
+        private void ConsoleScale_Click(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach (int percent in ConsoleAppearance.ScaleOptions)
+            {
+                var item = new MenuItem { Header = $"{percent}%", IsCheckable = true, IsChecked = percent == ConsoleAppearance.ScalePercent };
+                item.Click += (_, _) =>
+                {
+                    ConsoleAppearance.SetScale(percent);
+                    GoPresenter.Repositories.SettingsRepository.SetValue("OperatorScale", percent.ToString());
+                };
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+        }
+        private void OpenMultiview()
+        {
+            var links = GoPresenter.Repositories.MediaRepository.GetAll()
+                .Where(m => m.MediaType == "link" || m.MediaType == "video")
+                .OrderBy(m => m.Label, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            if (_multiviewWindow != null)
+            {
+                _multiviewWindow.RefreshLibrary(links);
+
+                _multiviewWindow.BringToFront();
+                ApplyLiveToMultiview();
+                return;
+            }
+
+            var window = new MultiviewSession(links, Dispatcher, new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            window.SpotifyRequested += ToggleSpotifyFromMultiview;
+            window.VideoAudioRequested += ()=>VideoAudio_Click(this,new RoutedEventArgs());
+            window.LiveRequested += (item, startSeconds, startPaused) =>
+            {
+                window.SetTransitionPending(item.Label);
+                _ = SwitchMultiviewOutputAsync(window, item, startSeconds, startPaused);
+            };
+            window.LivePlaybackSyncRequested += (item, positionSeconds, play) =>
+            {
+                _playbackCoordinator.Synchronize(item.FilePath, positionSeconds, play);
+            };
+            window.Failed += exception => AppLog.Write("multiview", "Preview operation failed.", exception);
+            window.Closed += () =>
+            {
+                if (ReferenceEquals(_multiviewWindow, window))
+                {
+                    CancelPendingOutput();
+                    _multiviewWindow = null;
+                }
+            };
+
+            _multiviewWindow = window;
+            window.BringToFront();
+            ApplyLiveToMultiview();
+        }
+
+        private void ApplyLiveToMultiview()
+        {
+            var live = _secondaryFullContent;
+            if (live != null && live.StartsWith("MEDIA:", StringComparison.OrdinalIgnoreCase))
+                _multiviewWindow?.SetLive(live.Substring(6));
+            RefreshSpotifyStatus();
+        }
+
+        private void RegisterSpotifyDeck(MusicDeckWindow deck)
+        {
+            deck.LyricsLiveRequested += () => StartSpotifyLive(deck);
+            deck.LyricsReturnRequested += () =>
+            {
+                if (ReferenceEquals(_spotifyLiveDeck, deck)) StopSpotifyLive();
+            };
+            deck.SpotifyStateChanged += RefreshSpotifyStatus;
+            deck.Closed += (_, _) => RefreshSpotifyStatus();
+        }
+
+        private void ToggleSpotifyFromMultiview()
+        {
+            if (_spotifyLiveDeck != null)
+            {
+                StopSpotifyLive();
+                return;
+            }
+
+            if (_mediaView?.MusicDeck is { SpotifyReady: true } deck)
+            {
+                StartSpotifyLive(deck);
+                return;
+            }
+
+            if (_mediaView == null) NavigateToMedia(refreshPreview: false);
+            _mediaView?.OpenMusicDeck();
+            _mediaView?.MusicDeck?.OpenSpotifyTab();
+            _mediaView?.MusicDeck?.ShowSpotifyMessage("Open Lyrics in Spotify, then choose Lyrics Go Live.");
+        }
+
+        private void StartSpotifyLive(MusicDeckWindow deck)
+        {
+            if (!deck.SpotifyReady || _spotifyLiveDeck != null) return;
+            var layout = ResolveSavedMonitorLayout(DisplayService.GetDisplays());
+            if (layout.Output is not { } display)
+            {
+                deck.ShowSpotifyMessage("Connect and assign a secondary monitor in GoPresenter before going live.");
+                _multiviewWindow?.ReportTransitionFailure("Assign a secondary monitor in GoPresenter");
+                return;
+            }
+            if (_isBlackout)
+            {
+                deck.ShowSpotifyMessage("Resume the secondary monitor from Blackout, then choose Lyrics Go Live.");
+                _multiviewWindow?.ReportTransitionFailure("Resume the secondary monitor from Blackout first");
+                return;
+            }
+
+            CancelPendingOutput();
+            // Keep the normal output behind the presenter instead of reordering two topmost
+            // windows on each display refresh.
+            ShowFullScreen(_output, display.PixelBounds, topmost: false);
+            KeepSpotifyDeckOnOperatorScreen(deck, layout.Control, display);
+            if (!deck.ShowSpotifyOnTv(display.PixelBounds))
+            {
+                _output.Topmost = true;
+                deck.ReturnSpotifyToDeck();
+                deck.ShowSpotifyMessage("Could not place Spotify on the secondary monitor.");
+                _multiviewWindow?.ReportTransitionFailure("Could not place Spotify on the secondary monitor");
+                return;
+            }
+
+            ClearSecondaryOutput(clearFeed: true);
+            _spotifyLiveDeck = deck;
+            _spotifyLiveDisplay = display;
+            TbSecondaryPreviewContent.Text = "SPOTIFY LYRICS · LIVE";
+            TbSecondaryPreviewContent.Foreground = Brushes.White;
+            OutputStatusText.Text = $"Spotify Lyrics (Screen {display.Number})";
+            RefreshSpotifyStatus();
+        }
+
+        private static void KeepSpotifyDeckOnOperatorScreen(MusicDeckWindow deck, DisplayInfo? control, DisplayInfo output)
+        {
+            if (control == null) return;
+            var bounds = DisplayService.GetWindowBounds(deck);
+            if (!bounds.IsEmpty && bounds.IntersectsWith(output.PixelBounds))
+                DisplayService.MoveToDisplay(deck, control, force: true);
+        }
+
+        private void StopSpotifyLive()
+        {
+            if (_spotifyLiveDeck is not { } deck) return;
+            _spotifyLiveDeck = null;
+            _spotifyLiveDisplay = null;
+            deck.ReturnSpotifyToDeck();
+            if (_output.IsVisible) _output.Topmost = true;
+            TbSecondaryPreviewContent.Text = "";
+            if (OutputStatusText.Text.StartsWith("Spotify Lyrics", StringComparison.Ordinal))
+                OutputStatusText.Text = _output.IsVisible ? "Live output ready" : "No second screen";
+            RefreshSpotifyStatus();
+        }
+
+        private void RefreshSpotifyStatus()
+        {
+            bool live = _spotifyLiveDeck != null;
+            _multiviewWindow?.SetSpotifyState(live, _mediaView?.MusicDeck?.SpotifyReady == true);
+        }
+
+        private void CancelPendingOutput()
+        {
+            _outputSwitchCancellation?.Cancel();
+            if (_pendingOutput == null) return;
+            LiveOutputTransition.Reset(_output);
+            _output.SetPlaybackMuted(false);
+            var pending = _pendingOutput;
+            _pendingOutput = null;
+            KeepStandbyOutput(pending);
+        }
+
+        private void KeepStandbyOutput(OutputWindow window)
+        {
+            if (_standbyOutput != null && !ReferenceEquals(_standbyOutput, window))
+                _standbyOutput.CloseForShutdown();
+            window.PauseForStandby();
+            _standbyOutput = window;
+        }
+
+        private async Task SwitchMultiviewOutputAsync(MultiviewSession window, MediaItem item, double seconds, bool paused)
+        {
+            CancelPendingOutput();
+            if (!_output.IsVisible)
+            {
+                window.ReportTransitionFailure("Connect an audience screen to go live");
+                return;
+            }
+
+            using var cancellation = new CancellationTokenSource();
+            _outputSwitchCancellation = cancellation;
+            var outgoing = _output;
+            var incoming = _standbyOutput ?? new OutputWindow();
+            _standbyOutput = null;
+            incoming.LoopEnabled = outgoing.LoopEnabled;
+            _pendingOutput = incoming;
+            try
+            {
+                incoming.SetPlaybackMuted(true);
+                var topLeft = outgoing.PointToScreen(new Point());
+                var bottomRight = outgoing.PointToScreen(new Point(outgoing.ActualWidth, outgoing.ActualHeight));
+                LiveOutputTransition.PlaceBehind(incoming, outgoing, new Rect(topLeft, bottomRight));
+                var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                incoming.WaitForMediaReady(item.FilePath, paused, value => ready.TrySetResult(value));
+                incoming.PlayVideo(item.FilePath, seconds, paused);
+                if (!await ready.Task.WaitAsync(cancellation.Token))
+                    throw new InvalidOperationException("The incoming video did not become ready.");
+
+                var latest = await window.GetPlaybackStateAsync(item.FilePath, cancellation.Token);
+                if (latest.HasValue && (Math.Abs(latest.Value.Position - incoming.PlaybackSeconds) > 1 || latest.Value.Paused != paused))
+                {
+                    var aligned = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    incoming.WaitForMediaReady(item.FilePath, latest.Value.Paused, value => aligned.TrySetResult(value));
+                    if (MultiviewWindow.IsWebItem(item))
+                        incoming.SyncWebPlayback(latest.Value.Position, !latest.Value.Paused);
+                    else
+                        incoming.SyncLocalPlayback(latest.Value.Position, !latest.Value.Paused);
+                    if (!await aligned.Task.WaitAsync(cancellation.Token))
+                        throw new InvalidOperationException("The incoming video could not synchronize with its preview.");
+                }
+
+                cancellation.Token.ThrowIfCancellationRequested();
+                if (!outgoing.IsVisible) throw new InvalidOperationException("The audience screen disconnected.");
+                StopSpotifyLive();
+                outgoing.SetPlaybackMuted(true);
+                incoming.SetPlaybackMuted(false);
+                await LiveOutputTransition.RevealAsync(outgoing, incoming, cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                UnsubscribeOutputLockEvents();
+                _output = incoming;
+                _pendingOutput = null;
+                SubscribeOutputLockEvents();
+                LiveOutputTransition.PlaceBehind(outgoing, incoming, new Rect(topLeft, bottomRight));
+                KeepStandbyOutput(outgoing);
+                OnMediaOutput(item.FilePath, seconds, paused, true);
+                window.SetLive(item.FilePath);
+                _currentLiveView = _mediaView;
+                UpdateGlobalPanels();
+                AdvanceScheduleIfLive(item);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception exception)
+            {
+                AppLog.Write("output", "Multiview output handoff failed; previous output retained.", exception);
+                window.ReportTransitionFailure("Could not switch video; previous output continues");
+            }
+            finally
+            {
+                if (ReferenceEquals(_pendingOutput, incoming) && ReferenceEquals(_outputSwitchCancellation, cancellation))
+                {
+                    LiveOutputTransition.Reset(outgoing);
+                    outgoing.SetPlaybackMuted(false);
+                    _pendingOutput = null;
+                    KeepStandbyOutput(incoming);
+                }
+                if (ReferenceEquals(_outputSwitchCancellation, cancellation))
+                    _outputSwitchCancellation = null;
+            }
+        }
+
+        /// <summary>
+        /// Right-click → Queue on Multiview from the Media view: opens or activates the picker
+        /// and jumps to that video's tile. Links play in the embedded browser; local videos use
+        /// the native media preview. Other media types cannot be shown in Multiview.
+        /// </summary>
+        private void QueueMediaOnMultiview(MediaItem item)
+        {
+            bool isWebLink = item.MediaType == "link"
+                          && (item.FilePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                              || item.FilePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
+            bool isLocalVideo = item.MediaType == "video" && File.Exists(item.FilePath);
+
+            if (!isWebLink && !isLocalVideo)
+            {
+                MessageBox.Show(
+                    "Only videos (local files or web addresses) can be shown in Multiview.\n\n" +
+                    "Pictures, audio and live feeds stay in the Media view.",
+                    "Queue on Multiview", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // Defer until the context menu has closed; otherwise the main window takes focus
+            // back when the menu dismisses and the picker stays behind it.
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Background,
+                new Action(() =>
+                {
+                    if (_multiviewWindow == null)
+                        OpenMultiview();
+
+                    _multiviewWindow?.QueueItem(item);
+                }));
+        }
         private void OptMediaOverlay_Click(object sender, RoutedEventArgs e)
         {
             OverlayTextPopup.PlacementTarget = OptMediaOverlay;
@@ -1571,9 +1942,9 @@ namespace GoPresenter
 
         private void SetEmergencyIndicator(bool active)
         {
-            BtnEmergency.Content    = active ? "🚨  ALERT ACTIVE" : "🚨  Emergency";
+            BtnEmergency.Content    = active ? "ALERT ACTIVE" : "Emergency";
             BtnEmergency.Foreground = active ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xF5, 0x65, 0x65));
-            BtnEmergency.Background = active ? new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C)) : Brushes.Transparent;
+            BtnEmergency.SetResourceReference(Control.BackgroundProperty, active ? "Console.RedMetal" : "Console.BlueMetal");
             TbEmergencyStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
             TbEmergencyStatus.Text  = active
                 ? "An alert is showing on the Confidence Monitor. Use Clear Alert to remove it."
@@ -1660,6 +2031,7 @@ namespace GoPresenter
 
         private void RestorePrimaryPreviewBackground()
         {
+            StopPrimaryWebPreview();
             PrimaryVideoPreview.Visibility = Visibility.Collapsed;
             PrimaryVideoPreview.Stop();
             PrimaryVideoPreview.Close();
@@ -1756,6 +2128,10 @@ namespace GoPresenter
 
         private void StopSecondaryVideo()
         {
+            ++_secondaryWebRequest;
+            if(_previewBar.SecondaryWebPreview.CoreWebView2 != null) _previewBar.SecondaryWebPreview.CoreWebView2.Navigate("about:blank");
+            _previewBar.SecondaryWebPreview.Visibility = Visibility.Collapsed;
+            _previewBar.SecondaryTextContainer.Visibility = Visibility.Visible;
             try
             {
                 SecondaryVideoPreview.Visibility = Visibility.Collapsed;
@@ -1770,10 +2146,49 @@ namespace GoPresenter
             catch { }
         }
 
+        private int _secondaryWebRequest;
+        private double _secondaryWebPosition;
+        private int _secondaryWebState=-1;
+        private long _lastSecondaryWebSync;
+        private async Task ShowSecondaryWebPreviewAsync(string source, double seconds, bool paused)
+        {
+            int request = ++_secondaryWebRequest;
+            _secondaryWebState=-1; _secondaryWebPosition=0;
+            try
+            {
+                var view = _previewBar.SecondaryWebPreview;
+                view.Visibility = Visibility.Visible; _previewBar.SecondaryTextContainer.Visibility = Visibility.Collapsed; SecondaryPreviewBorder.Visibility = Visibility.Collapsed;
+                await view.EnsureCoreWebView2Async(await WebViewRuntime.GetEnvironmentAsync());
+                if(request != _secondaryWebRequest) return;
+                WebViewRuntime.Configure(view.CoreWebView2); view.CoreWebView2.IsMuted = true;
+                view.CoreWebView2.WebMessageReceived-=SecondaryWebStateReceived;
+                view.CoreWebView2.WebMessageReceived+=SecondaryWebStateReceived;
+                view.CoreWebView2.Navigate(YouTubePlayer.CreatePlaybackUri(source,!paused,true,seconds).AbsoluteUri);
+                _mediaProgressTimer.Start();
+            }
+            catch(Exception ex)
+            {
+                if(request != _secondaryWebRequest) return;
+                _previewBar.SecondaryWebPreview.Visibility = Visibility.Collapsed; _previewBar.SecondaryTextContainer.Visibility = Visibility.Visible;
+                TbSecondaryPreviewContent.Text = "Live preview unavailable: " + ex.Message;
+            }
+        }
+        private void SecondaryWebStateReceived(object? sender,Microsoft.Web.WebView2.Core.CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            try {
+                using var json=System.Text.Json.JsonDocument.Parse(e.WebMessageAsJson);var root=json.RootElement;
+                if(root.TryGetProperty("kind",out var kind) && kind.GetString()=="state") {
+                    if(root.TryGetProperty("position",out var position)) _secondaryWebPosition=position.GetDouble();
+                    if(root.TryGetProperty("state",out var state)) _secondaryWebState=state.GetInt32();
+                }
+            } catch { }
+        }
+
         private void StopPrimaryVideo()
         {
             try
             {
+                StopPrimaryWebPreview();
                 PrimaryVideoPreview.Visibility = Visibility.Collapsed;
                 PrimaryVideoPreview.Stop();
                 PrimaryVideoPreview.Close();
@@ -1785,10 +2200,128 @@ namespace GoPresenter
             catch { }
         }
 
+        private void StopPrimaryWebPreview(bool clear = false)
+        {
+            _primaryWebPreviewRequest++;
+
+            try
+            {
+                if (_previewBar.PrimaryWebPreview.CoreWebView2 != null)
+                {
+                    if (clear)
+                    {
+                        _ = _previewBar.PrimaryWebPreview.CoreWebView2.ExecuteScriptAsync(
+                            "window.goPresenterControl && window.goPresenterControl('stop');");
+                        _previewBar.PrimaryWebPreview.CoreWebView2.Navigate("about:blank");
+                        _primaryWebPlayerUri    = null;
+                        _primaryWebNavigatedUri = null;
+                    }
+                    else if (_previewBar.PrimaryWebPreview.Visibility == Visibility.Visible
+                             && !_primaryWebPaused)
+                    {
+                        // Pause, but remember that the operator was playing so returning to the
+                        // same link resumes instead of restarting it.
+                        _primaryWebResumeWhenShown = true;
+                        _primaryWebPaused = true;
+                        _ = _previewBar.PrimaryWebPreview.CoreWebView2.ExecuteScriptAsync(
+                            "window.goPresenterControl && window.goPresenterControl('pause');");
+                    }
+                }
+            }
+            catch { }
+
+            if (clear)
+            {
+                _primaryWebPaused = true;
+                _primaryWebResumeWhenShown = false;
+            }
+
+            _previewBar.PrimaryWebPreview.Visibility = Visibility.Collapsed;
+            _previewBar.PrimaryTextContainer.Visibility = Visibility.Visible;
+        }
+
+        private async Task ShowPrimaryWebPreviewAsync(string filePath)
+        {
+            var request = ++_primaryWebPreviewRequest;
+
+            try
+            {
+                var playbackUri = YouTubePlayer.CreatePlaybackUri(filePath, autoPlay: false, muted: true);
+                var playbackUriText = playbackUri.AbsoluteUri;
+                _primaryWebPlayerUri = playbackUriText;
+
+                _previewBar.PrimaryWebPreview.Visibility = Visibility.Visible;
+                _previewBar.PrimaryTextContainer.Visibility = Visibility.Collapsed;
+                PrimaryPreviewBorder.Visibility = Visibility.Collapsed;
+
+                // Already loaded (perhaps paused behind a picture): just show it again.
+                if (_previewBar.PrimaryWebPreview.CoreWebView2 != null
+                    && string.Equals(_primaryWebNavigatedUri, playbackUriText, StringComparison.Ordinal))
+                {
+                    if (request != _primaryWebPreviewRequest)
+                        return;
+
+                    if (_primaryWebPaused && _primaryWebResumeWhenShown)
+                    {
+                        _primaryWebResumeWhenShown = false;
+                        _primaryWebPaused = false;
+                        _ = _previewBar.PrimaryWebPreview.CoreWebView2.ExecuteScriptAsync(
+                            "window.goPresenterControl && window.goPresenterControl('play');");
+                    }
+                    return;
+                }
+
+                var environment = await WebViewRuntime.GetEnvironmentAsync();
+                await _previewBar.PrimaryWebPreview.EnsureCoreWebView2Async(environment);
+                if (request != _primaryWebPreviewRequest || _previewBar.PrimaryWebPreview.CoreWebView2 == null)
+                    return;
+
+                var webView = _previewBar.PrimaryWebPreview.CoreWebView2;
+                WebViewRuntime.Configure(webView);
+
+                _primaryWebNavigatedUri     = playbackUriText;
+                _primaryWebPaused           = true;
+                _primaryWebResumeWhenShown  = false;
+                webView.Navigate(playbackUriText);
+            }
+            catch (Exception ex)
+            {
+                if (request != _primaryWebPreviewRequest)
+                    return;
+
+                System.Diagnostics.Debug.WriteLine($"Unable to load web preview: {ex.Message}");
+                _previewBar.PrimaryWebPreview.Visibility = Visibility.Collapsed;
+                _previewBar.PrimaryTextContainer.Visibility = Visibility.Visible;
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
+                PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#C5302B"));
+                TbPrimaryPreviewContent.Text = "Unable to load this video link.";
+                TbPrimaryPreviewContent.Foreground = Brushes.White;
+            }
+        }
+
+        private void SendPrimaryWebPreviewCommand(string command, int seconds = 0)
+        {
+            if (_previewBar.PrimaryWebPreview.Visibility != Visibility.Visible
+                || _previewBar.PrimaryWebPreview.CoreWebView2 == null)
+                return;
+
+            if (command == "play")       { _primaryWebPaused = false; _primaryWebResumeWhenShown = false; }
+            else if (command == "pause") { _primaryWebPaused = true;  _primaryWebResumeWhenShown = false; }
+
+            _ = _previewBar.PrimaryWebPreview.CoreWebView2.ExecuteScriptAsync(
+                $"window.goPresenterControl && window.goPresenterControl('{command}', {seconds});");
+        }
+
         // ── Media progress timer ──────────────────────────────────────────────
 
         private void MediaProgressTimer_Tick(object? sender, EventArgs e)
         {
+            if(_previewBar.SecondaryWebPreview.Visibility==Visibility.Visible && _output.IsWebVideoActive && _secondaryWebState is 1 or 2 or 5 && _secondaryFullContent=="MEDIA:"+_output.WebSourcePath &&
+                System.Diagnostics.Stopwatch.GetElapsedTime(_lastSecondaryWebSync).TotalSeconds>=1 &&
+                (Math.Abs(_secondaryWebPosition-_output.PlaybackSeconds)>2 || (_secondaryWebState==2)!=_output.WebPlaybackPaused)) {
+                _lastSecondaryWebSync=System.Diagnostics.Stopwatch.GetTimestamp();
+                _ = _previewBar.SecondaryWebPreview.CoreWebView2?.ExecuteScriptAsync($"window.goPresenterSync && window.goPresenterSync({_output.PlaybackSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {(!_output.WebPlaybackPaused?"true":"false")});");
+            }
             if (_mediaView == null) return;
 
             // Primary preview progress (primary preview IS playing, so read its position directly)
@@ -2125,13 +2658,23 @@ namespace GoPresenter
             if (filePath.StartsWith("dshow://", StringComparison.OrdinalIgnoreCase))
             {
                 StopPrimaryVideo();
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3182CE"));
                 TbPrimaryPreviewContent.Text = "LIVE FEED";
                 TbPrimaryPreviewContent.Foreground = Brushes.White;
             }
+            else if (filePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || filePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                StopPrimaryVideo();
+                PrimaryPreviewBorder.Visibility = Visibility.Collapsed;
+                _previewBar.PrimaryTextContainer.Visibility = Visibility.Collapsed;
+                _previewBar.PrimaryWebPreview.Visibility = Visibility.Visible;
+                _ = ShowPrimaryWebPreviewAsync(filePath);
+            }
             else if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
                 StopPrimaryVideo();
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 try
                 {
                     var brush = new ImageBrush(LoadImage(filePath)) { Stretch = Stretch.Uniform };
@@ -2154,13 +2697,20 @@ namespace GoPresenter
             else
             {
                 StopPrimaryVideo();
+                PrimaryPreviewBorder.Visibility = Visibility.Visible;
                 PrimaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0D1117"));
             }
             UpdateConfidenceNext();
         }
 
-        private void OnMediaOutput(string filePath)
+        private void OnMediaOutput(string filePath) => OnMediaOutput(filePath, -1, false);
+
+        private void OnMediaOutput(string filePath, double startSeconds, bool startPaused,
+            bool preparedOutput = false)
         {
+            if (!preparedOutput) CancelPendingOutput();
+
+            _playbackCoordinator.Activate(filePath);
             EnsureNotBlackout();
             
             _isSecondaryCleared = false;
@@ -2174,9 +2724,21 @@ namespace GoPresenter
                 TbSecondaryPreviewContent.Text = "LIVE FEED (LIVE)";
                 TbSecondaryPreviewContent.Foreground = Brushes.White;
                 _output.ShowText(""); // don't leave the previous slide's text on top of the feed
-                _output.PlayVideo(filePath);
-                _confidenceWindow?.PlayVideo(filePath);
+                if (!preparedOutput) _output.PlayVideo(filePath);
+                if (_confidenceWindow?.IsVisible == true) _confidenceWindow.PlayVideo(filePath);
                 _isLiveFeedPlaying = true;
+            }
+            else if (filePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || filePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                StopSecondaryVideo();
+                SecondaryPreviewBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#C5302B"));
+                TbSecondaryPreviewContent.Text = "";
+                _ = ShowSecondaryWebPreviewAsync(filePath, Math.Max(0,startSeconds), startPaused);
+                TbSecondaryPreviewContent.Foreground = Brushes.White;
+                _output.ShowText("");
+                if (!preparedOutput) _output.PlayVideo(filePath, startSeconds, startPaused);
+                if (_confidenceWindow?.IsVisible == true) _confidenceWindow.PlayVideo(filePath);
+                _isLiveFeedPlaying = false;
             }
             else if (ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif")
             {
@@ -2235,8 +2797,10 @@ namespace GoPresenter
                 _output.ShowText("");
 
                 // The output window gets sole audio ownership and full decode quality.
-                _output.PlayVideo(filePath);
-                _confidenceWindow?.PlayVideo(filePath);
+                // A Multiview Go Live passes the tile's current position so the audience screen
+                // joins the video where the operator is watching, not at 0:00.
+                if (!preparedOutput) _output.PlayVideo(filePath, startSeconds, startPaused);
+                if (_confidenceWindow?.IsVisible == true) _confidenceWindow.PlayVideo(filePath);
 
                 TbSecondaryPreviewContent.Text = "";
             }
@@ -2251,25 +2815,41 @@ namespace GoPresenter
             UpdateOverlayButtonsVisibility();
             UpdateConfidenceLive();
             UpdateConfidenceNext();
+            _multiviewWindow?.SetLive(_output.IsVisible ? filePath : null);
         }
 
         // ── Primary monitor transport controls ────────────────────────────────
 
         private void OnMediaPlay()
         {
-            // Only affects the primary (preview) monitor
+            if (_previewBar.PrimaryWebPreview.Visibility == Visibility.Visible)
+            {
+                SendPrimaryWebPreviewCommand("play");
+                return;
+            }
+
             PrimaryVideoPreview.Play();
         }
 
         private void OnMediaPause()
         {
-            // Only affects the primary (preview) monitor
+            if (_previewBar.PrimaryWebPreview.Visibility == Visibility.Visible)
+            {
+                SendPrimaryWebPreviewCommand("pause");
+                return;
+            }
+
             PrimaryVideoPreview.Pause();
         }
 
         private void OnMediaRewind()
         {
-            // Only affects the primary (preview) monitor
+            if (_previewBar.PrimaryWebPreview.Visibility == Visibility.Visible)
+            {
+                SendPrimaryWebPreviewCommand("seek", -10);
+                return;
+            }
+
             var currentPos = PrimaryVideoPreview.Visibility == Visibility.Visible
                 ? PrimaryVideoPreview.Position
                 : TimeSpan.Zero;
@@ -2283,7 +2863,12 @@ namespace GoPresenter
 
         private void OnMediaForward()
         {
-            // Only affects the primary (preview) monitor
+            if (_previewBar.PrimaryWebPreview.Visibility == Visibility.Visible)
+            {
+                SendPrimaryWebPreviewCommand("seek", 10);
+                return;
+            }
+
             var currentPos = PrimaryVideoPreview.Visibility == Visibility.Visible
                 ? PrimaryVideoPreview.Position
                 : TimeSpan.Zero;
@@ -2295,6 +2880,7 @@ namespace GoPresenter
 
         private void OnMediaPlaySecondary()
         {
+            if(_previewBar.SecondaryWebPreview.Visibility==Visibility.Visible) _ = _previewBar.SecondaryWebPreview.CoreWebView2?.ExecuteScriptAsync("window.goPresenterControl && window.goPresenterControl('play');");
             // Both preview (muted, position tracking) and output (audio owner) resume together
             SecondaryVideoPreview.Play();
             _output.ResumeVideo();
@@ -2303,6 +2889,7 @@ namespace GoPresenter
 
         private void OnMediaPauseSecondary()
         {
+            if(_previewBar.SecondaryWebPreview.Visibility==Visibility.Visible) _ = _previewBar.SecondaryWebPreview.CoreWebView2?.ExecuteScriptAsync("window.goPresenterControl && window.goPresenterControl('pause');");
             // Both preview (muted) and output pause together
             SecondaryVideoPreview.Pause();
             _output.PauseVideo();
@@ -2311,6 +2898,13 @@ namespace GoPresenter
 
         private void OnMediaRewindSecondary()
         {
+            if (_output.IsWebVideoActive)
+            {
+                _ = _previewBar.SecondaryWebPreview.CoreWebView2?.ExecuteScriptAsync("window.goPresenterControl && window.goPresenterControl('seek', -10);");
+                _output.SeekVideo(TimeSpan.FromSeconds(-10));
+                return;
+            }
+
             var currentPos = _output.VideoPosition;
             var targetPos = currentPos > TimeSpan.FromSeconds(10)
                 ? currentPos - TimeSpan.FromSeconds(10)
@@ -2323,6 +2917,13 @@ namespace GoPresenter
 
         private void OnMediaForwardSecondary()
         {
+            if (_output.IsWebVideoActive)
+            {
+                _ = _previewBar.SecondaryWebPreview.CoreWebView2?.ExecuteScriptAsync("window.goPresenterControl && window.goPresenterControl('seek', 10);");
+                _output.SeekVideo(TimeSpan.FromSeconds(10));
+                return;
+            }
+
             var currentPos = _output.VideoPosition;
             var targetPos = currentPos + TimeSpan.FromSeconds(10);
             // Sync both: preview for progress tracking, output for actual playback
@@ -2436,6 +3037,14 @@ namespace GoPresenter
                 BtnLivePrimary_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
+            else if (e.Key == System.Windows.Input.Key.M && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
+            {
+                if (e.OriginalSource is System.Windows.Controls.TextBox)
+                    return;
+
+                OpenMultiview();
+                e.Handled = true;
+            }
             else if (e.Key == System.Windows.Input.Key.B && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control)
             {
                 if (e.OriginalSource is System.Windows.Controls.TextBox)
@@ -2449,7 +3058,7 @@ namespace GoPresenter
                 if (e.OriginalSource is System.Windows.Controls.TextBox)
                     return;
 
-                if (_isSecondaryCleared)
+                if (_isSecondaryCleared && _spotifyLiveDeck == null)
                 {
                     BtnLiveSecondary_Click(this, new RoutedEventArgs());
                 }
@@ -2578,9 +3187,16 @@ namespace GoPresenter
 
         private void BtnClearSecondary_Click(object sender, RoutedEventArgs e)
         {
+            StopSpotifyLive();
+            CancelPendingOutput();
+            ClearSecondaryOutput();
+        }
+
+        private void ClearSecondaryOutput(bool clearFeed = false)
+        {
             bool isOverlay = _isLiveFeedPlaying;
 
-            if (isOverlay && _secondaryFullContent != null && !_secondaryFullContent.StartsWith("MEDIA:", StringComparison.OrdinalIgnoreCase) && !_secondaryFullContent.StartsWith("ANN:", StringComparison.OrdinalIgnoreCase))
+            if (!clearFeed && isOverlay && _secondaryFullContent != null && !_secondaryFullContent.StartsWith("MEDIA:", StringComparison.OrdinalIgnoreCase) && !_secondaryFullContent.StartsWith("ANN:", StringComparison.OrdinalIgnoreCase))
             {
                 // Only clear the text layer; the live feed keeps running.
                 _output.ClearOverlay();
@@ -2605,6 +3221,9 @@ namespace GoPresenter
 
             StopSecondaryVideo();
             _output.Clear();
+            // Clearing the audience screen must also release the Multiview live tile,
+            // otherwise its Go Live button stays disabled and its transport has no target.
+            _multiviewWindow?.SetLive(null);
 
             // Re-apply default theme to output screen and secondary preview
             RestoreSecondaryPreviewBackground();
@@ -2642,6 +3261,8 @@ namespace GoPresenter
 
         private void BtnBlackout_Click(object sender, RoutedEventArgs e)
         {
+            StopSpotifyLive();
+            CancelPendingOutput();
             _isBlackout = !_isBlackout;
             if (_isBlackout)
             {
@@ -2664,6 +3285,7 @@ namespace GoPresenter
         // Snapshot of the live preview taken when blackout starts, restored on resume.
         private Brush? _preBlackoutPreviewBrush;
         private bool _preBlackoutVideoVisible;
+        private bool _preBlackoutWebVisible;
         private bool _hasPreBlackoutSnapshot;
 
         private void UpdateSecondaryPreviewBlackout()
@@ -2674,6 +3296,7 @@ namespace GoPresenter
                 {
                     _preBlackoutPreviewBrush = SecondaryPreviewBorder.Background;
                     _preBlackoutVideoVisible = SecondaryVideoPreview.Visibility == Visibility.Visible;
+                    _preBlackoutWebVisible = _previewBar.SecondaryWebPreview.Visibility==Visibility.Visible;
                     _hasPreBlackoutSnapshot  = true;
                 }
 
@@ -2695,6 +3318,8 @@ namespace GoPresenter
                 TbSecondaryPreviewContent.Foreground = new SolidColorBrush(Color.FromArgb(190, 255, 255, 255));
                 TbSecondaryPreviewContent.FontSize = 13;
                 SecondaryVideoPreview.Visibility = Visibility.Collapsed;
+                _previewBar.SecondaryWebPreview.Visibility=Visibility.Collapsed;
+                _previewBar.SecondaryTextContainer.Visibility=Visibility.Visible;
                 SecondaryPreviewBorder.Visibility = Visibility.Visible;
             }
             catch { }
@@ -2710,6 +3335,7 @@ namespace GoPresenter
                 if (_hasPreBlackoutSnapshot)
                 {
                     SecondaryPreviewBorder.Background = _preBlackoutPreviewBrush;
+                    if(_preBlackoutWebVisible) { _previewBar.SecondaryWebPreview.Visibility=Visibility.Visible;_previewBar.SecondaryTextContainer.Visibility=Visibility.Collapsed;SecondaryPreviewBorder.Visibility=Visibility.Collapsed; }
                     if (_preBlackoutVideoVisible)
                     {
                         SecondaryVideoPreview.Visibility = Visibility.Visible;
@@ -2760,6 +3386,8 @@ namespace GoPresenter
 
         private void EnsureNotBlackout()
         {
+            StopSpotifyLive();
+            CancelPendingOutput();
             if (_isBlackout)
             {
                 _isBlackout = false;
@@ -2856,13 +3484,13 @@ namespace GoPresenter
         /// taking keyboard focus from the operator. Does nothing visible when it is already in place, so it is
         /// safe to call on every status refresh.
         /// </summary>
-        private void ShowFullScreen(Window window, System.Windows.Rect pixelBounds)
+        private void ShowFullScreen(Window window, System.Windows.Rect pixelBounds, bool topmost = true)
         {
             _suppressSnap = true;
             try
             {
                 if (window.WindowState != WindowState.Normal) window.WindowState = WindowState.Normal;
-                window.Topmost = true;
+                if (window.Topmost != topmost) window.Topmost = topmost;
                 DisplayService.PlaceFullScreen(window, pixelBounds);
                 if (!window.IsVisible) window.Show();
                 // The first Show can re-apply WPF's own size; settle on the exact pixels again.
@@ -2913,19 +3541,50 @@ namespace GoPresenter
                 var confidence = LoadMonitorSetting("Confidence");
                 var layout     = ResolveMonitorLayout(displays, control, output, confidence);
 
+                if (_spotifyLiveDisplay is { } activeSpotifyDisplay)
+                {
+                    bool stillConnected = DisplayService.Find(displays, activeSpotifyDisplay.DeviceName, activeSpotifyDisplay.DevicePath) != null;
+                    if (stillConnected && layout.Output is { } assigned && _spotifyLiveDeck is { } deck)
+                    {
+                        KeepSpotifyDeckOnOperatorScreen(deck, layout.Control, assigned);
+                        if (deck.ShowSpotifyOnTv(assigned.PixelBounds))
+                            _spotifyLiveDisplay = assigned;
+                        else
+                            StopSpotifyLive();
+                    }
+                    else
+                        StopSpotifyLive();
+                }
+
+                var outputState = layout.Output == null
+                    ? $"none ({layout.OutputStatus})"
+                    : $"screen {layout.Output.Number} " +
+                      $"{layout.Output.PixelBounds.Width:0}x{layout.Output.PixelBounds.Height:0} " +
+                      $"at {layout.Output.PixelBounds.X:0},{layout.Output.PixelBounds.Y:0} ({layout.Output.DeviceName})";
+                if (outputState != _lastOutputLogState)
+                {
+                    _lastOutputLogState = outputState;
+                    OutputDiagnostics.Write($"Output layout: {outputState}; displays={displays.Count}");
+                }
+
                 RememberMonitorPath("Control", control, layout.Control);
                 RememberMonitorPath("Output", output, layout.Output);
                 RememberMonitorPath("Confidence", confidence, layout.Confidence);
 
                 if (layout.Output != null)
                 {
+                    if (_pendingOutput != null && _outputLockedBounds != layout.Output.PixelBounds)
+                        CancelPendingOutput();
                     _outputLockedBounds = layout.Output.PixelBounds;
-                    ShowFullScreen(_output, _outputLockedBounds);
+                    bool spotifyLive = _spotifyLiveDeck != null;
+                    ShowFullScreen(_output, _outputLockedBounds, topmost: !spotifyLive);
+                    if (!spotifyLive) _ = _output.PrepareForDisplayAsync();
                     SubscribeOutputLockEvents();
                 }
                 else
                 {
                     _outputLockedBounds = System.Windows.Rect.Empty;
+                    CancelPendingOutput();
                     UnsubscribeOutputLockEvents();
                     _output.Topmost = false;
                     _output.Hide();
@@ -2935,14 +3594,18 @@ namespace GoPresenter
                 {
                     if (layout.Confidence != null)
                     {
+                        bool wasVisible = _confidenceWindow.IsVisible;
                         _confidenceLockedBounds = layout.Confidence.PixelBounds;
                         ShowFullScreen(_confidenceWindow, _confidenceLockedBounds);
+                        if (!wasVisible && !_isSecondaryCleared && _secondaryFullContent?.StartsWith("MEDIA:") == true)
+                            _confidenceWindow.PlayVideo(_secondaryFullContent.Substring(6), _output.PlaybackSeconds);
                         SubscribeConfidenceLockEvents();
                     }
                     else
                     {
                         _confidenceLockedBounds = System.Windows.Rect.Empty;
                         UnsubscribeConfidenceLockEvents();
+                        _confidenceWindow.StopVideo();
                         _confidenceWindow.Topmost = false;
                         _confidenceWindow.Hide();
                     }
@@ -2980,7 +3643,7 @@ namespace GoPresenter
             }
             else
             {
-                text = $"Live (Screen {layout.Output.Number})";
+                text = _spotifyLiveDeck != null ? $"Spotify Lyrics (Screen {layout.Output.Number})" : $"Live (Screen {layout.Output.Number})";
                 dot  = Color.FromRgb(0x48, 0xBB, 0x78); // Green
             }
 

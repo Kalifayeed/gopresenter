@@ -12,6 +12,8 @@ namespace GoPresenter.Repositories
         {
             return Col().FindOne(s => s.Key == key)?.Value;
         }
+        public static IReadOnlyDictionary<string,string> GetValues() => Col().FindAll()
+            .GroupBy(setting=>setting.Key).ToDictionary(group=>group.Key,group=>group.Last().Value);
 
         public static void SetValue(string key, string value)
         {

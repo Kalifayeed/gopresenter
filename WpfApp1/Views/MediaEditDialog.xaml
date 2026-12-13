@@ -9,7 +9,7 @@
         MinWidth="480" MinHeight="300"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#1A1A2E"
+        Background="{DynamicResource Console.Navy}"
         WindowStyle="SingleBorderWindow">
 
     <Window.Resources>
@@ -56,67 +56,21 @@
         </Style>
 
         <!-- Action button -->
-        <Style x:Key="ActionBtn" TargetType="Button">
+        <Style x:Key="ActionBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="20,9"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="7"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Icon button -->
-        <Style x:Key="IconBtn" TargetType="Button">
+        <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="14,8"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
     </Window.Resources>
@@ -130,28 +84,34 @@
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="28,24,28,16">
 
-                <!-- ── FILE picker ── -->
-                <TextBlock Text="FILE *" Style="{StaticResource FieldLabel}"/>
+                <!-- ── FILE picker / Link ── -->
+                <TextBlock Text="SOURCE *" Style="{StaticResource FieldLabel}"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="TbFilePath"
                              Grid.Column="0"
                              Style="{StaticResource InputBox}"
-                             IsReadOnly="True"
-                             Background="#0D1117"
-                             Foreground="#8B949E"
-                             ToolTip="Full path to the selected media file"/>
+                             ToolTip="Full path to the selected media file or video link URL"/>
                     <Button x:Name="BtnBrowse"
                             Grid.Column="1"
                             Content="Browse…"
                             Style="{StaticResource IconBtn}"
-                            Background="#2C5282"
+                            Background="{DynamicResource Console.BlueMetal}"
                             Foreground="White"
                             Margin="8,0,0,0"
                             Click="BtnBrowse_Click"/>
+                    <Button x:Name="BtnAddLink"
+                            Grid.Column="2"
+                            Content="Add Link"
+                            Style="{StaticResource IconBtn}"
+                            Background="{DynamicResource Console.BlueMetal}"
+                            Foreground="White"
+                            Margin="8,0,0,0"
+                            Click="BtnAddLink_Click"/>
                 </Grid>
 
                 <!-- ── Display name ── -->
@@ -162,8 +122,8 @@
                          ToolTip="A friendly label shown instead of the filename. Leave blank to use the filename."/>
 
                 <!-- ── Info panel ── -->
-                <Border Background="#131929"
-                        BorderBrush="#2D3748"
+                <Border Background="{DynamicResource Console.Navy}"
+                        BorderBrush="{DynamicResource Console.Steel}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="14,10"
@@ -191,14 +151,14 @@
                                    VerticalAlignment="Center"/>
                         <Border Grid.Row="0" Grid.Column="1"
                                 x:Name="BorderType"
-                                Background="#0F3460"
+                                Background="{DynamicResource Console.Selected}"
                                 CornerRadius="4"
                                 Padding="8,3"
                                 HorizontalAlignment="Left">
                             <TextBlock x:Name="TbDetectedType"
                                        FontFamily="Segoe UI Semibold"
                                        FontSize="12"
-                                       Foreground="#E2E8F0"
+                                       Foreground="{DynamicResource Console.Text}"
                                        Text="—"/>
                         </Border>
 
@@ -214,7 +174,7 @@
                                    Grid.Row="2" Grid.Column="1"
                                    FontFamily="Segoe UI"
                                    FontSize="13"
-                                   Foreground="#A0AEC0"
+                                   Foreground="{DynamicResource Console.Muted}"
                                    VerticalAlignment="Center"
                                    Text="—"/>
 
@@ -240,8 +200,8 @@
                 </Border>
 
                 <!-- ── Hint ── -->
-                <Border Background="#0F3460" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
-                    <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
+                <Border Background="{DynamicResource Console.Selected}" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
+                    <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource Console.Muted}" TextWrapping="Wrap">
                         <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
                         <Run x:Name="RunTip">Click Browse to select a video, image, or audio file. The type is detected automatically from the file extension.</Run>
                     </TextBlock>
@@ -250,7 +210,7 @@
         </ScrollViewer>
 
         <!-- ── Footer: buttons stay visible however small the screen ── -->
-        <Border Grid.Row="1" Background="#151B2E" BorderBrush="#2D3748" BorderThickness="0,1,0,0" Padding="28,12,28,14">
+        <Border Grid.Row="1" Background="#151B2E" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="0,1,0,0" Padding="28,12,28,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -274,8 +234,8 @@
                         Content="Cancel"
                         IsCancel="True"
                         Style="{StaticResource ActionBtn}"
-                        Background="#2D3748"
-                        Foreground="#A0AEC0"
+                        Background="{DynamicResource Console.Steel}"
+                        Foreground="{DynamicResource Console.Muted}"
                         Click="BtnCancel_Click"/>
 
                 <Button Grid.Column="4"
@@ -283,7 +243,7 @@
                         Content="Save"
                         IsDefault="True"
                         Style="{StaticResource ActionBtn}"
-                        Background="#3182CE"
+                        Background="{DynamicResource Console.BlueMetal}"
                         Foreground="White"
                         IsEnabled="False"
                         Click="BtnSave_Click"/>

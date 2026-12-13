@@ -9,7 +9,7 @@
         MinWidth="480" MinHeight="340"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#1A1A2E"
+        Background="{DynamicResource Console.Navy}"
         WindowStyle="SingleBorderWindow">
 
     <Window.Resources>
@@ -55,35 +55,12 @@
         </Style>
 
         <!-- Action button -->
-        <Style x:Key="ActionBtn" TargetType="Button">
+        <Style x:Key="ActionBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="20,9"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="7"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </Window.Resources>
 
@@ -100,7 +77,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                     <RadioButton x:Name="RbText"
                                  Content="Text Announcement"
-                                 Foreground="#E2E8F0"
+                                 Foreground="{DynamicResource Console.Text}"
                                  FontFamily="Segoe UI"
                                  FontSize="14"
                                  IsChecked="True"
@@ -108,7 +85,7 @@
                                  Checked="RbType_Checked"/>
                     <RadioButton x:Name="RbImage"
                                  Content="Image Announcement"
-                                 Foreground="#E2E8F0"
+                                 Foreground="{DynamicResource Console.Text}"
                                  FontFamily="Segoe UI"
                                  FontSize="14"
                                  Checked="RbType_Checked"/>
@@ -155,7 +132,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <Border Background="#0F3460"
+                    <Border Background="{DynamicResource Console.Selected}"
                             CornerRadius="8"
                             Padding="14,10"
                             Margin="0,16,0,0">
@@ -163,9 +140,9 @@
                             <CheckBox x:Name="CbIsActive"
                                       IsChecked="True"
                                       VerticalAlignment="Center"
-                                      Foreground="#E2E8F0"/>
+                                      Foreground="{DynamicResource Console.Text}"/>
                             <TextBlock Text="Show on screen"
-                                       Foreground="#A0AEC0"
+                                       Foreground="{DynamicResource Console.Muted}"
                                        FontFamily="Segoe UI"
                                        FontSize="14"
                                        VerticalAlignment="Center"
@@ -173,8 +150,8 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#0F3460" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
-                        <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#718096" TextWrapping="Wrap">
+                    <Border Background="{DynamicResource Console.Selected}" CornerRadius="6" Padding="12,8" Margin="0,16,0,0">
+                        <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource Console.Muted}" TextWrapping="Wrap">
                             <Run FontWeight="SemiBold" Foreground="#4A90D9">Tip:</Run>
                             <Run>Separate start and end dates with format YYYY-MM-DD. Leave blank for no date restriction.</Run>
                         </TextBlock>
@@ -184,19 +161,19 @@
                 <!-- ── Image Panel ── -->
                 <StackPanel x:Name="PanelImage" Visibility="Collapsed">
                     <TextBlock Text="UPLOAD IMAGE" Style="{StaticResource FieldLabel}"/>
-                    <Border Background="#16213E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="6" Height="250" Cursor="Hand" MouseLeftButtonDown="BtnBrowseImage_Click">
+                    <Border Background="{DynamicResource Console.Panel}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="6" Height="250" Cursor="Hand" MouseLeftButtonDown="BtnBrowseImage_Click">
                         <Grid>
-                            <TextBlock x:Name="TbImagePrompt" Text="Click here to upload an image" Foreground="#A0AEC0" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
+                            <TextBlock x:Name="TbImagePrompt" Text="Click here to upload an image" Foreground="{DynamicResource Console.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="14"/>
                             <Image x:Name="ImgPreview" Stretch="Uniform" Margin="4"/>
                         </Grid>
                     </Border>
-                    <Button x:Name="BtnClearImage" Content="Clear Image" Style="{StaticResource ActionBtn}" Background="#742A2A" Foreground="#E2E8F0" Margin="0,16,0,0" HorizontalAlignment="Left" Click="BtnClearImage_Click" Visibility="Collapsed"/>
+                    <Button x:Name="BtnClearImage" Content="Clear Image" Style="{StaticResource ActionBtn}" Background="{DynamicResource Console.RedMetal}" Foreground="{DynamicResource Console.Text}" Margin="0,16,0,0" HorizontalAlignment="Left" Click="BtnClearImage_Click" Visibility="Collapsed"/>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
         <!-- ── Footer: buttons stay visible however small the screen ── -->
-        <Border Grid.Row="1" Background="#151B2E" BorderBrush="#2D3748" BorderThickness="0,1,0,0" Padding="28,12,28,14">
+        <Border Grid.Row="1" Background="#151B2E" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="0,1,0,0" Padding="28,12,28,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -219,15 +196,15 @@
                         x:Name="BtnCancel"
                         Content="Cancel"
                         Style="{StaticResource ActionBtn}"
-                        Background="#2D3748"
-                        Foreground="#A0AEC0"
+                        Background="{DynamicResource Console.Steel}"
+                        Foreground="{DynamicResource Console.Muted}"
                         Click="BtnCancel_Click"/>
 
                 <Button Grid.Column="4"
                         x:Name="BtnSave"
                         Content="Save Announcement"
                         Style="{StaticResource ActionBtn}"
-                        Background="#3182CE"
+                        Background="{DynamicResource Console.BlueMetal}"
                         Foreground="White"
                         Click="BtnSave_Click"/>
             </Grid>

@@ -22,6 +22,7 @@ namespace GoPresenter
         private string? _reference;
 
         private bool _allowClose;
+        private double _startSeconds;
 
         /// <summary>
         /// Closes the window for good (application exit). Any other close request — Alt+F4 or a stray
@@ -42,6 +43,10 @@ namespace GoPresenter
         public ConfidenceWindow()
         {
             InitializeComponent();
+            VideoView.MediaOpened += (_, _) =>
+            {
+                if (_startSeconds > 0) VideoView.Position = TimeSpan.FromSeconds(_startSeconds);
+            };
             ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
             _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _clockTimer.Tick += (s, e) => ClockText.Text = DateTime.Now.ToString("HH:mm:ss");
@@ -135,8 +140,9 @@ namespace GoPresenter
             }
         }
 
-        public void PlayVideo(string filePath)
+        public void PlayVideo(string filePath, double startSeconds = 0)
         {
+            _startSeconds = Math.Max(0, startSeconds);
             SetBackground(null);
             // Live capture feeds (dshow://) are rendered by VLC on the output only.
             if (filePath.StartsWith("dshow://", StringComparison.OrdinalIgnoreCase)) return;

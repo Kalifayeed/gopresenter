@@ -4,39 +4,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
-             Background="#0F1623"
+             Background="{DynamicResource Console.Navy}"
              d:DesignHeight="450" d:DesignWidth="300">
     <UserControl.Resources>
         <!-- ── Small icon button (schedule row actions) ── -->
-        <Style x:Key="SmallIconBtn" TargetType="Button">
+        <Style x:Key="SmallIconBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="12"/>
             <Setter Property="Padding"         Value="6,4"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="4"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.80"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.60"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.30"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- ── Schedule list item ── -->
@@ -77,14 +54,14 @@
         </Grid.RowDefinitions>
 
         <!-- Schedule header -->
-        <Border Grid.Row="0" Background="#16213E" Padding="12,10"
-                BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Background="{DynamicResource Console.Header}" Padding="12,7"
+                BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBlock Text="SCHEDULE" FontFamily="Segoe UI Semibold" FontSize="12"
-                               Foreground="#A0AEC0" VerticalAlignment="Center" FontWeight="Bold"/>
-                    <Border x:Name="ScheduleCountBadge" Background="#0F3460" CornerRadius="8"
+                               Foreground="{DynamicResource Console.Muted}" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <Border x:Name="ScheduleCountBadge" Background="{DynamicResource Console.Selected}" CornerRadius="8"
                             Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TbScheduleCount" Text="0" FontFamily="Segoe UI Semibold"
                                    FontSize="11" Foreground="#4A90D9"/>
@@ -92,17 +69,17 @@
                 </StackPanel>
                 <Button DockPanel.Dock="Right" Content="Clear All"
                         Style="{StaticResource SmallIconBtn}"
-                        Background="#2D3748" Foreground="#A0AEC0"
+                        Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Muted}"
                         ToolTip="Remove every item from the schedule"
                         Click="BtnClearSchedule_Click"/>
                 <Button DockPanel.Dock="Right" Content="💾"
                         Style="{StaticResource SmallIconBtn}"
-                        Background="#2D3748" Foreground="#A0AEC0" Margin="0,0,6,0"
+                        Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Muted}" Margin="0,0,6,0"
                         ToolTip="Save this schedule to a file"
                         Click="BtnSaveSchedule_Click"/>
                 <Button DockPanel.Dock="Right" Content="📂"
                         Style="{StaticResource SmallIconBtn}"
-                        Background="#2D3748" Foreground="#A0AEC0" Margin="0,0,6,0"
+                        Background="{DynamicResource Console.Steel}" Foreground="{DynamicResource Console.Muted}" Margin="0,0,6,0"
                         ToolTip="Open a saved schedule"
                         Click="BtnOpenSchedule_Click"/>
             </DockPanel>
@@ -177,7 +154,7 @@
 
                             <!-- Set background image -->
                             <Button Content="🖼" Style="{StaticResource SmallIconBtn}"
-                                    Background="Transparent" Foreground="#A0AEC0"
+                                    Background="Transparent" Foreground="{DynamicResource Console.Muted}"
                                     Margin="0,0,2,0" Padding="2,0"
                                     ToolTip="Set background image for this item"
                                     Tag="{Binding}"
@@ -205,12 +182,12 @@
                             </Button>
 
                             <Button Content="↑" Style="{StaticResource SmallIconBtn}"
-                                    Background="Transparent" Foreground="#A0AEC0"
+                                    Background="Transparent" Foreground="{DynamicResource Console.Muted}"
                                     Margin="0,0,2,0" Padding="2,0"
                                     Tag="{Binding}"
                                     Click="BtnScheduleMoveUp_Click"/>
                             <Button Content="↓" Style="{StaticResource SmallIconBtn}"
-                                    Background="Transparent" Foreground="#A0AEC0"
+                                    Background="Transparent" Foreground="{DynamicResource Console.Muted}"
                                     Margin="0,0,6,0" Padding="2,0"
                                     Tag="{Binding}"
                                     Click="BtnScheduleMoveDown_Click"/>

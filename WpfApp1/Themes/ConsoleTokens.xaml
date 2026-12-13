@@ -1,0 +1,72 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:p="clr-namespace:GoPresenter.Helpers">
+    <SolidColorBrush x:Key="Console.Navy" Color="#0B1631"/>
+    <SolidColorBrush x:Key="Console.Display" Color="#101F42"/>
+    <SolidColorBrush x:Key="Console.Panel" Color="#142849"/>
+    <SolidColorBrush x:Key="Console.Row" Color="#172C50"/>
+    <SolidColorBrush x:Key="Console.Selected" Color="#295495"/>
+    <SolidColorBrush x:Key="Console.Steel" Color="#6883A6"/>
+    <SolidColorBrush x:Key="Console.Silver" Color="#C4C9D1"/>
+    <SolidColorBrush x:Key="Console.Chrome" Color="#E7EBF1"/>
+    <SolidColorBrush x:Key="Console.Edge" Color="#626C7B"/>
+    <SolidColorBrush x:Key="Console.Text" Color="#F1F6FF"/>
+    <SolidColorBrush x:Key="Console.Muted" Color="#B1C6E0"/>
+    <SolidColorBrush x:Key="Console.Ink" Color="#17263C"/>
+    <SolidColorBrush x:Key="Console.Shadow" Color="#080F1E"/>
+    <SolidColorBrush x:Key="Console.Focus" Color="#A8DEFF"/>
+    <SolidColorBrush x:Key="Console.Success" Color="#8FE0AC"/>
+    <SolidColorBrush x:Key="Console.Warning" Color="#FFDB89"/>
+    <SolidColorBrush x:Key="Console.Alert" Color="#FFACAC"/>
+    <FontFamily x:Key="Console.Font">Segoe UI</FontFamily>
+    <FontFamily x:Key="Console.DigitalFont">Consolas</FontFamily>
+    <Thickness x:Key="Console.ButtonPadding">10,4</Thickness>
+    <Thickness x:Key="Console.PanelPadding">12</Thickness>
+    <CornerRadius x:Key="Console.Radius">6</CornerRadius>
+    <CornerRadius x:Key="Console.Round">24</CornerRadius>
+    <sys:Double x:Key="Console.ControlHeight">28</sys:Double>
+    <LinearGradientBrush x:Key="Console.Metal" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#E7EBF1" Offset=".46"/>
+        <GradientStop Color="#C4CDD9" Offset=".52"/>
+        <GradientStop Color="#8999AD" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.BlueMetal" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#628CC9" Offset="0"/>
+        <GradientStop Color="#315B99" Offset=".45"/>
+        <GradientStop Color="#23477E" Offset=".51"/>
+        <GradientStop Color="#11274D" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.Header" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#385780" Offset="0"/>
+        <GradientStop Color="#193B78" Offset=".48"/>
+        <GradientStop Color="#101F42" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.Housing" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#647996" Offset="0"/>
+        <GradientStop Color="#344B6D" Offset=".08"/>
+        <GradientStop Color="#1A3154" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.LCD" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#080F1E" Offset="0"/>
+        <GradientStop Color="#101F42" Offset=".2"/>
+        <GradientStop Color="#1D3D69" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.RedMetal" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#B94343" Offset="0"/>
+        <GradientStop Color="#852D35" Offset=".52"/>
+        <GradientStop Color="#491621" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.Gloss" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#45FFFFFF" Offset="0"/>
+        <GradientStop Color="#0BFFFFFF" Offset=".45"/>
+        <GradientStop Color="#10000000" Offset=".51"/>
+        <GradientStop Color="#39000000" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Console.Bevel" StartPoint="0,0" EndPoint="0.7,1">
+        <GradientStop Color="#E7EBF1" Offset="0"/>
+        <GradientStop Color="#91A5BF" Offset=".55"/>
+        <GradientStop Color="#42546D" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>

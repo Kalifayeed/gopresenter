@@ -69,19 +69,12 @@ namespace GoPresenter.Views
 
         private static void ResetButton(Button btn)
         {
-            btn.Background = Brushes.Transparent;
-            btn.Foreground = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)); // #718096 muted
-            btn.BorderBrush = Brushes.Transparent;
-            btn.BorderThickness = new Thickness(0, 0, 0, 2);
+            GoPresenter.Helpers.ConsoleAppearance.SetIsActive(btn, false);
         }
 
         private static void SetActiveButton(Button btn)
         {
-            // ProPresenter-style: bright foreground + accent bottom border
-            btn.Background = new SolidColorBrush(Color.FromArgb(30, 0x3B, 0x82, 0xF6)); // subtle blue tint
-            btn.Foreground = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)); // #E2E8F0 near-white
-            btn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)); // #3B82F6 blue
-            btn.BorderThickness = new Thickness(0, 0, 0, 2);
+            GoPresenter.Helpers.ConsoleAppearance.SetIsActive(btn, true);
         }
 
         private MainWindow? FindMainWindow()

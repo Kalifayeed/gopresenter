@@ -6,40 +6,17 @@
              xmlns:views="clr-namespace:GoPresenter.Views"
              mc:Ignorable="d"
              PreviewKeyDown="UserControl_PreviewKeyDown"
-             Background="#1A1A2E">
+             Background="{DynamicResource Console.Navy}">
 
     <UserControl.Resources>
 
         <!-- ── Icon button (toolbar) ── -->
-        <Style x:Key="IconBtn" TargetType="Button">
+        <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource Console.Button}">
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="FontSize"        Value="13"/>
             <Setter Property="Padding"         Value="14,7"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- ── Search box (Underline style) ── -->
@@ -86,7 +63,7 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="#1E293B"
+                                BorderBrush="{DynamicResource Console.Panel}"
                                 BorderThickness="0,0,0,1"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
@@ -116,7 +93,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════════  LEFT: announcement list  ══════════════════ -->
-        <Grid Grid.Column="0" Background="#131929">
+        <Grid Grid.Column="0" Background="{DynamicResource Console.Navy}">
             <Grid.RowDefinitions>
                 <!-- Schedule Container -->
                 <RowDefinition Height="260" MinHeight="100"/>
@@ -131,7 +108,7 @@
 
             <!-- Schedule Container -->
             <ContentControl x:Name="ScheduleContainer" Grid.Row="0"/>
-            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="#0D1117" Cursor="SizeNS"/>
+            <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource Console.Shadow}" Cursor="SizeNS"/>
 
             <!-- Section Nav Bar -->
             <views:SectionNavBar ActiveSection="Announcements" Grid.Row="2"/>
@@ -140,12 +117,12 @@
             <Popup x:Name="AnnouncementsPopup"
                    StaysOpen="False"
                    Placement="Bottom">
-                <Border Background="#1A1A2E" BorderBrush="#2D3748" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
+                <Border Background="{DynamicResource Console.Navy}" BorderBrush="{DynamicResource Console.Steel}" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,4,0,0">
                     <StackPanel MinWidth="130">
                         <Button x:Name="BtnAdd"
                                 Content="＋ Add"
                                 Background="Transparent"
-                                Foreground="#E2E8F0"
+                                Foreground="{DynamicResource Console.Text}"
                                 BorderThickness="0"
                                 Padding="12,8"
                                 HorizontalContentAlignment="Left"
@@ -153,7 +130,7 @@
                         <Button x:Name="BtnEdit"
                                 Content="✎ Edit"
                                 Background="Transparent"
-                                Foreground="#E2E8F0"
+                                Foreground="{DynamicResource Console.Text}"
                                 BorderThickness="0"
                                 Padding="12,8"
                                 HorizontalContentAlignment="Left"
@@ -173,14 +150,14 @@
             </Popup>
 
             <!-- Search -->
-            <Border Grid.Row="3" Background="#16213E"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,1"
+            <Border Grid.Row="3" Background="{DynamicResource Console.Panel}"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,1,0,1"
                     Padding="12,5">
                 <DockPanel LastChildFill="True" VerticalAlignment="Center">
                     <TextBlock Text="Title"
                                FontFamily="Segoe UI Semibold"
                                FontSize="12"
-                               Foreground="#A0AEC0"
+                               Foreground="{DynamicResource Console.Muted}"
                                VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
                     <TextBox x:Name="TbSearch"
@@ -210,7 +187,7 @@
                                 <Grid>
                                     <!-- Text announcements show their message; picture ones are covered by the image -->
                                     <TextBlock Text="{Binding Body}" Margin="4,3"
-                                               FontFamily="Segoe UI" FontSize="8" Foreground="#A0AEC0"
+                                               FontFamily="Segoe UI" FontSize="8" Foreground="{DynamicResource Console.Muted}"
                                                TextWrapping="Wrap" TextTrimming="WordEllipsis" TextAlignment="Center"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Image Source="{Binding Thumbnail, IsAsync=True}" Stretch="UniformToFill"
@@ -220,7 +197,7 @@
                             <StackPanel Margin="5,3,5,4">
                                 <TextBlock Text="{Binding Title}"
                                            FontFamily="Segoe UI Semibold" FontSize="10.5"
-                                           Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
+                                           Foreground="{DynamicResource Console.Text}" TextTrimming="CharacterEllipsis"/>
                                 <DockPanel Margin="0,2,0,0" LastChildFill="True">
                                     <!-- Active badge -->
                                     <Border DockPanel.Dock="Left" CornerRadius="3" Padding="3,0" VerticalAlignment="Center">
@@ -241,7 +218,7 @@
                                     <!-- Date range -->
                                     <TextBlock Text="{Binding DateRangeDisplay}"
                                                FontFamily="Segoe UI" FontSize="8.5"
-                                               Foreground="#718096" Margin="4,0,0,0"
+                                               Foreground="{DynamicResource Console.Muted}" Margin="4,0,0,0"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
                             </StackPanel>
@@ -251,13 +228,13 @@
             </ListBox>
 
             <!-- Tabs -->
-            <Border Grid.Row="5" Background="#0D1117" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#1E293B">
+            <Border Grid.Row="5" Background="{DynamicResource Console.Shadow}" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Console.Panel}">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <RadioButton x:Name="RbTabPicture" Content="Picture" IsChecked="True" Checked="RbMediaType_Checked"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="11" Margin="0,0,2,0" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
                         <RadioButton.Template>
                             <ControlTemplate TargetType="RadioButton">
-                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="12,4">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -273,10 +250,10 @@
                         </RadioButton.Template>
                     </RadioButton>
                     <RadioButton x:Name="RbTabText" Content="Text" Checked="RbMediaType_Checked"
-                                 Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="11" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
+                                 Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="11" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}">
                         <RadioButton.Template>
                             <ControlTemplate TargetType="RadioButton">
-                                <Border x:Name="Bd" Background="#1E293B" CornerRadius="3" Padding="12,4">
+                                <Border x:Name="Bd" Background="{DynamicResource Console.Panel}" CornerRadius="3" Padding="12,4">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -295,8 +272,8 @@
             </Border>
 
             <!-- Status bar + quick Add / Edit / Delete -->
-            <Border Grid.Row="6" Background="#16213E"
-                    BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+            <Border Grid.Row="6" Background="{DynamicResource Console.Panel}"
+                    BorderBrush="{DynamicResource Console.Panel}" BorderThickness="0,1,0,0"
                     Padding="12,6">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -316,7 +293,7 @@
         </Grid>
 
         <!-- ══════════════════  RIGHT: detail  ══════════════════ -->
-        <Grid Grid.Column="1" Background="#1A1A2E">
+        <Grid Grid.Column="1" Background="{DynamicResource Console.Navy}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="240"/>
@@ -353,8 +330,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <Border Background="#2D3748" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
+                            <Border Background="{DynamicResource Console.Steel}" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
+                                <TextBlock Text="PREVIEW (PRIMARY)" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,0">
                                 <StackPanel>
@@ -369,7 +346,7 @@
                                     <TextBlock x:Name="TbDetailBody"
                                                FontFamily="Segoe UI"
                                                FontSize="16"
-                                               Foreground="#CBD5E0"
+                                               Foreground="{DynamicResource Console.Text}"
                                                TextWrapping="Wrap"
                                                LineHeight="26"/>
                                     <TextBlock x:Name="TbDetailDateRange"
@@ -382,7 +359,7 @@
                             </ScrollViewer>
                         </Grid>
 
-                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="#1E293B" Cursor="SizeWE"/>
+                        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="{DynamicResource Console.Panel}" Cursor="SizeWE"/>
 
                         <!-- Secondary Column -->
                         <Grid Grid.Column="2" x:Name="SecondaryPanelGrid">
@@ -391,7 +368,7 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border Background="#2C5282" Padding="12,6" CornerRadius="4,4,0,0" Margin="0,0,0,8">
-                                <TextBlock Text="LIVE (SECONDARY)" Foreground="#E2E8F0" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
+                                <TextBlock Text="LIVE (SECONDARY)" Foreground="{DynamicResource Console.Text}" FontFamily="Segoe UI Semibold" FontSize="10.5" HorizontalAlignment="Center"/>
                             </Border>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,0">
                                 <StackPanel>
@@ -406,7 +383,7 @@
                                     <TextBlock x:Name="TbDetailBodySecondary"
                                                FontFamily="Segoe UI"
                                                FontSize="16"
-                                               Foreground="#CBD5E0"
+                                               Foreground="{DynamicResource Console.Text}"
                                                TextWrapping="Wrap"
                                                LineHeight="26"/>
                                     <TextBlock x:Name="TbDetailDateRangeSecondary"
