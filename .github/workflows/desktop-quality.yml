@@ -25,14 +25,14 @@ jobs:
       - name: Publish portable candidate
         shell: pwsh
         run: ./GoPresenterSetup/Build-Portable.ps1 -ReleaseRoot '${{ runner.temp }}/GoPresenter-releases' -SkipChecks
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
           path: |
             artifacts/test-results/*.trx
             artifacts/test-results/*.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: portable-candidate
           path: ${{ runner.temp }}/GoPresenter-releases
