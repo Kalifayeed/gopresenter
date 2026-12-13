@@ -110,7 +110,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="GoPresenter.Tests" />
     <InternalsVisibleTo Include="GoPresenter.StartupProbe" />
-    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
     <!-- Multi-screen support -->
     <PackageReference Include="WpfScreenHelper" Version="2.1.0" />
 
