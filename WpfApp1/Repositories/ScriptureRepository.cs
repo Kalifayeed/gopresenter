@@ -275,7 +275,7 @@ namespace GoPresenter.Repositories
             migrateCmd.Transaction = tx;
             
             string caseStatement = """
-                CASE book
+                CASE book COLLATE NOCASE
                     WHEN 'Gen' THEN 'Genesis'
                     WHEN 'Exo' THEN 'Exodus'
                     WHEN 'Lev' THEN 'Leviticus'

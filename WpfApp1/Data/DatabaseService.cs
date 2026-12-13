@@ -78,6 +78,8 @@ namespace GoPresenter.Data
             }
 
             SchemaMigration.Apply(_sqlite, CreateSqliteSchema);
+            if (RepairPhilippiansBookName(_sqlite))
+                RebuildFts5Index(_sqlite);
 
             // ── LiteDB ────────────────────────────────────────────────────────
             _liteDb = new LiteDatabase(LiteDbPath);
@@ -104,6 +106,24 @@ namespace GoPresenter.Data
                     }
                 }
             });
+        }
+
+        internal static bool RepairPhilippiansBookName(SqliteConnection connection)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE ScriptureVerses
+                SET Book = 'Philippians'
+                WHERE Book COLLATE NOCASE = 'php'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM ScriptureVerses AS canonical
+                    WHERE canonical.Book = 'Philippians'
+                      AND canonical.Translation = ScriptureVerses.Translation
+                      AND canonical.Chapter = ScriptureVerses.Chapter
+                      AND canonical.Verse = ScriptureVerses.Verse
+                  );
+                """;
+            return command.ExecuteNonQuery() > 0;
         }
 
         /// <summary>
