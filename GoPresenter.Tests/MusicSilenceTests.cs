@@ -17,7 +17,7 @@ public sealed class MusicSilenceTests
         try { var bounds=MusicSilence.Analyze(path); Assert.Equal(0,bounds.Start); Assert.InRange(bounds.End,2.99,3.01); }
         finally { File.Delete(path); }
     }
-    [Fact]
+    [AudioEndpointFact]
     public async Task RepeatEnablesAutomaticMixingAndOverlapsAudibleParts()
     {
         string a=Wave(.5,6,2), b=Wave(1,6,2);

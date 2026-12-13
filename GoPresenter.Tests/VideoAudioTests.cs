@@ -10,7 +10,7 @@ namespace GoPresenter.Tests;
 [Collection("DesktopMedia")]
 public sealed class VideoAudioTests
 {
-    [Fact]
+    [AudioEndpointFact(AudioEndpointFactAttribute.Requirement.NamedVideo)]
     public void NamedVideoOutputUsesItsDeviceAndKeepsSeekPauseAndDefaultSwitchWorking()
     {
         Exception? failure=null;

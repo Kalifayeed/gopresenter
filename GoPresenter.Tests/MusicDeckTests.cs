@@ -61,7 +61,7 @@ public class MusicQueueTests
 [Collection("DesktopMedia")]
 public class MusicDeckTests
 {
-    [Fact]
+    [AudioEndpointFact]
     public void ShortIncomingTrackCapsLongCrossfadeInsteadOfEndingBeforePromotion()
     {
         string a = Silence(6), b = Silence(2);
@@ -74,7 +74,7 @@ public class MusicDeckTests
         }
         finally { session.Stop(); File.Delete(a); File.Delete(b); }
     }
-    [Fact]
+    [AudioEndpointFact]
     public void AutomaticOverlapCanPauseResumeAndPromoteWithoutExternalNextHandler()
     {
         string a = Silence(6), b = Silence(6);
@@ -93,7 +93,7 @@ public class MusicDeckTests
         }
         finally { session.Stop(); File.Delete(a); File.Delete(b); }
     }
-    [Fact]
+    [AudioEndpointFact]
     public void AutoNextOffStopsAtEndAndManualNextStillWorks()
     {
         string a = Silence(2), b = Silence(4);
@@ -108,7 +108,7 @@ public class MusicDeckTests
         }
         finally { session.Stop(); File.Delete(a); File.Delete(b); }
     }
-    [Fact]
+    [AudioEndpointFact]
     public void QueuedNextOverridesOrderAndStopCancelsBothDecks()
     {
         string a = Silence(8), b = Silence(8), c = Silence(8);
@@ -125,7 +125,7 @@ public class MusicDeckTests
         }
         finally { session.Stop(); File.Delete(a); File.Delete(b); File.Delete(c); }
     }
-    [Fact]
+    [AudioEndpointFact(AudioEndpointFactAttribute.Requirement.NamedMusic)]
     public void DeviceLossDuringMixPausesWithoutAutomaticReconnectResume()
     {
         var devices = MusicAudioDevices.Enumerate(); var device = devices.First(d => d.Id.Length > 0);
@@ -145,7 +145,7 @@ public class MusicDeckTests
         }
         finally { session.Stop(); File.Delete(a); File.Delete(b); }
     }
-    [Fact]
+    [AudioEndpointFact]
     public void QueueEditsPreserveActivePlaybackAndRemapTheNextTrack()
     {
         using var session = new MusicSession { AutoAdvance = false, Repeat = MusicRepeatMode.Off };

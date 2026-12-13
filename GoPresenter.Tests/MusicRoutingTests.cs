@@ -72,7 +72,7 @@ public class MusicRoutingTests
         Assert.Throws<ArgumentException>(() => player.SelectOutput("not-an-id", "bad device"));
     }
 
-    [Fact]
+    [AudioEndpointFact(AudioEndpointFactAttribute.Requirement.NamedMusic)]
     public void NamedRouteIsVerifiedAndDisconnectionRequiresExplicitResume()
     {
         var devices = MusicAudioDevices.Enumerate();
@@ -104,7 +104,7 @@ public class MusicRoutingTests
         finally { player.Stop(); File.Delete(path); }
     }
 
-    [Fact]
+    [AudioEndpointFact(AudioEndpointFactAttribute.Requirement.DefaultAndNamedMusic)]
     public void RoutingAndReplayGainChangesRetainPlaybackAndNewPlayCancelsFadeStop()
     {
         var devices = MusicAudioDevices.Enumerate();

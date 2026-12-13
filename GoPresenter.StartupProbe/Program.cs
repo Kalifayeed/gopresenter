@@ -2,6 +2,7 @@ using System.Windows;
 using System.IO;
 using System.Text;
 using GoPresenter.Helpers;
+using NAudio.CoreAudioApi;
 
 internal static class Program
 {
@@ -15,6 +16,12 @@ internal static class Program
         if (args.Length == 2 && args[0] == "--console-layout-check") return ConsoleUiProbe.Run(args[1], false);
         if(args.Length==1 && args[0]=="--video-web-route-check")
         {
+            var endpoints = GetVideoProbeEndpoints();
+            if (endpoints.Length == 0)
+            {
+                Console.WriteLine("Skipped WebView audio routing probe: Windows has no named render endpoints.");
+                return 0;
+            }
             var app = new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
             var browser=new Microsoft.Web.WebView2.Wpf.WebView2();
             var webProbeWindow=new Window { Content=browser,Width=100,Height=100,Left=-10000,Top=-10000,WindowStartupLocation=WindowStartupLocation.Manual,ShowActivated=false,ShowInTaskbar=false };
@@ -26,7 +33,7 @@ internal static class Program
                     var environment=await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null,data,options);
                     await browser.EnsureCoreWebView2Async(environment);
                     VideoAudioRouting.Attach(browser.CoreWebView2);
-                    foreach (var endpoint in GetVideoProbeEndpoints())
+                    foreach (var endpoint in endpoints)
                     {
                         VideoAudioRouting.UseForProbe(endpoint);
                         try
@@ -54,6 +61,12 @@ internal static class Program
         }
         if(args.Length==1 && args[0]=="--video-policy-check")
         {
+            var targets = GetVideoProbeEndpoints();
+            if (targets.Length == 0 || !HasDefaultAudioEndpoint())
+            {
+                Console.WriteLine("Skipped Windows audio policy probe: requires default and named render endpoints.");
+                return 0;
+            }
             var app = new Application();
             using var audio = new NAudio.Wave.WasapiOut(NAudio.CoreAudioApi.AudioClientShareMode.Shared,100);
             audio.Init(new NAudio.Wave.SilenceProvider(NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(48000,2))); audio.Volume=0; audio.Play();
@@ -61,7 +74,7 @@ internal static class Program
             uint pid=(uint)Environment.ProcessId;
             string? previous=ProcessAudioPolicy.Get(pid,1);
             Console.WriteLine("Read process output preference successfully: " + (previous??"default"));
-            foreach (var target in GetVideoProbeEndpoints())
+            foreach (var target in targets)
             {
                 var changed = false;
                 try
@@ -157,7 +170,7 @@ internal static class Program
         var application = new Application();
         var window = new Window { ShowInTaskbar = false, ShowActivated = false, Opacity = 0, Width = 1, Height = 1 };
         window.Show();
-        Console.WriteLine("WPF startup initialized; creating audio player.");
+        Console.WriteLine("WPF startup initialized.");
         var startupTimer = System.Diagnostics.Stopwatch.StartNew();
         var output = new GoPresenter.OutputWindow();
         if (System.Diagnostics.Process.GetCurrentProcess().Modules.Cast<System.Diagnostics.ProcessModule>()
@@ -165,6 +178,15 @@ internal static class Program
             throw new InvalidOperationException("The output window loaded the capture engine during startup.");
         Console.WriteLine($"Output window initialized in {startupTimer.Elapsed.TotalMilliseconds:F0} ms without loading the capture engine.");
         output.CloseForShutdown();
+        if (HasDefaultAudioEndpoint()) CheckSilentPlayback();
+        else Console.WriteLine("Skipped silent playback probe: Windows has no default render endpoint.");
+        window.Close();
+        application.Shutdown();
+        return 0;
+    }
+
+    private static void CheckSilentPlayback()
+    {
         string sample = Path.Combine(Path.GetTempPath(), "GoPresenter-silent-probe-" + Guid.NewGuid().ToString("N") + ".wav");
         try
         {
@@ -199,17 +221,20 @@ internal static class Program
             Console.WriteLine("WPF audio initialization, silent playback, tone, seek and volume operations completed.");
         }
         finally { File.Delete(sample); }
-        window.Close();
-        application.Shutdown();
-        return 0;
     }
 
-    private static IEnumerable<VideoAudioDevice> GetVideoProbeEndpoints()
+    private static bool HasDefaultAudioEndpoint()
     {
-        using var enumerator = new NAudio.CoreAudioApi.MMDeviceEnumerator();
-        using var endpoint = enumerator.GetDefaultAudioEndpoint(
-            NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Multimedia);
-        string defaultId = endpoint.ID;
+        using var enumerator = new MMDeviceEnumerator();
+        return enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+    }
+
+    private static VideoAudioDevice[] GetVideoProbeEndpoints()
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        using var endpoint = enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)
+            ? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia) : null;
+        string? defaultId = endpoint?.ID;
         return VideoAudioRouting.Enumerate().Where(device => device.Id.Length > 0)
             .OrderByDescending(device => device.Id.Equals(defaultId, StringComparison.OrdinalIgnoreCase)).ToArray();
     }

@@ -26,8 +26,11 @@ if (-not $probe.WaitForExit(60000)) {
     throw 'WPF startup probe timed out.'
 }
 $probe.WaitForExit()
-if ($probe.ExitCode -ne 0) { throw "WPF startup probe failed with exit code $($probe.ExitCode)." }
 Get-Content -LiteralPath (Join-Path $resultsDirectory 'startup-probe.stdout.log')
+if ($probe.ExitCode -ne 0) {
+    Get-Content -LiteralPath (Join-Path $resultsDirectory 'startup-probe.stderr.log')
+    throw "WPF startup probe failed with exit code $($probe.ExitCode)."
+}
 $deckCheck = Start-Process -FilePath $probeExe -ArgumentList '--music-deck-close-check' -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $resultsDirectory 'music-deck-close.stdout.log') `
     -RedirectStandardError (Join-Path $resultsDirectory 'music-deck-close.stderr.log')
@@ -55,8 +58,11 @@ foreach ($option in @('video-policy-check','video-web-route-check')) {
         -RedirectStandardError (Join-Path $resultsDirectory "$option.stderr.log")
     if (-not $check.WaitForExit(45000)) { Stop-Process -Id $check.Id -Force -ErrorAction SilentlyContinue; throw "$option timed out." }
     $check.WaitForExit()
-    if ($check.ExitCode -ne 0) { throw "$option failed; see the isolated probe logs." }
     Get-Content -LiteralPath (Join-Path $resultsDirectory "$option.stdout.log")
+    if ($check.ExitCode -ne 0) {
+        Get-Content -LiteralPath (Join-Path $resultsDirectory "$option.stderr.log")
+        throw "$option failed."
+    }
 }
 $spotifyProfile = Join-Path $scratchDirectory ('spotify-lyrics-' + [Guid]::NewGuid().ToString('N'))
 $spotifyCheck = Start-Process -FilePath $probeExe -ArgumentList "--spotify-lyrics-check `"$spotifyProfile`"" -PassThru -WindowStyle Hidden `

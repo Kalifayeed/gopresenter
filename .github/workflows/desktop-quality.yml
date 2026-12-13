@@ -29,7 +29,9 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: artifacts/test-results/*.trx
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/test-results/*.log
       - uses: actions/upload-artifact@v4
         with:
           name: portable-candidate
